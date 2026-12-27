@@ -1,0 +1,11 @@
+{
+  "tail": {"attr": "probe"},
+  "audit": {"attr": "finance"},
+  "approach": {"attr": "social"},
+  "cqc": {"attr": "force", "gain": 1},
+  "firearms": {"attr": "force", "gain": 0},
+  "infiltrate": {"attr": "ops"},
+  "intrusion": {"attr": "tech"},
+  "abduct": {"attr": "ops"},
+  "wetwork": {"attr": "ops"}
+}

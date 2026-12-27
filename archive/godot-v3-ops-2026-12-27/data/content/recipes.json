@@ -1,0 +1,1338 @@
+{
+ "make_sidearm": {
+  "at": "workshop",
+  "in": {
+   "parts": 2,
+   "cash": 1
+  },
+  "worker": "tech",
+  "time": 14,
+  "out": {
+   "sidearm": 1
+  },
+  "feat": "gear"
+ },
+ "make_vest": {
+  "at": "workshop",
+  "in": {
+   "parts": 2,
+   "supplies": 1
+  },
+  "worker": "tech",
+  "time": 14,
+  "out": {
+   "vest": 1
+  },
+  "feat": "gear"
+ },
+ "make_terminal": {
+  "at": "workshop",
+  "in": {
+   "parts": 1,
+   "data": 1
+  },
+  "worker": "tech",
+  "time": 15,
+  "out": {
+   "terminal": 1
+  },
+  "feat": "gear"
+ },
+ "make_lockset": {
+  "at": "workshop",
+  "in": {
+   "parts": 1,
+   "dossier": 1
+  },
+  "worker": "tech",
+  "time": 15,
+  "out": {
+   "lockset": 1
+  },
+  "feat": "ops"
+ },
+ "make_flashbang": {
+  "at": "workshop",
+  "in": {
+   "parts": 1,
+   "meds": 1
+  },
+  "worker": "tech",
+  "time": 10,
+  "out": {
+   "flashbang": 1
+  },
+  "feat": "threat"
+ },
+ "make_drone": {
+  "at": "workshop",
+  "in": {
+   "parts": 3,
+   "data": 2
+  },
+  "worker": "tech",
+  "time": 20,
+  "out": {
+   "drone": 1
+  },
+  "feat": "tier2"
+ },
+ "make_rifle": {
+  "at": "workshop",
+  "in": {
+   "parts": 4,
+   "cash": 2
+  },
+  "worker": "tech",
+  "time": 20,
+  "out": {
+   "rifle": 1
+  },
+  "feat": "tier2"
+ },
+ "make_plate": {
+  "at": "workshop",
+  "in": {
+   "parts": 3,
+   "supplies": 3
+  },
+  "worker": "tech",
+  "time": 20,
+  "out": {
+   "plate": 1
+  },
+  "feat": "tier2"
+ },
+ "make_jammer": {
+  "at": "workshop",
+  "in": {
+   "parts": 2,
+   "data": 3
+  },
+  "worker": "tech",
+  "time": 18,
+  "out": {
+   "jammer": 1
+  },
+  "feat": "tier2"
+ },
+ "procure": {
+  "at": "safehouse",
+  "in": {
+   "cash": 1
+  },
+  "worker": "social",
+  "time": 10,
+  "out": {
+   "supplies": 2
+  }
+ },
+ "make_parts": {
+  "at": "workshop",
+  "in": {
+   "supplies": 2
+  },
+  "worker": "tech",
+  "time": 9,
+  "out": {
+   "parts": 1
+  }
+ },
+ "locate": {
+  "at": "analysis",
+  "in": {
+   "dossier": 1,
+   "intel": 1
+  },
+  "worker": "probe",
+  "time": 15,
+  "out": {
+   "target": 1
+  },
+  "feat": "ops"
+ },
+ "brief": {
+  "at": "analysis",
+  "in": {
+   "intel": 2
+  },
+  "worker": "probe",
+  "time": 12,
+  "out": {
+   "dossier": 1
+  }
+ },
+ "scrub": {
+  "at": "analysis",
+  "in": {
+   "intel": 1,
+   "cash": 1
+  },
+  "worker": "probe",
+  "time": 9,
+  "out": {},
+  "special": {
+   "cool": 18
+  },
+  "feat": "threat"
+ },
+ "make_sedative": {
+  "at": "infirmary",
+  "in": {
+   "meds": 2
+  },
+  "worker": "sci",
+  "time": 12,
+  "out": {
+   "sedative": 1
+  },
+  "feat": "tier2"
+ },
+ "make_medkit": {
+  "at": "infirmary",
+  "in": {
+   "meds": 1,
+   "supplies": 1
+  },
+  "worker": "sci",
+  "time": 10,
+  "out": {
+   "medkit": 1
+  },
+  "feat": "threat"
+ },
+ "make_meds": {
+  "at": "infirmary",
+  "in": {
+   "supplies": 2
+  },
+  "worker": "sci",
+  "time": 9,
+  "out": {
+   "meds": 1
+  }
+ },
+ "write_lesson": {
+  "at": "range",
+  "in": {
+   "dossier": 1
+  },
+  "worker": "*",
+  "time": 18,
+  "out": {},
+  "special": {
+   "lesson": 1
+  },
+  "feat": "ops"
+ },
+ "learn": {
+  "tag": "train",
+  "in": {},
+  "need": {
+   "#lesson": 1
+  },
+  "worker": "*",
+  "time": 22,
+  "out": {},
+  "special": {
+   "learn": 1
+  },
+  "feat": "drill"
+ },
+ "course_cqc": {
+  "at": "range",
+  "in": {
+   "cash": 2
+  },
+  "worker": "*",
+  "time": 12,
+  "out": {
+   "m:cqc": 1
+  }
+ },
+ "course_firearms": {
+  "at": "range",
+  "in": {
+   "cash": 2,
+   "parts": 1
+  },
+  "worker": "*",
+  "time": 12,
+  "out": {
+   "m:firearms": 1
+  }
+ },
+ "train": {
+  "at": "range",
+  "in": {
+   "cash": 2
+  },
+  "worker": "force",
+  "time": 15,
+  "out": {},
+  "special": {
+   "xp": 3
+  }
+ },
+ "forge_inspector": {
+  "at": "comms",
+  "in": {
+   "data": 2,
+   "cash": 2
+  },
+  "worker": "tech",
+  "time": 16,
+  "out": {
+   "inspector": 1
+  },
+  "feat": "tier2"
+ },
+ "buy_photos": {
+  "at": "comms",
+  "in": {
+   "data": 1,
+   "cash": 3
+  },
+  "worker": "social",
+  "time": 16,
+  "out": {
+   "photos": 1
+  },
+  "feat": "hostile"
+ },
+ "mine_data": {
+  "at": "server",
+  "in": {},
+  "worker": "tech",
+  "time": 12,
+  "out": {
+   "data": 1
+  }
+ },
+ "anchor": {
+  "at": "quiet_room",
+  "in": {
+   "sample": 1,
+   "data": 2,
+   "meds": 1
+  },
+  "worker": "sci",
+  "time": 22,
+  "out": {
+   "anchor_band": 1
+  },
+  "feat": "dream"
+ },
+ "descend": {
+  "at": "quiet_room",
+  "in": {
+   "dossier": 3,
+   "sample": 2
+  },
+  "worker": "probe",
+  "time": 30,
+  "out": {
+   "final": 1
+  },
+  "feat": "finale",
+  "once": true
+ },
+ "meet": {
+  "at": "patron",
+  "in": {},
+  "worker": "social",
+  "time": 6,
+  "out": {
+   "auth": 1
+  },
+  "special": {
+   "lead": 1
+  },
+  "once": true
+ },
+ "withdraw": {
+  "at": "account",
+  "in": {
+   "auth": 1
+  },
+  "worker": "finance",
+  "time": 10,
+  "out": {
+   "cash": 6
+  },
+  "charge": 1,
+  "taint": true
+ },
+ "lab_study": {
+  "at": "lab",
+  "in": {
+   "sample": 1
+  },
+  "worker": "sci",
+  "time": 18,
+  "out": {
+   "dossier": 2
+  },
+  "feat": "dream"
+ },
+ "lab_meds": {
+  "at": "lab",
+  "in": {
+   "supplies": 1
+  },
+  "worker": "sci",
+  "time": 10,
+  "out": {
+   "meds": 2
+  }
+ },
+ "depot_haul": {
+  "at": "depot",
+  "in": {},
+  "worker": "tech",
+  "time": 10,
+  "out": {
+   "supplies": 2
+  }
+ },
+ "barracks_drill": {
+  "at": "barracks",
+  "in": {
+   "cash": 1
+  },
+  "worker": "force",
+  "time": 12,
+  "out": {},
+  "special": {
+   "xp": 3
+  }
+ },
+ "desk_trade": {
+  "at": "desk",
+  "in": {},
+  "worker": "finance",
+  "time": 12,
+  "out": {
+   "cash": 2
+  }
+ },
+ "shop_parts": {
+  "at": "shopfront",
+  "in": {
+   "parts": 1
+  },
+  "time": 4,
+  "out": {
+   "cash": 2
+  }
+ },
+ "shop_meds": {
+  "at": "shopfront",
+  "in": {
+   "meds": 1
+  },
+  "time": 4,
+  "out": {
+   "cash": 2
+  }
+ },
+ "shop_data": {
+  "at": "shopfront",
+  "in": {
+   "data": 1
+  },
+  "time": 4,
+  "out": {
+   "cash": 2
+  }
+ },
+ "ward_meds": {
+  "at": "ward",
+  "in": {
+   "supplies": 1
+  },
+  "worker": "sci",
+  "time": 9,
+  "out": {
+   "meds": 1
+  }
+ },
+ "strong_launder": {
+  "at": "strongroom",
+  "in": {
+   "hot_cash": 5
+  },
+  "worker": "finance",
+  "time": 15,
+  "out": {
+   "cash": 5
+  },
+  "special": {
+   "launder": 5
+  },
+  "feat": "launder"
+ },
+ "mine_crypto": {
+  "at": "server",
+  "in": {},
+  "time": 90,
+  "out": {
+   "crypto": 1
+  }
+ },
+ "make_amr": {
+  "at": "workshop",
+  "in": {
+   "parts": 5,
+   "cash": 4
+  },
+  "worker": "tech",
+  "time": 28,
+  "out": {
+   "amr": 1
+  },
+  "feat": "army"
+ },
+ "make_exosuit": {
+  "at": "workshop",
+  "in": {
+   "parts": 5,
+   "data": 3
+  },
+  "worker": "tech",
+  "time": 28,
+  "out": {
+   "exosuit": 1
+  },
+  "feat": "army"
+ },
+ "make_payload": {
+  "at": "ground_station",
+  "in": {
+   "parts": 3,
+   "data": 2
+  },
+  "worker": "tech",
+  "time": 18,
+  "out": {
+   "payload": 1
+  }
+ },
+ "open_bequest": {
+  "at": "bequest",
+  "in": {},
+  "worker": "*",
+  "time": 5,
+  "out": {},
+  "special": {
+   "bequest": 1
+  },
+  "once": true
+ },
+ "word_out": {
+  "at": "safehouse",
+  "in": {
+   "cash": 2
+  },
+  "worker": "social",
+  "time": 12,
+  "out": {},
+  "special": {
+   "talent": 1
+  },
+  "feat": "recruit"
+ },
+ "merge_rifle": {
+  "at": "workshop",
+  "in": {
+   "sidearm": 2,
+   "parts": 1
+  },
+  "worker": "tech",
+  "time": 16,
+  "out": {
+   "rifle": 1
+  },
+  "feat": "gear",
+  "hidden": true
+ },
+ "merge_plate": {
+  "at": "workshop",
+  "in": {
+   "vest": 2,
+   "supplies": 1
+  },
+  "worker": "tech",
+  "time": 16,
+  "out": {
+   "plate": 1
+  },
+  "feat": "gear",
+  "hidden": true
+ },
+ "spar": {
+  "at": "safehouse",
+  "in": {
+   "supplies": 1
+  },
+  "worker": "force",
+  "time": 12,
+  "out": {},
+  "special": {
+   "xp": 2
+  },
+  "feat": "drill",
+  "hidden": true
+ },
+ "tip_off": {
+  "at": "safehouse",
+  "in": {
+   "intel": 1
+  },
+  "worker": "social",
+  "time": 10,
+  "out": {},
+  "special": {
+   "cool": 10
+  },
+  "feat": "threat",
+  "hidden": true
+ },
+ "ration": {
+  "at": "infirmary",
+  "in": {
+   "supplies": 1,
+   "cash": 1
+  },
+  "worker": "sci",
+  "time": 8,
+  "out": {
+   "meds": 1
+  },
+  "hidden": true
+ },
+ "haul": {
+  "at": "garage",
+  "in": {
+   "cash": 1
+  },
+  "worker": "tech",
+  "time": 12,
+  "out": {
+   "supplies": 3
+  }
+ },
+ "run_goods": {
+  "at": "garage",
+  "in": {
+   "crate": 1
+  },
+  "worker": "social",
+  "time": 12,
+  "out": {
+   "cash": 4
+  }
+ },
+ "make_components": {
+  "at": "workshop",
+  "in": {
+   "parts": 2,
+   "data": 1
+  },
+  "worker": "tech",
+  "time": 14,
+  "out": {
+   "components": 1
+  },
+  "feat": "gear"
+ },
+ "make_burner": {
+  "at": "workshop",
+  "in": {
+   "parts": 1,
+   "data": 1,
+   "supplies": 1
+  },
+  "worker": "tech",
+  "time": 10,
+  "out": {
+   "burner": 2
+  },
+  "feat": "threat"
+ },
+ "make_toolkit": {
+  "at": "workshop",
+  "in": {
+   "parts": 2
+  },
+  "worker": "tech",
+  "time": 12,
+  "out": {
+   "toolkit": 1
+  },
+  "feat": "gear"
+ },
+ "make_wire": {
+  "at": "workshop",
+  "in": {
+   "components": 1,
+   "data": 1
+  },
+  "worker": "tech",
+  "time": 14,
+  "out": {
+   "wire": 1
+  },
+  "feat": "case"
+ },
+ "make_earpiece": {
+  "at": "workshop",
+  "in": {
+   "components": 1,
+   "parts": 1
+  },
+  "worker": "tech",
+  "time": 14,
+  "out": {
+   "earpiece": 1
+  },
+  "feat": "ops"
+ },
+ "make_ammo": {
+  "at": "armory",
+  "in": {
+   "parts": 1,
+   "supplies": 1
+  },
+  "worker": "tech",
+  "time": 8,
+  "out": {
+   "ammo": 2
+  }
+ },
+ "arm_sidearm": {
+  "at": "armory",
+  "in": {
+   "parts": 2
+  },
+  "worker": "tech",
+  "time": 10,
+  "out": {
+   "sidearm": 1
+  }
+ },
+ "make_suppressor": {
+  "at": "armory",
+  "in": {
+   "parts": 2,
+   "components": 1
+  },
+  "worker": "tech",
+  "time": 14,
+  "out": {
+   "suppressor": 1
+  }
+ },
+ "make_scope": {
+  "at": "armory",
+  "in": {
+   "components": 2
+  },
+  "worker": "tech",
+  "time": 14,
+  "out": {
+   "scope": 1
+  }
+ },
+ "make_papers": {
+  "at": "press",
+  "in": {
+   "data": 1,
+   "supplies": 1
+  },
+  "worker": "tech",
+  "time": 10,
+  "out": {
+   "papers": 2
+  }
+ },
+ "make_primer": {
+  "at": "press",
+  "in": {
+   "papers": 1,
+   "cash": 1
+  },
+  "worker": "*",
+  "time": 12,
+  "out": {
+   "primer": 1
+  }
+ },
+ "make_disguise": {
+  "at": "press",
+  "in": {
+   "papers": 1,
+   "supplies": 1
+  },
+  "worker": "social",
+  "time": 10,
+  "out": {
+   "disguise": 1
+  }
+ },
+ "make_books": {
+  "at": "press",
+  "in": {
+   "papers": 1,
+   "data": 1
+  },
+  "worker": "finance",
+  "time": 12,
+  "out": {
+   "books": 1
+  }
+ },
+ "press_inspector": {
+  "at": "press",
+  "in": {
+   "papers": 2,
+   "cash": 1
+  },
+  "worker": "tech",
+  "time": 14,
+  "out": {
+   "inspector": 1
+  },
+  "feat": "rights"
+ },
+ "make_courier": {
+  "at": "press",
+  "in": {
+   "papers": 1,
+   "supplies": 2
+  },
+  "worker": "*",
+  "time": 10,
+  "out": {
+   "courier": 1
+  },
+  "feat": "ops"
+ },
+ "make_stim": {
+  "at": "infirmary",
+  "in": {
+   "meds": 1,
+   "cash": 1
+  },
+  "worker": "sci",
+  "time": 10,
+  "out": {
+   "stim": 2
+  }
+ },
+ "go_dark": {
+  "at": "safehouse",
+  "in": {
+   "burner": 1
+  },
+  "worker": "*",
+  "time": 6,
+  "out": {},
+  "special": {
+   "cool": 12
+  },
+  "feat": "threat"
+ },
+ "strip_sidearm": {
+  "at": "workshop",
+  "in": {
+   "sidearm": 1
+  },
+  "worker": "tech",
+  "time": 6,
+  "out": {
+   "parts": 2
+  },
+  "feat": "gear",
+  "hidden": true
+ },
+ "strip_vest": {
+  "at": "workshop",
+  "in": {
+   "vest": 1
+  },
+  "worker": "tech",
+  "time": 6,
+  "out": {
+   "parts": 1,
+   "supplies": 1
+  },
+  "feat": "gear",
+  "hidden": true
+ },
+ "rig_flash": {
+  "at": "workshop",
+  "in": {
+   "ammo": 1,
+   "parts": 1
+  },
+  "worker": "tech",
+  "time": 8,
+  "out": {
+   "flashbang": 1
+  },
+  "feat": "threat",
+  "hidden": true
+ },
+ "host_dinner": {
+  "at": "safehouse",
+  "in": {
+   "gift": 1
+  },
+  "worker": "social",
+  "time": 10,
+  "out": {},
+  "special": {
+   "talent": 1
+  },
+  "feat": "recruit",
+  "hidden": true
+ },
+ "sell_out": {
+  "at": "analysis",
+  "in": {
+   "dossier": 1
+  },
+  "worker": "social",
+  "time": 8,
+  "out": {
+   "cash": 5
+  },
+  "feat": "intel",
+  "hidden": true
+ },
+ "cross_ref": {
+  "at": "analysis",
+  "in": {
+   "intel": 1,
+   "data": 1
+  },
+  "worker": "probe",
+  "time": 10,
+  "out": {
+   "dossier": 1
+  },
+  "feat": "intel",
+  "hidden": true
+ },
+ "live_fire": {
+  "at": "range",
+  "in": {
+   "ammo": 1
+  },
+  "worker": "force",
+  "time": 10,
+  "out": {},
+  "special": {
+   "xp": 4
+  },
+  "hidden": true
+ },
+ "strong_dose": {
+  "at": "infirmary",
+  "in": {
+   "stim": 2
+  },
+  "worker": "sci",
+  "time": 10,
+  "out": {
+   "sedative": 1
+  },
+  "feat": "threat",
+  "hidden": true
+ },
+ "smuggle": {
+  "at": "garage",
+  "in": {
+   "crate": 1,
+   "gift": 1
+  },
+  "worker": "social",
+  "time": 12,
+  "out": {
+   "cash": 8
+  },
+  "hidden": true
+ },
+ "saw_off": {
+  "at": "armory",
+  "in": {
+   "rifle": 1
+  },
+  "worker": "tech",
+  "time": 8,
+  "out": {
+   "sidearm": 1,
+   "parts": 2
+  },
+  "hidden": true
+ },
+ "fake_invoice": {
+  "at": "press",
+  "in": {
+   "papers": 1
+  },
+  "worker": "finance",
+  "time": 10,
+  "out": {
+   "cash": 2
+  },
+  "hidden": true
+ },
+ "scrape": {
+  "at": "server",
+  "in": {
+   "data": 2
+  },
+  "worker": "probe",
+  "time": 10,
+  "out": {
+   "intel": 1
+  },
+  "feat": "intel",
+  "hidden": true
+ },
+ "call_in": {
+  "at": "comms",
+  "in": {
+   "burner": 1
+  },
+  "worker": "social",
+  "time": 8,
+  "out": {},
+  "special": {
+   "talent": 1
+  },
+  "feat": "recruit",
+  "hidden": true
+ },
+ "make_shotgun": {
+  "at": "armory",
+  "in": {
+   "parts": 3,
+   "ammo": 1
+  },
+  "worker": "tech",
+  "time": 16,
+  "out": {
+   "shotgun": 1
+  }
+ },
+ "make_knife": {
+  "at": "armory",
+  "in": {
+   "parts": 1
+  },
+  "worker": "tech",
+  "time": 6,
+  "out": {
+   "knife": 1
+  }
+ },
+ "make_smoke": {
+  "at": "armory",
+  "in": {
+   "parts": 1,
+   "meds": 1
+  },
+  "worker": "tech",
+  "time": 10,
+  "out": {
+   "smoke": 1
+  }
+ },
+ "make_radio": {
+  "at": "workshop",
+  "in": {
+   "components": 1,
+   "parts": 1,
+   "data": 1
+  },
+  "worker": "tech",
+  "time": 14,
+  "out": {
+   "radio": 1
+  },
+  "feat": "ops"
+ },
+ "make_labkit": {
+  "at": "workshop",
+  "in": {
+   "parts": 1,
+   "meds": 1,
+   "data": 1
+  },
+  "worker": "tech",
+  "time": 12,
+  "out": {
+   "labkit": 1
+  },
+  "feat": "gear"
+ },
+ "make_adrenaline": {
+  "at": "infirmary",
+  "in": {
+   "meds": 2,
+   "cash": 1
+  },
+  "worker": "sci",
+  "time": 10,
+  "out": {
+   "adrenaline": 1
+  }
+ },
+ "brew_coffee": {
+  "at": "safehouse",
+  "in": {
+   "supplies": 2
+  },
+  "worker": "*",
+  "time": 6,
+  "out": {
+   "coffee": 3
+  },
+  "feat": "dose"
+ },
+ "host": {
+  "at": "lounge",
+  "in": {
+   "cash": 2
+  },
+  "worker": "social",
+  "time": 10,
+  "out": {
+   "gift": 1
+  }
+ },
+ "network": {
+  "at": "lounge",
+  "in": {
+   "gift": 1
+  },
+  "worker": "social",
+  "time": 12,
+  "out": {
+   "intel": 1
+  },
+  "feat": "intel"
+ },
+ "invest": {
+  "at": "vault",
+  "in": {
+   "cash": 5,
+   "books": 1
+  },
+  "worker": "finance",
+  "time": 20,
+  "out": {
+   "cash": 8
+  }
+ },
+ "cast_bullion": {
+  "at": "vault",
+  "in": {
+   "cash": 6
+  },
+  "worker": "finance",
+  "time": 10,
+  "out": {
+   "bullion": 1
+  }
+ },
+ "make_briefing": {
+  "at": "press",
+  "in": {
+   "papers": 1,
+   "intel": 1
+  },
+  "worker": "probe",
+  "time": 10,
+  "out": {
+   "briefing": 2
+  },
+  "feat": "intel"
+ },
+ "spike_coffee": {
+  "at": "infirmary",
+  "in": {
+   "coffee": 1,
+   "stim": 1
+  },
+  "worker": "sci",
+  "time": 8,
+  "out": {
+   "adrenaline": 1
+  },
+  "hidden": true
+ },
+ "launder_antique": {
+  "at": "vault",
+  "in": {
+   "antique": 1,
+   "papers": 1
+  },
+  "worker": "finance",
+  "time": 12,
+  "out": {
+   "cash": 9
+  },
+  "hidden": true
+ },
+ "bribe_clerk": {
+  "at": "lounge",
+  "in": {
+   "gift": 1,
+   "papers": 1
+  },
+  "worker": "social",
+  "time": 12,
+  "out": {
+   "inspector": 1
+  },
+  "feat": "rights",
+  "hidden": true
+ },
+ "call_patrol": {
+  "at": "lounge",
+  "in": {
+   "gift": 1,
+   "cash": 2
+  },
+  "worker": "social",
+  "time": 12,
+  "out": {
+   "patrol": 1
+  },
+  "feat": "threat"
+ },
+ "scrap_radio": {
+  "at": "workshop",
+  "in": {
+   "radio": 1
+  },
+  "worker": "tech",
+  "time": 6,
+  "out": {
+   "components": 1
+  },
+  "feat": "ops",
+  "hidden": true
+ },
+ "smoke_out": {
+  "at": "safehouse",
+  "in": {
+   "smoke": 1
+  },
+  "worker": "*",
+  "time": 6,
+  "out": {},
+  "special": {
+   "cool": 8
+  },
+  "feat": "threat",
+  "hidden": true
+ },
+ "toast": {
+  "at": "lounge",
+  "in": {
+   "coffee": 3
+  },
+  "worker": "social",
+  "time": 10,
+  "out": {},
+  "special": {
+   "xp": 2
+  },
+  "hidden": true
+ },
+ "knife_drill": {
+  "at": "range",
+  "in": {
+   "knife": 1
+  },
+  "worker": "force",
+  "time": 10,
+  "out": {},
+  "special": {
+   "xp": 4
+  },
+  "hidden": true
+ },
+ "peddle": {
+  "at": "lounge",
+  "in": {
+   "intel": 2
+  },
+  "worker": "social",
+  "time": 10,
+  "out": {
+   "cash": 4
+  },
+  "feat": "intel"
+ },
+ "launder": {
+  "at": "safehouse",
+  "in": {
+   "hot_cash": 1
+  },
+  "worker": "finance",
+  "time": 10,
+  "out": {
+   "cash": 1
+  },
+  "special": {
+   "launder": 1
+  },
+  "feat": "launder"
+ },
+ "launder_bulk": {
+  "at": "vault",
+  "in": {
+   "hot_cash": 3
+  },
+  "worker": "finance",
+  "time": 14,
+  "out": {
+   "cash": 3
+  },
+  "special": {
+   "launder": 3
+  },
+  "feat": "launder"
+ },
+ "cook": {
+  "at": "infirmary",
+  "in": {
+   "meds": 2,
+   "supplies": 1
+  },
+  "worker": "sci",
+  "time": 14,
+  "out": {
+   "narcotics": 1
+  },
+  "feat": "law"
+ },
+ "lab_cook": {
+  "at": "lab",
+  "in": {
+   "meds": 3
+  },
+  "worker": "sci",
+  "time": 12,
+  "out": {
+   "narcotics": 2
+  },
+  "feat": "law"
+ }
+}

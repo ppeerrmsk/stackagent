@@ -1,0 +1,508 @@
+{
+ "c0": {
+  "ord": 0,
+  "tier": 0,
+  "unlock": [
+   "contact",
+   "funds"
+  ],
+  "goals": [
+   {
+    "stat": "job:lead",
+    "n": 1
+   },
+   {
+    "stat": "made:cash",
+    "n": 6
+   }
+  ],
+  "next": "c0i",
+  "lore": [
+   "l_first"
+  ],
+  "grant": {
+   "patron": 1
+  },
+  "zone": "start"
+ },
+ "c0i": {
+  "ord": 0,
+  "tier": 0,
+  "unlock": [
+   "case",
+   "outcome"
+  ],
+  "take": [
+   "patron"
+  ],
+  "zone": "start",
+  "goals": [
+   {
+    "stat": "case",
+    "n": 1
+   }
+  ],
+  "lore": [
+   "l_will"
+  ],
+  "next": "c0b"
+ },
+ "c0b": {
+  "ord": 0,
+  "tier": 0,
+  "unlock": [
+   "bequest",
+   "boon"
+  ],
+  "grant": {
+   "bequest": 1
+  },
+  "zone": "start",
+  "goals": [
+   {
+    "stat": "job:bequest",
+    "n": 1
+   },
+   {
+    "stat": "pick:boon",
+    "n": 1
+   }
+  ],
+  "next": "c1"
+ },
+ "c1": {
+  "ord": 1,
+  "tier": 0,
+  "unlock": [
+   "facility",
+   "market",
+   "upkeep",
+   "launder"
+  ],
+  "take": [
+   "bequest"
+  ],
+  "grant": {
+   "supplies": 3,
+   "hot_cash": 2
+  },
+  "plans": [
+   "safehouse"
+  ],
+  "goals": [
+   {
+    "stat": "build",
+    "n": 1
+   },
+   {
+    "stat": "job:steal",
+    "n": 2
+   },
+   {
+    "stat": "cycle",
+    "n": 1
+   }
+  ],
+  "next": "c2",
+  "lore": [
+   "l_ledger"
+  ]
+ },
+ "c2": {
+  "ord": 2,
+  "tier": 0,
+  "unlock": [
+   "recruit",
+   "drill",
+   "events",
+   "dose"
+  ],
+  "candidates": 1,
+  "goals": [
+   {
+    "stat": "recruit",
+    "n": 1
+   },
+   {
+    "stat": "learn",
+    "n": 1
+   },
+   {
+    "stat": "made:parts",
+    "n": 1
+   },
+   {
+    "stat": "contract",
+    "n": 1
+   }
+  ],
+  "next": "c3",
+  "lore": [
+   "l_roster"
+  ],
+  "plans": [
+   "workshop",
+   "garage"
+  ],
+  "grant": {
+   "coffee": 2
+  }
+ },
+ "c3": {
+  "ord": 3,
+  "tier": 1,
+  "unlock": [
+   "threat",
+   "gear"
+  ],
+  "factions": [
+   "brokers"
+  ],
+  "strength": 3,
+  "plans": [
+   "infirmary",
+   "armory"
+  ],
+  "goals": [
+   {
+    "stat": "repel",
+    "n": 1
+   },
+   {
+    "stat": "equip",
+    "n": 1
+   }
+  ],
+  "next": "c4",
+  "lore": [
+   "l_watchers"
+  ],
+  "grant": {
+   "ammo": 2,
+   "patrol": 1
+  }
+ },
+ "c4": {
+  "ord": 4,
+  "tier": 1,
+  "unlock": [
+   "hypo",
+   "intel",
+   "problem"
+  ],
+  "plans": [
+   "analysis",
+   "lounge"
+  ],
+  "candidates": 1,
+  "goals": [
+   {
+    "stat": "resolved",
+    "n": 1
+   },
+   {
+    "stat": "made:dossier",
+    "n": 1
+   }
+  ],
+  "next": "c5",
+  "lore": [
+   "l_files"
+  ],
+  "factions": [
+   "brokers"
+  ],
+  "strength": 3
+ },
+ "c5": {
+  "ord": 5,
+  "tier": 2,
+  "unlock": [
+   "ops",
+   "vetting"
+  ],
+  "factions": [
+   "syndicate"
+  ],
+  "strength": 3,
+  "plans": [
+   "range",
+   "press"
+  ],
+  "candidates": 1,
+  "goals": [
+   {
+    "stat": "raid",
+    "n": 3
+   },
+   {
+    "stat": "dismantle",
+    "n": 1
+   },
+   {
+    "stat": "made:lesson",
+    "n": 1
+   }
+  ],
+  "next": "c6",
+  "lore": [
+   "l_cleaners",
+   "l_invoice"
+  ],
+  "theater": true,
+  "grant": {
+   "courier": 1
+  }
+ },
+ "c6": {
+  "ord": 6,
+  "tier": 2,
+  "theater": true,
+  "unlock": [
+   "rights",
+   "asset",
+   "ties"
+  ],
+  "factions": [
+   "syndicate",
+   "brokers"
+  ],
+  "strength": 3,
+  "plans": [
+   "comms",
+   "vault"
+  ],
+  "candidates": 2,
+  "grant": {
+   "account": 1,
+   "auth": 1,
+   "inspector": 1
+  },
+  "goals": [
+   {
+    "stat": "access",
+    "n": 2
+   },
+   {
+    "stat": "raid",
+    "n": 3
+   },
+   {
+    "stat": "contract",
+    "n": 4
+   }
+  ],
+  "next": "c7",
+  "lore": [
+   "l_proxy",
+   "l_sleepclinic"
+  ]
+ },
+ "c7": {
+  "ord": 7,
+  "tier": 3,
+  "theater": true,
+  "unlock": [
+   "tier2",
+   "hostile"
+  ],
+  "factions": [
+   "pmc"
+  ],
+  "strength": 4,
+  "plans": [
+   "server"
+  ],
+  "candidates": 2,
+  "goals": [
+   {
+    "stat": "raid",
+    "n": 4
+   },
+   {
+    "stat": "dismantle",
+    "n": 1
+   },
+   {
+    "stat": "build",
+    "n": 1
+   }
+  ],
+  "next": "c8",
+  "lore": [
+   "l_contract",
+   "l_nightshift"
+  ],
+  "grant": {
+   "photos": 1
+  }
+ },
+ "c8": {
+  "ord": 8,
+  "tier": 4,
+  "theater": true,
+  "unlock": [
+   "law"
+  ],
+  "factions": [
+   "combine",
+   "pmc"
+  ],
+  "strength": 4,
+  "candidates": 2,
+  "goals": [
+   {
+    "stat": "raid",
+    "n": 4
+   },
+   {
+    "stat": "repel",
+    "n": 2
+   },
+   {
+    "stat": "access",
+    "n": 2
+   }
+  ],
+  "next": "c9",
+  "lore": [
+   "l_board",
+   "l_samevoice",
+   "l_ward9"
+  ]
+ },
+ "c9": {
+  "ord": 9,
+  "tier": 4,
+  "unlock": [
+   "dream",
+   "trace"
+  ],
+  "factions": [
+   "combine"
+  ],
+  "strength": 4,
+  "plans": [
+   "quiet_room"
+  ],
+  "candidates": 2,
+  "reveal": "combine",
+  "goals": [
+   {
+    "stat": "made:anchor_band",
+    "n": 2
+   },
+   {
+    "stat": "dismantle",
+    "n": 1
+   }
+  ],
+  "next": "c10",
+  "lore": [
+   "l_oneiros",
+   "l_anchor"
+  ],
+  "grant": {
+   "sample": 2
+  }
+ },
+ "c10": {
+  "ord": 10,
+  "tier": 5,
+  "unlock": [
+   "finale"
+  ],
+  "factions": [
+   "combine"
+  ],
+  "strength": 3,
+  "grant": {
+   "sample": 2
+  },
+  "goals": [
+   {
+    "stat": "final",
+    "n": 1
+   }
+  ],
+  "next": "c11",
+  "lore": [
+   "l_descent"
+  ]
+ },
+ "c11": {
+  "ord": 11,
+  "tier": 6,
+  "theater": true,
+  "unlock": [
+   "army"
+  ],
+  "factions": [
+   "army"
+  ],
+  "strength": 3,
+  "candidates": 2,
+  "goals": [
+   {
+    "stat": "made:amr",
+    "n": 1
+   },
+   {
+    "stat": "raid",
+    "n": 3
+   },
+   {
+    "stat": "dismantle",
+    "n": 1
+   }
+  ],
+  "next": "c12"
+ },
+ "c12": {
+  "ord": 12,
+  "tier": 7,
+  "theater": true,
+  "unlock": [
+   "orbit"
+  ],
+  "factions": [
+   "launch",
+   "army"
+  ],
+  "strength": 3,
+  "plans": [
+   "ground_station"
+  ],
+  "candidates": 2,
+  "goals": [
+   {
+    "stat": "build",
+    "n": 1
+   },
+   {
+    "stat": "made:orbit",
+    "n": 2
+   },
+   {
+    "stat": "raid",
+    "n": 3
+   },
+   {
+    "stat": "dismantle",
+    "n": 1
+   }
+  ],
+  "next": "end"
+ },
+ "end": {
+  "ord": 13,
+  "tier": 7,
+  "unlock": [],
+  "goals": [],
+  "next": "",
+  "end": true,
+  "lore": [
+   "l_morning"
+  ]
+ }
+}

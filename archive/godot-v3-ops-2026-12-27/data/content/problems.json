@@ -1,0 +1,253 @@
+{
+ "p_mole": {
+  "want": "person",
+  "w": 3,
+  "min": 0,
+  "wary": true,
+  "pic": "unseen",
+  "harm": {
+   "heat": 10
+  },
+  "ways": [
+   {
+    "id": "w_turn",
+    "in": {
+     "intel": 1
+    },
+    "worker": "social",
+    "time": 12,
+    "out": {
+     "intel": 2
+    }
+   },
+   {
+    "id": "w_silence",
+    "worker": "force",
+    "time": 10,
+    "special": {
+     "heat": 10,
+     "law": 12
+    }
+   },
+   {
+    "id": "w_feed",
+    "in": {
+     "wire": 1
+    },
+    "worker": "tech",
+    "time": 12,
+    "out": {
+     "intel": 3,
+     "data": 1
+    }
+   }
+  ]
+ },
+ "p_skim": {
+  "want": "person",
+  "w": 3,
+  "min": 0,
+  "pic": "hot_cash",
+  "harm": {
+   "cash": 3
+  },
+  "ways": [
+   {
+    "id": "w_recover",
+    "worker": "finance",
+    "time": 12,
+    "out": {
+     "hot_cash": 4
+    }
+   },
+   {
+    "id": "w_lean",
+    "worker": "force",
+    "time": 8,
+    "out": {
+     "antique": 1
+    },
+    "special": {
+     "heat": 6
+    }
+   },
+   {
+    "id": "w_audit",
+    "in": {
+     "books": 1
+    },
+    "worker": "finance",
+    "time": 12,
+    "out": {
+     "hot_cash": 6
+    }
+   }
+  ]
+ },
+ "p_watch": {
+  "want": "place",
+  "w": 3,
+  "min": 0,
+  "wary": true,
+  "pic": "target",
+  "harm": {
+   "heat": 8
+  },
+  "ways": [
+   {
+    "id": "w_burn",
+    "worker": "force",
+    "time": 12,
+    "out": {
+     "supplies": 2,
+     "parts": 1
+    },
+    "special": {
+     "heat": 8
+    }
+   },
+   {
+    "id": "w_decoy",
+    "in": {
+     "intel": 1
+    },
+    "worker": "social",
+    "time": 10,
+    "special": {
+     "cool": 20
+    }
+   },
+   {
+    "id": "w_bug",
+    "in": {
+     "wire": 1
+    },
+    "worker": "tech",
+    "time": 12,
+    "out": {
+     "intel": 2,
+     "data": 1
+    }
+   }
+  ]
+ },
+ "p_threat": {
+  "want": "person",
+  "w": 2,
+  "min": 5,
+  "wary": true,
+  "pic": "threat",
+  "harm": {
+   "hurt": 1
+  },
+  "ways": [
+   {
+    "id": "w_warn",
+    "worker": "force",
+    "time": 10,
+    "special": {
+     "heat": 6
+    }
+   },
+   {
+    "id": "w_take",
+    "in": {
+     "sedative": 1
+    },
+    "worker": "ops",
+    "time": 12,
+    "out": {
+     "intel": 3
+    }
+   },
+   {
+    "id": "w_talk",
+    "in": {
+     "intel": 1
+    },
+    "worker": "social",
+    "time": 10
+   }
+  ]
+ },
+ "p_squeeze": {
+  "want": "org",
+  "w": 2,
+  "min": 5,
+  "pic": "contract",
+  "harm": {
+   "cash": 2,
+   "heat": 5
+  },
+  "ways": [
+   {
+    "id": "w_expose",
+    "in": {
+     "intel": 2
+    },
+    "worker": "social",
+    "time": 12,
+    "out": {
+     "intel": 1
+    },
+    "special": {
+     "cool": 10
+    }
+   },
+   {
+    "id": "w_inside",
+    "in": {
+     "disguise": 1
+    },
+    "worker": "ops",
+    "time": 14,
+    "out": {
+     "data": 2,
+     "crate": 1
+    }
+   },
+   {
+    "id": "w_terms",
+    "in": {
+     "cash": 4
+    },
+    "worker": "social",
+    "time": 8
+   }
+  ]
+ },
+ "p_debt": {
+  "want": "org",
+  "w": 2,
+  "min": 6,
+  "pic": "account",
+  "harm": {
+   "cash": 3
+  },
+  "ways": [
+   {
+    "id": "w_leverage",
+    "in": {
+     "intel": 2
+    },
+    "worker": "finance",
+    "time": 12,
+    "out": {
+     "bullion": 1
+    }
+   },
+   {
+    "id": "w_ledger",
+    "worker": "ops",
+    "time": 12,
+    "out": {
+     "books": 1,
+     "hot_cash": 2
+    },
+    "special": {
+     "heat": 6
+    }
+   }
+  ]
+ }
+}

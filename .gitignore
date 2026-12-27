@@ -1,0 +1,7 @@
+# Godot 的缓存，每台机器自己生成
+.godot/
+*.import.tmp
+# 系统和编辑器的杂项
+.DS_Store
+Thumbs.db
+*.tmp

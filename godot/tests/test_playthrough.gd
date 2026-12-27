@@ -1,0 +1,67 @@
+extends SceneTree
+## 机器人通关：只发意图，从开局打到拿下最后那家组织。五种打法各打几个世界，打印用时和几个比例。
+## 运行：godot --headless --path . -s tests/test_playthrough.gd -- [--style=plain] [--seeds=6] [--first=1] [--verbose]
+## 通过 = 每一局都不卡死、不出错；plain 打法至少九成通关。
+
+const State = preload("res://core/table_state.gd")
+const Bot = preload("res://tests/bot.gd")
+const ARMS := 8      # 动武打法到第四段时额外拿到几件武器
+const LIMIT := 5400.0       # 游戏里一个半小时还没分出胜负就算卡住
+const PACE := 4.0           # 机器人多久动一下手（游戏里的秒），和不熟的人差不多
+
+var args := {}
+
+
+func _init() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=")
+		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	var styles: Array = [args.style] if args.has("style") else Bot.STYLES
+	var n := int(args.get("seeds", "6"))
+	var first := int(args.get("first", "1"))
+	var bad := 0
+	for style in styles:
+		var won := 0
+		var lost := 0
+		var time: Array = []
+		var sum := {}
+		for k in n:
+			var r := _play(first + k, style)
+			won += int(r.result == "win")
+			lost += int(r.result == "lose")
+			if r.result == "win":
+				time.append(r.t / 60.0)
+			for key in r.tale:
+				sum[key] = sum.get(key, 0) + r.tale[key]
+			if args.has("verbose") or r.result == "":
+				print("  %s 世界 %d：%s，%.0f 分钟，第 %d 段，%s" % [style, first + k, r.result if r.result != "" else "卡住", r.t / 60.0, r.stage, r.tale])
+		time.sort()
+		var took: int = maxi(1, sum.get("taken", 0))
+		print("%-9s 赢 %d 输 %d 卡住 %d / %d　用时 %s 分钟　每局拿下 %.1f 张：带人进去 %d%%　花现金 %d%%　动武 %d%%　每局来人 %.1f　被抓走 %.1f 张　长 %.1f 次　欠薪 %.1f 人次" % [
+			style, won, lost, n - won - lost, n, "-" if time.is_empty() else "%.0f–%.0f" % [time[0], time[-1]], took / float(n),
+			sum.get("inside", 0) * 100 / took, sum.get("bought", 0) * 100 / took, sum.get("red", 0) * 100 / took,
+			sum.get("ropes", 0) / float(n), sum.get("snatched", 0) / float(n), sum.get("grown", 0) / float(n), sum.get("unpaid", 0) / float(n)])
+		if style == "plain" and won * 10 < n * 9:
+			bad += 1
+	print("RESULT: %s" % ("OK" if bad == 0 else "FAIL"))
+	quit(bad)
+
+
+func _play(seed_value: int, style: String) -> Dictionary:
+	var st = State.new(seed_value)
+	var bot = Bot.new(st, style)
+	var armed := false
+	while st.result == "" and st.elapsed < LIMIT:
+		if style == "force" and st.stage >= 4 and not armed:      # 动武打法是给“来人”做的压力测试：到了红边那一段，多给它几件武器，不然它手里没东西可动武
+			armed = true
+			st._give("item", ARMS, st._desk_spot(), "force")
+		bot.step()
+		for i in 16:
+			st.tick(PACE / 16.0)
+	if st.result == "":      # 卡住了：说清楚卡在什么样子
+		st.tale["_people"] = st.my_people().size()
+		st.tale["_owed"] = st.my_people().filter(func(c): return st.cards[c].owed).size()
+		st.tale["_cash"] = st.purse().size()
+		st.tale["_orgs"] = st.world.orgs.filter(func(o): return st.owned(o)).size()
+		st.tale["_hunts"] = st.hunts.size()
+	return {"result": st.result, "t": st.elapsed, "tale": st.tale, "stage": st.stage}

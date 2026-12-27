@@ -1,0 +1,45 @@
+{
+ "l_first": {},
+ "l_will": {},
+ "l_ledger": {},
+ "l_roster": {},
+ "l_watchers": {},
+ "l_cleaners": {},
+ "l_invoice": {},
+ "l_proxy": {},
+ "l_sleepclinic": {},
+ "l_contract": {},
+ "l_nightshift": {},
+ "l_board": {},
+ "l_samevoice": {},
+ "l_ward9": {},
+ "l_oneiros": {},
+ "l_anchor": {},
+ "l_descent": {},
+ "l_morning": {},
+ "f_tired": {
+  "drop": 5
+ },
+ "f_handwriting": {
+  "drop": 5
+ },
+ "f_alarm": {
+  "drop": 6
+ },
+ "f_dosage": {
+  "drop": 7
+ },
+ "f_minutes": {
+  "drop": 8
+ },
+ "f_window": {
+  "drop": 8
+ },
+ "f_lullaby": {
+  "drop": 9
+ },
+ "f_names": {
+  "drop": 9
+ },
+ "l_files": {}
+}

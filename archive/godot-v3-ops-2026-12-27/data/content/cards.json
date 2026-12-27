@@ -1,0 +1,1076 @@
+{
+ "supplies": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ],
+  "dump": 0.3
+ },
+ "parts": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "meds": {
+  "kind": "resource",
+  "tags": [
+   "goods",
+   "heal"
+  ],
+  "heal": 1
+ },
+ "data": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "intel": {
+  "kind": "intel",
+  "tags": [
+   "goods",
+   "secret"
+  ]
+ },
+ "dossier": {
+  "kind": "intel",
+  "tags": [
+   "goods",
+   "secret"
+  ]
+ },
+ "sample": {
+  "rare": true,
+  "kind": "intel",
+  "tags": [
+   "goods",
+   "secret"
+  ]
+ },
+ "account": {
+  "kind": "holding",
+  "tags": [
+   "host"
+  ],
+  "charges": 1
+ },
+ "auth": {
+  "kind": "holding",
+  "tags": [
+   "key"
+  ],
+  "life": "charges"
+ },
+ "patron": {
+  "kind": "individual",
+  "tags": [
+   "host"
+  ]
+ },
+ "patrol": {
+  "kind": "right",
+  "tags": [
+   "goods"
+  ],
+  "was": "writ"
+ },
+ "inspector": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ],
+  "was": "pass",
+  "use": {
+   "time": 60,
+   "mods": [
+    {
+     "stat": "probe_time",
+     "mul": 0.2,
+     "if": {
+      "stake": true
+     }
+    }
+   ]
+  }
+ },
+ "photos": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "courier": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "sidearm": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 1
+   }
+  ]
+ },
+ "rifle": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 3
+   }
+  ],
+  "req": "firearms"
+ },
+ "vest": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 1,
+    "if": {
+     "kind": "defend"
+    }
+   }
+  ]
+ },
+ "plate": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 2
+   }
+  ],
+  "req": "cqc"
+ },
+ "terminal": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "tech",
+    "add": 1
+   },
+   {
+    "stat": "probe_time",
+    "mul": 0.8
+   }
+  ]
+ },
+ "lockset": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "ops",
+    "add": 1
+   },
+   {
+    "stat": "probe_time",
+    "mul": 0.5,
+    "if": {
+     "stake": true
+    }
+   }
+  ],
+  "req": "infiltrate"
+ },
+ "jammer": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "heat",
+    "mul": 0.5
+   }
+  ]
+ },
+ "suit": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "social",
+    "add": 1
+   },
+   {
+    "stat": "bribe",
+    "add": -1
+   }
+  ]
+ },
+ "medkit": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "heal",
+    "mul": 2.0
+   }
+  ]
+ },
+ "drone": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "probe",
+    "add": 1
+   }
+  ]
+ },
+ "flashbang": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 1,
+    "if": {
+     "kind": "raid"
+    }
+   }
+  ]
+ },
+ "sedative": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "ops",
+    "add": 1
+   }
+  ],
+  "req": "abduct"
+ },
+ "anchor_band": {
+  "rare": true,
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [],
+  "flags": [
+   "no_dominate"
+  ]
+ },
+ "safehouse": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base",
+   "train"
+  ],
+  "upkeep": 0,
+  "heal": 3.0,
+  "beds": 2,
+  "store": 8,
+  "crew": 2
+ },
+ "workshop": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 1,
+  "store": 4,
+  "contracts": 1
+ },
+ "analysis": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 1,
+  "store": 2
+ },
+ "infirmary": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 1,
+  "heal": 6.0,
+  "store": 2,
+  "crew": 1
+ },
+ "range": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base",
+   "train"
+  ],
+  "upkeep": 1,
+  "store": 2,
+  "crew": 1
+ },
+ "comms": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 1,
+  "cool": 0.12,
+  "store": 2
+ },
+ "server": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base",
+   "source"
+  ],
+  "upkeep": 1,
+  "store": 2
+ },
+ "quiet_room": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 1,
+  "store": 2
+ },
+ "lab": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "lent"
+  ],
+  "from": "pharma",
+  "store": 2
+ },
+ "depot": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "lent",
+   "source"
+  ],
+  "from": "freight",
+  "store": 10
+ },
+ "barracks": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "lent",
+   "train"
+  ],
+  "from": "guard",
+  "crew": 2
+ },
+ "desk": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "lent",
+   "source"
+  ],
+  "from": "fund"
+ },
+ "shopfront": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "lent"
+  ],
+  "from": "trade",
+  "store": 4
+ },
+ "ward": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "lent"
+  ],
+  "from": "clinic",
+  "heal": 6.0,
+  "crew": 1
+ },
+ "strongroom": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "lent"
+  ],
+  "from": "bank",
+  "store": 6
+ },
+ "plan": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "deal"
+  ]
+ },
+ "offer": {
+  "kind": "chance",
+  "tags": [
+   "host",
+   "deal",
+   "timed"
+  ]
+ },
+ "contract": {
+  "kind": "chance",
+  "tags": [
+   "host",
+   "deal",
+   "timed"
+  ]
+ },
+ "threat": {
+  "kind": "event",
+  "life": "",
+  "tags": [
+   "host",
+   "sortie",
+   "timed"
+  ]
+ },
+ "target": {
+  "kind": "event",
+  "tags": [
+   "host",
+   "sortie"
+  ],
+  "open": true,
+  "life": "keep"
+ },
+ "final": {
+  "kind": "event",
+  "tags": [
+   "host",
+   "sortie"
+  ],
+  "open": true
+ },
+ "lesson": {
+  "kind": "practice",
+  "tags": [
+   "lesson"
+  ],
+  "unique": true
+ },
+ "hostile": {
+  "kind": "individual",
+  "tags": [
+   "host"
+  ]
+ },
+ "captive": {
+  "kind": "individual",
+  "tags": [
+   "host"
+  ],
+  "own": true,
+  "life": "charges"
+ },
+ "crime": {
+  "kind": "event",
+  "life": "",
+  "tags": [
+   "host",
+   "timed"
+  ]
+ },
+ "evidence": {
+  "kind": "event",
+  "life": "",
+  "tags": [
+   "host"
+  ]
+ },
+ "site": {
+  "kind": "event",
+  "tags": [
+   "host"
+  ],
+  "open": true
+ },
+ "talent": {
+  "kind": "individual",
+  "tags": [
+   "host",
+   "timed"
+  ]
+ },
+ "choice": {
+  "kind": "chance",
+  "solo": true
+ },
+ "favor": {
+  "kind": "event",
+  "tags": [
+   "host",
+   "timed"
+  ]
+ },
+ "tie_gang": {
+  "rare": true,
+  "kind": "right",
+  "tags": [
+   "tie",
+   "fixer",
+   "muscle"
+  ],
+  "intro": [
+   "outlaw",
+   "soldier"
+  ],
+  "direct": true,
+  "life": "use",
+  "unique": true
+ },
+ "tie_law": {
+  "rare": true,
+  "kind": "right",
+  "tags": [
+   "tie",
+   "fixer"
+  ],
+  "intro": [
+   "exintel",
+   "diplomat"
+  ],
+  "life": "use",
+  "unique": true
+ },
+ "tie_press": {
+  "rare": true,
+  "kind": "right",
+  "tags": [
+   "tie"
+  ],
+  "intro": [
+   "journalist",
+   "fixer"
+  ],
+  "life": "use",
+  "unique": true
+ },
+ "tie_academy": {
+  "rare": true,
+  "kind": "right",
+  "tags": [
+   "tie"
+  ],
+  "intro": [
+   "hacker",
+   "medic",
+   "somnologist"
+  ],
+  "life": "use",
+  "unique": true
+ },
+ "crypto": {
+  "kind": "fund",
+  "sell": [
+   1,
+   3
+  ],
+  "open": true
+ },
+ "amr": {
+  "rare": true,
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 8
+   }
+  ],
+  "req": "firearms"
+ },
+ "exosuit": {
+  "rare": true,
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 6
+   }
+  ],
+  "req": "cqc"
+ },
+ "tie_army": {
+  "rare": true,
+  "kind": "right",
+  "tags": [
+   "tie",
+   "heavy"
+  ],
+  "intro": [
+   "soldier",
+   "exintel"
+  ],
+  "life": "use",
+  "unique": true
+ },
+ "ground_station": {
+  "rare": true,
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 2,
+  "store": 6
+ },
+ "payload": {
+  "rare": true,
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "window": {
+  "kind": "event",
+  "tags": [
+   "host",
+   "deal",
+   "timed"
+  ]
+ },
+ "orbit": {
+  "rare": true,
+  "kind": "holding",
+  "life": "keep"
+ },
+ "warehouse": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base",
+   "extend"
+  ],
+  "upkeep": 1,
+  "store": 12
+ },
+ "plant": {
+  "rare": true,
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base",
+   "extend"
+  ],
+  "upkeep": 2,
+  "store": 4,
+  "crew": 2
+ },
+ "bequest": {
+  "kind": "event",
+  "tags": [
+   "host"
+  ]
+ },
+ "ammo": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ],
+  "use": {
+   "time": 90,
+   "mods": [
+    {
+     "stat": "force",
+     "add": 2
+    }
+   ]
+  }
+ },
+ "stim": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ],
+  "use": {
+   "time": 60,
+   "mods": [
+    {
+     "stat": "work_time",
+     "mul": 0.7
+    }
+   ]
+  }
+ },
+ "primer": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ],
+  "use": {
+   "xp": 3
+  }
+ },
+ "disguise": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ],
+  "use": {
+   "time": 90,
+   "mods": [
+    {
+     "stat": "heat",
+     "mul": 0.3
+    }
+   ]
+  }
+ },
+ "components": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "papers": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "burner": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "crate": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "gift": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ]
+ },
+ "suppressor": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "heat",
+    "mul": 0.7
+   }
+  ]
+ },
+ "scope": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 1
+   }
+  ],
+  "req": "firearms"
+ },
+ "earpiece": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "ops",
+    "add": 1
+   }
+  ]
+ },
+ "toolkit": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "tech",
+    "add": 1
+   }
+  ]
+ },
+ "books": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "finance",
+    "add": 1
+   }
+  ]
+ },
+ "wire": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "probe_time",
+    "mul": 0.8
+   }
+  ]
+ },
+ "garage": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 1,
+  "store": 4,
+  "contracts": 1
+ },
+ "armory": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 1,
+  "store": 3
+ },
+ "press": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 1,
+  "store": 2,
+  "contracts": 1
+ },
+ "incident": {
+  "kind": "chance",
+  "tags": [
+   "host",
+   "deal",
+   "timed",
+   "incident"
+  ]
+ },
+ "coffee": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ],
+  "use": {
+   "time": 45,
+   "mods": [
+    {
+     "stat": "work_time",
+     "mul": 0.85
+    }
+   ]
+  }
+ },
+ "adrenaline": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ],
+  "use": {
+   "time": 45,
+   "mods": [
+    {
+     "stat": "force",
+     "add": 3
+    }
+   ]
+  }
+ },
+ "briefing": {
+  "kind": "resource",
+  "tags": [
+   "goods"
+  ],
+  "use": {
+   "time": 90,
+   "mods": [
+    {
+     "stat": "probe_time",
+     "mul": 0.6
+    }
+   ]
+  }
+ },
+ "shotgun": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 2
+   }
+  ]
+ },
+ "knife": {
+  "kind": "equipment",
+  "slot": "gear",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 1,
+    "if": {
+     "kind": "raid"
+    }
+   }
+  ]
+ },
+ "radio": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "social",
+    "add": 1
+   }
+  ]
+ },
+ "labkit": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "sci",
+    "add": 1
+   }
+  ]
+ },
+ "smoke": {
+  "kind": "equipment",
+  "slot": "pack",
+  "mods": [
+   {
+    "stat": "force",
+    "add": 1,
+    "if": {
+     "kind": "defend"
+    }
+   }
+  ]
+ },
+ "antique": {
+  "kind": "fund",
+  "sell": [
+   2,
+   6
+  ],
+  "open": true
+ },
+ "bullion": {
+  "rare": true,
+  "kind": "fund",
+  "sell": [
+   5,
+   9
+  ],
+  "open": true
+ },
+ "lounge": {
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 1,
+  "store": 2,
+  "contracts": 1
+ },
+ "vault": {
+  "rare": true,
+  "kind": "facility",
+  "tags": [
+   "host",
+   "base"
+  ],
+  "upkeep": 2,
+  "store": 6
+ },
+ "trouble": {
+  "kind": "event",
+  "life": "",
+  "tags": [
+   "host",
+   "deal",
+   "timed",
+   "incident"
+  ]
+ },
+ "mark": {
+  "kind": "target",
+  "tags": [
+   "host",
+   "deal",
+   "timed",
+   "incident"
+  ]
+ },
+ "hot_cash": {
+  "kind": "fund"
+ },
+ "problem": {
+  "kind": "event",
+  "life": "",
+  "tags": [
+   "host",
+   "deal",
+   "ways"
+  ]
+ },
+ "commission": {
+  "kind": "chance",
+  "tags": [
+   "timed"
+  ],
+  "open": true
+ },
+ "pawn": {
+  "kind": "facility",
+  "tags": [
+   "sink"
+  ]
+ },
+ "narcotics": {
+  "kind": "fund",
+  "sell": [
+   9,
+   14
+  ],
+  "evidence": 1,
+  "dump": 0,
+  "open": true
+ },
+ "mission": {
+  "kind": "chance",
+  "life": "",
+  "tags": [
+   "host",
+   "deal",
+   "ways"
+  ]
+ },
+ "quarry": {
+  "kind": "target",
+  "life": "",
+  "tags": [
+   "host",
+   "deal",
+   "ways"
+  ]
+ }
+}

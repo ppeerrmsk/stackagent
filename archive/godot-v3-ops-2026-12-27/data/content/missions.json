@@ -1,0 +1,1291 @@
+{
+ "m_kill_dealer": {
+  "do": "kill",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "handler",
+   "keyman"
+  ],
+  "w": 3
+ },
+ "m_kill_pair": {
+  "do": "kill",
+  "n": 2,
+  "min": 3,
+  "tpl": [
+   "mate",
+   "meets"
+  ],
+  "w": 2
+ },
+ "m_kill_three": {
+  "do": "kill",
+  "n": 3,
+  "min": 6,
+  "tpl": [
+   "mate",
+   "staff",
+   "meets"
+  ],
+  "w": 2
+ },
+ "m_kill_traitor": {
+  "do": "kill",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "meets",
+   "handler"
+  ],
+  "w": 3
+ },
+ "m_kill_warlord": {
+  "do": "kill",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "keyman",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_kill_chemist": {
+  "do": "kill",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "staff",
+   "keyman"
+  ],
+  "w": 3
+ },
+ "m_kill_cleaner": {
+  "do": "kill",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "meets",
+   "mate"
+  ],
+  "w": 3
+ },
+ "m_kill_launder": {
+  "do": "kill",
+  "n": 2,
+  "min": 5,
+  "tpl": [
+   "handler",
+   "money"
+  ],
+  "w": 2
+ },
+ "m_kill_bomber": {
+  "do": "kill",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "staff",
+   "meets"
+  ],
+  "w": 3
+ },
+ "m_snatch_witness": {
+  "do": "snatch",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "meets",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_snatch_account": {
+  "do": "snatch",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "handler",
+   "money"
+  ],
+  "w": 3
+ },
+ "m_snatch_courier": {
+  "do": "snatch",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "handler",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_snatch_engineers": {
+  "do": "snatch",
+  "n": 2,
+  "min": 4,
+  "tpl": [
+   "mate",
+   "keyman"
+  ],
+  "w": 2
+ },
+ "m_snatch_heir": {
+  "do": "snatch",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "keyman",
+   "meets"
+  ],
+  "w": 3
+ },
+ "m_snatch_hacker": {
+  "do": "snatch",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "handler",
+   "meets"
+  ],
+  "w": 3
+ },
+ "m_snatch_smugglers": {
+  "do": "snatch",
+  "n": 3,
+  "min": 7,
+  "tpl": [
+   "mate",
+   "staff",
+   "handler"
+  ],
+  "w": 2
+ },
+ "m_snatch_doctor": {
+  "do": "snatch",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "staff",
+   "keyman"
+  ],
+  "w": 3
+ },
+ "m_rescue_official": {
+  "do": "rescue",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "staff",
+   "keyman"
+  ],
+  "w": 3
+ },
+ "m_rescue_reporter": {
+  "do": "rescue",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "staff",
+   "meets"
+  ],
+  "w": 3
+ },
+ "m_rescue_children": {
+  "do": "rescue",
+  "n": 2,
+  "min": 4,
+  "tpl": [
+   "staff",
+   "keyman"
+  ],
+  "w": 2
+ },
+ "m_rescue_agent": {
+  "do": "rescue",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "staff",
+   "mate"
+  ],
+  "w": 3
+ },
+ "m_rescue_hostages": {
+  "do": "rescue",
+  "n": 3,
+  "min": 6,
+  "tpl": [
+   "staff",
+   "keyman"
+  ],
+  "w": 2
+ },
+ "m_rescue_scholar": {
+  "do": "rescue",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "keyman",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_rescue_consul": {
+  "do": "rescue",
+  "n": 1,
+  "min": 7,
+  "tpl": [
+   "staff",
+   "meets"
+  ],
+  "w": 3
+ },
+ "m_rescue_workers": {
+  "do": "rescue",
+  "n": 2,
+  "min": 2,
+  "tpl": [
+   "staff",
+   "keyman"
+  ],
+  "w": 2
+ },
+ "m_guard_witness": {
+  "do": "guard",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "meets",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_guard_whistle": {
+  "do": "guard",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "handler",
+   "meets"
+  ],
+  "w": 3
+ },
+ "m_guard_candidate": {
+  "do": "guard",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "meets",
+   "keyman"
+  ],
+  "w": 3
+ },
+ "m_guard_jurors": {
+  "do": "guard",
+  "n": 2,
+  "min": 4,
+  "tpl": [
+   "mate",
+   "meets"
+  ],
+  "w": 2
+ },
+ "m_guard_defector": {
+  "do": "guard",
+  "n": 1,
+  "min": 6,
+  "tpl": [
+   "meets",
+   "handler"
+  ],
+  "w": 3
+ },
+ "m_turn_clerk": {
+  "do": "turn",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "handler",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_turn_guard": {
+  "do": "turn",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "staff",
+   "keyman"
+  ],
+  "w": 3
+ },
+ "m_turn_lawyer": {
+  "do": "turn",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "mate",
+   "keyman"
+  ],
+  "w": 3
+ },
+ "m_turn_directors": {
+  "do": "turn",
+  "n": 2,
+  "min": 5,
+  "tpl": [
+   "mate",
+   "meets"
+  ],
+  "w": 2
+ },
+ "m_turn_researcher": {
+  "do": "turn",
+  "n": 1,
+  "min": 6,
+  "tpl": [
+   "staff",
+   "keyman"
+  ],
+  "w": 3
+ },
+ "m_turn_broker": {
+  "do": "turn",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "meets",
+   "handler"
+  ],
+  "w": 3
+ },
+ "m_expose_cop": {
+  "do": "expose",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "meets",
+   "handler"
+  ],
+  "w": 3
+ },
+ "m_expose_doctor": {
+  "do": "expose",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "staff",
+   "keyman"
+  ],
+  "w": 3
+ },
+ "m_expose_pol": {
+  "do": "expose",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "handler",
+   "money"
+  ],
+  "w": 3
+ },
+ "m_expose_gloves": {
+  "do": "expose",
+  "n": 3,
+  "min": 7,
+  "tpl": [
+   "money",
+   "handler",
+   "mate"
+  ],
+  "w": 2
+ },
+ "m_expose_fixer": {
+  "do": "expose",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "meets",
+   "mate"
+  ],
+  "w": 3
+ },
+ "m_bug_boss": {
+  "do": "bug",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "keyman",
+   "mate"
+  ],
+  "w": 3
+ },
+ "m_bug_pair": {
+  "do": "bug",
+  "n": 2,
+  "min": 4,
+  "tpl": [
+   "meets",
+   "mate"
+  ],
+  "w": 2
+ },
+ "m_bug_envoy": {
+  "do": "bug",
+  "n": 1,
+  "min": 6,
+  "tpl": [
+   "meets",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_bug_dealer": {
+  "do": "bug",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "staff",
+   "handler"
+  ],
+  "w": 3
+ },
+ "m_scare_loan": {
+  "do": "scare",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "handler",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_scare_stalker": {
+  "do": "scare",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "meets",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_scare_collectors": {
+  "do": "scare",
+  "n": 2,
+  "min": 3,
+  "tpl": [
+   "mate",
+   "staff"
+  ],
+  "w": 2
+ },
+ "m_scare_editor": {
+  "do": "scare",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "keyman",
+   "meets"
+  ],
+  "w": 3
+ },
+ "m_extract_defector": {
+  "do": "extract",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "meets",
+   "staff"
+  ],
+  "w": 3
+ },
+ "m_extract_family": {
+  "do": "extract",
+  "n": 2,
+  "min": 4,
+  "tpl": [
+   "meets",
+   "staff"
+  ],
+  "w": 2
+ },
+ "m_extract_source": {
+  "do": "extract",
+  "n": 1,
+  "min": 6,
+  "tpl": [
+   "handler",
+   "meets"
+  ],
+  "w": 3
+ },
+ "m_extract_three": {
+  "do": "extract",
+  "n": 3,
+  "min": 8,
+  "tpl": [
+   "mate",
+   "meets",
+   "staff"
+  ],
+  "w": 2
+ },
+ "m_grill_driver": {
+  "do": "grill",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "staff",
+   "handler"
+  ],
+  "w": 3
+ },
+ "m_grill_broker": {
+  "do": "grill",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "meets",
+   "handler"
+  ],
+  "w": 3
+ },
+ "m_grill_keepers": {
+  "do": "grill",
+  "n": 2,
+  "min": 4,
+  "tpl": [
+   "mate",
+   "staff"
+  ],
+  "w": 2
+ },
+ "m_grill_banker": {
+  "do": "grill",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "money",
+   "handler"
+  ],
+  "w": 3
+ },
+ "m_frame_boss": {
+  "do": "frame",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "keyman",
+   "mate"
+  ],
+  "w": 3
+ },
+ "m_frame_cop": {
+  "do": "frame",
+  "n": 1,
+  "min": 6,
+  "tpl": [
+   "meets",
+   "handler"
+  ],
+  "w": 3
+ },
+ "m_frame_partners": {
+  "do": "frame",
+  "n": 2,
+  "min": 7,
+  "tpl": [
+   "mate",
+   "handler"
+  ],
+  "w": 2
+ },
+ "m_treat_agent": {
+  "do": "treat",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "staff",
+   "meets"
+  ],
+  "w": 3
+ },
+ "m_treat_poisoned": {
+  "do": "treat",
+  "n": 2,
+  "min": 4,
+  "tpl": [
+   "staff",
+   "mate"
+  ],
+  "w": 2
+ },
+ "m_raze_den": {
+  "do": "raze",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "lair",
+   "hideout"
+  ],
+  "w": 3
+ },
+ "m_raze_labs": {
+  "do": "raze",
+  "n": 2,
+  "min": 3,
+  "tpl": [
+   "lair",
+   "depot"
+  ],
+  "w": 2
+ },
+ "m_raze_dens": {
+  "do": "raze",
+  "n": 3,
+  "min": 6,
+  "tpl": [
+   "lair",
+   "hideout",
+   "depot"
+  ],
+  "w": 2
+ },
+ "m_raze_print": {
+  "do": "raze",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "hideout",
+   "depot"
+  ],
+  "w": 3
+ },
+ "m_raze_chop": {
+  "do": "raze",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "lair",
+   "where"
+  ],
+  "w": 3
+ },
+ "m_raze_transit": {
+  "do": "raze",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "lair",
+   "meetup"
+  ],
+  "w": 3
+ },
+ "m_raze_arsenal": {
+  "do": "raze",
+  "n": 1,
+  "min": 7,
+  "tpl": [
+   "depot",
+   "lair"
+  ],
+  "w": 3
+ },
+ "m_burn_archive": {
+  "do": "burn",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "depot",
+   "lair"
+  ],
+  "w": 3
+ },
+ "m_burn_crop": {
+  "do": "burn",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "lair",
+   "where"
+  ],
+  "w": 3
+ },
+ "m_burn_stores": {
+  "do": "burn",
+  "n": 2,
+  "min": 6,
+  "tpl": [
+   "depot",
+   "hideout"
+  ],
+  "w": 2
+ },
+ "m_search_office": {
+  "do": "search",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "where",
+   "lair"
+  ],
+  "w": 3
+ },
+ "m_search_safehouse": {
+  "do": "search",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "meetup",
+   "hideout"
+  ],
+  "w": 3
+ },
+ "m_search_homes": {
+  "do": "search",
+  "n": 3,
+  "min": 5,
+  "tpl": [
+   "where",
+   "lair",
+   "meetup"
+  ],
+  "w": 2
+ },
+ "m_search_clinic": {
+  "do": "search",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "lair",
+   "where"
+  ],
+  "w": 3
+ },
+ "m_search_berth": {
+  "do": "search",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "depot",
+   "hideout"
+  ],
+  "w": 3
+ },
+ "m_plant_club": {
+  "do": "plant",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "where",
+   "meetup"
+  ],
+  "w": 3
+ },
+ "m_plant_rooms": {
+  "do": "plant",
+  "n": 2,
+  "min": 4,
+  "tpl": [
+   "where",
+   "lair"
+  ],
+  "w": 2
+ },
+ "m_plant_embassy": {
+  "do": "plant",
+  "n": 1,
+  "min": 7,
+  "tpl": [
+   "meetup",
+   "where"
+  ],
+  "w": 3
+ },
+ "m_seize_depot": {
+  "do": "seize",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "depot",
+   "lair"
+  ],
+  "w": 3
+ },
+ "m_seize_station": {
+  "do": "seize",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "lair",
+   "hideout"
+  ],
+  "w": 3
+ },
+ "m_seize_hubs": {
+  "do": "seize",
+  "n": 2,
+  "min": 7,
+  "tpl": [
+   "depot",
+   "lair"
+  ],
+  "w": 2
+ },
+ "m_sab_plant": {
+  "do": "sabotage",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "lair",
+   "depot"
+  ],
+  "w": 3
+ },
+ "m_sab_server": {
+  "do": "sabotage",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "lair",
+   "where"
+  ],
+  "w": 3
+ },
+ "m_sab_masts": {
+  "do": "sabotage",
+  "n": 3,
+  "min": 8,
+  "tpl": [
+   "lair",
+   "depot",
+   "hideout"
+  ],
+  "w": 2
+ },
+ "m_sab_convoy": {
+  "do": "sabotage",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "depot",
+   "where"
+  ],
+  "w": 3
+ },
+ "m_stake_meeting": {
+  "do": "stake",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "meetup",
+   "where"
+  ],
+  "w": 3
+ },
+ "m_stake_drops": {
+  "do": "stake",
+  "n": 2,
+  "min": 3,
+  "tpl": [
+   "meetup",
+   "lair"
+  ],
+  "w": 2
+ },
+ "m_stake_gate": {
+  "do": "stake",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "depot",
+   "hideout"
+  ],
+  "w": 3
+ },
+ "m_steal_sample": {
+  "do": "steal",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "hoard",
+   "stash"
+  ],
+  "w": 3
+ },
+ "m_steal_ledger": {
+  "do": "steal",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "carries",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_steal_pair": {
+  "do": "steal",
+  "n": 2,
+  "min": 3,
+  "tpl": [
+   "hoard",
+   "stash"
+  ],
+  "w": 2
+ },
+ "m_steal_bids": {
+  "do": "steal",
+  "n": 3,
+  "min": 6,
+  "tpl": [
+   "hoard",
+   "stash",
+   "carries"
+  ],
+  "w": 2
+ },
+ "m_steal_proto": {
+  "do": "steal",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "stash",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_steal_evidence": {
+  "do": "steal",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "carries",
+   "stash"
+  ],
+  "w": 3
+ },
+ "m_steal_list": {
+  "do": "steal",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "carries",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_swap_art": {
+  "do": "swap",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "stash",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_swap_contract": {
+  "do": "swap",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "carries",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_swap_reports": {
+  "do": "swap",
+  "n": 2,
+  "min": 6,
+  "tpl": [
+   "stash",
+   "carries"
+  ],
+  "w": 2
+ },
+ "m_wreck_shipment": {
+  "do": "wreck",
+  "n": 1,
+  "min": 0,
+  "tpl": [
+   "stash",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_wreck_crates": {
+  "do": "wreck",
+  "n": 2,
+  "min": 3,
+  "tpl": [
+   "stash",
+   "hoard"
+  ],
+  "w": 2
+ },
+ "m_wreck_tapes": {
+  "do": "wreck",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "carries",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_wreck_backups": {
+  "do": "wreck",
+  "n": 3,
+  "min": 7,
+  "tpl": [
+   "hoard",
+   "stash",
+   "carries"
+  ],
+  "w": 2
+ },
+ "m_wreck_formula": {
+  "do": "wreck",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "hoard",
+   "carries"
+  ],
+  "w": 3
+ },
+ "m_copy_files": {
+  "do": "copy",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "carries",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_copy_books": {
+  "do": "copy",
+  "n": 2,
+  "min": 4,
+  "tpl": [
+   "hoard",
+   "stash"
+  ],
+  "w": 2
+ },
+ "m_copy_plans": {
+  "do": "copy",
+  "n": 1,
+  "min": 5,
+  "tpl": [
+   "stash",
+   "carries"
+  ],
+  "w": 3
+ },
+ "m_tag_cargo": {
+  "do": "tag",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "stash",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_tag_cases": {
+  "do": "tag",
+  "n": 2,
+  "min": 5,
+  "tpl": [
+   "hoard",
+   "carries"
+  ],
+  "w": 2
+ },
+ "m_freeze_cargo": {
+  "do": "freeze",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "stash",
+   "hoard"
+  ],
+  "w": 3
+ },
+ "m_freeze_pair": {
+  "do": "freeze",
+  "n": 2,
+  "min": 6,
+  "tpl": [
+   "hoard",
+   "carries"
+  ],
+  "w": 2
+ },
+ "m_infil_firm": {
+  "do": "infil",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "who",
+   "backer"
+  ],
+  "w": 3
+ },
+ "m_infil_both": {
+  "do": "infil",
+  "n": 2,
+  "min": 6,
+  "tpl": [
+   "who",
+   "patron"
+  ],
+  "w": 2
+ },
+ "m_leak_dumping": {
+  "do": "leak",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "owner",
+   "backer"
+  ],
+  "w": 3
+ },
+ "m_leak_trial": {
+  "do": "leak",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "who",
+   "patron"
+  ],
+  "w": 3
+ },
+ "m_leak_rigging": {
+  "do": "leak",
+  "n": 2,
+  "min": 5,
+  "tpl": [
+   "owner",
+   "backer"
+  ],
+  "w": 2
+ },
+ "m_leak_sweatshop": {
+  "do": "leak",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "owner",
+   "who"
+  ],
+  "w": 3
+ },
+ "m_hack_firm": {
+  "do": "hack",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "backer",
+   "who"
+  ],
+  "w": 3
+ },
+ "m_hack_both": {
+  "do": "hack",
+  "n": 2,
+  "min": 6,
+  "tpl": [
+   "patron",
+   "backer"
+  ],
+  "w": 2
+ },
+ "m_squeeze_bid": {
+  "do": "squeeze",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "owner",
+   "who"
+  ],
+  "w": 3
+ },
+ "m_squeeze_dock": {
+  "do": "squeeze",
+  "n": 1,
+  "min": 7,
+  "tpl": [
+   "patron",
+   "backer"
+  ],
+  "w": 3
+ },
+ "m_deal_truce": {
+  "do": "deal",
+  "n": 1,
+  "min": 2,
+  "tpl": [
+   "who",
+   "patron"
+  ],
+  "w": 3
+ },
+ "m_deal_ransom": {
+  "do": "deal",
+  "n": 1,
+  "min": 4,
+  "tpl": [
+   "backer",
+   "who"
+  ],
+  "w": 3
+ },
+ "m_deal_peace": {
+  "do": "deal",
+  "n": 2,
+  "min": 6,
+  "tpl": [
+   "who",
+   "owner"
+  ],
+  "w": 2
+ },
+ "m_audit_charity": {
+  "do": "audit",
+  "n": 1,
+  "min": 1,
+  "tpl": [
+   "backer",
+   "owner"
+  ],
+  "w": 3
+ },
+ "m_audit_shell": {
+  "do": "audit",
+  "n": 1,
+  "min": 3,
+  "tpl": [
+   "owner",
+   "backer"
+  ],
+  "w": 3
+ },
+ "m_audit_pair": {
+  "do": "audit",
+  "n": 2,
+  "min": 5,
+  "tpl": [
+   "backer",
+   "patron"
+  ],
+  "w": 2
+ }
+}

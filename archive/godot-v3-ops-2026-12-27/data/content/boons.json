@@ -1,0 +1,191 @@
+{
+ "b_cash": {
+  "gives": {
+   "cash": 3
+  },
+  "w": 3
+ },
+ "b_supplies": {
+  "gives": {
+   "supplies": 4
+  },
+  "w": 3
+ },
+ "b_parts": {
+  "gives": {
+   "parts": 2
+  },
+  "w": 3
+ },
+ "b_stim": {
+  "gives": {
+   "stim": 2
+  },
+  "min": 1,
+  "w": 2
+ },
+ "b_primer": {
+  "gives": {
+   "primer": 1
+  },
+  "min": 1,
+  "w": 2
+ },
+ "b_toolkit": {
+  "gives": {
+   "toolkit": 1
+  },
+  "min": 1
+ },
+ "b_xp": {
+  "special": {
+   "xp": 2
+  },
+  "min": 1,
+  "w": 2
+ },
+ "b_crate": {
+  "gives": {
+   "crate": 2
+  },
+  "min": 2
+ },
+ "b_gift": {
+  "gives": {
+   "gift": 1
+  },
+  "min": 2
+ },
+ "b_talent": {
+  "special": {
+   "talent": 1
+  },
+  "feat": "recruit",
+  "w": 2
+ },
+ "b_meds": {
+  "gives": {
+   "meds": 2
+  },
+  "min": 3,
+  "w": 2
+ },
+ "b_data": {
+  "gives": {
+   "data": 2
+  },
+  "min": 3
+ },
+ "b_components": {
+  "gives": {
+   "components": 1
+  },
+  "min": 3
+ },
+ "b_ammo": {
+  "gives": {
+   "ammo": 2
+  },
+  "feat": "threat",
+  "w": 2
+ },
+ "b_medkit": {
+  "gives": {
+   "medkit": 1
+  },
+  "feat": "threat"
+ },
+ "b_cool": {
+  "special": {
+   "cool": 15
+  },
+  "feat": "threat",
+  "w": 2
+ },
+ "b_sidearm": {
+  "gives": {
+   "sidearm": 1
+  },
+  "feat": "gear"
+ },
+ "b_vest": {
+  "gives": {
+   "vest": 1
+  },
+  "feat": "gear"
+ },
+ "b_intel": {
+  "gives": {
+   "intel": 2
+  },
+  "feat": "intel",
+  "w": 2
+ },
+ "b_big_cash": {
+  "gives": {
+   "cash": 6
+  },
+  "min": 6,
+  "w": 2
+ },
+ "b_papers": {
+  "gives": {
+   "papers": 2
+  },
+  "min": 5
+ },
+ "b_coffee": {
+  "gives": {
+   "coffee": 3
+  },
+  "min": 1
+ },
+ "b_adrenaline": {
+  "gives": {
+   "adrenaline": 1
+  },
+  "feat": "threat"
+ },
+ "b_knife": {
+  "gives": {
+   "knife": 1
+  },
+  "feat": "gear"
+ },
+ "b_antique": {
+  "gives": {
+   "antique": 1
+  },
+  "min": 3
+ },
+ "b_bullion": {
+  "gives": {
+   "bullion": 1
+  },
+  "min": 7
+ },
+ "p_store": {
+  "special": {
+   "perk_store": 4
+  },
+  "min": 2
+ },
+ "p_crew": {
+  "special": {
+   "perk_crew": 1
+  },
+  "min": 3
+ },
+ "p_market": {
+  "special": {
+   "perk_market": -1
+  },
+  "min": 4
+ },
+ "p_payout": {
+  "special": {
+   "perk_payout": 1
+  },
+  "min": 2
+ }
+}

@@ -1,0 +1,351 @@
+{
+ "ghost": {
+  "salary": 1,
+  "slots": {
+   "gear": 2,
+   "pack": 1
+  },
+  "covers": 1,
+  "sig": [
+   "no_record"
+  ],
+  "pool": [
+   "tradecraft",
+   "light_sleeper",
+   "iron_nerves"
+  ],
+  "w": 0,
+  "attrs": {
+   "probe": 3,
+   "ops": 3,
+   "force": 2,
+   "tech": 1,
+   "sci": 1,
+   "finance": 1,
+   "social": 1
+  },
+  "methods": []
+ },
+ "clergy": {
+  "salary": 1,
+  "slots": {
+   "gear": 1,
+   "pack": 2
+  },
+  "covers": 2,
+  "sig": [
+   "confessor"
+  ],
+  "pool": [
+   "sanctuary",
+   "iron_nerves",
+   "polyglot"
+  ],
+  "w": 3,
+  "attrs": {
+   "probe": 1,
+   "ops": 0,
+   "force": 1,
+   "tech": 0,
+   "sci": 2,
+   "finance": 1,
+   "social": 4
+  },
+  "methods": [
+   "approach"
+  ]
+ },
+ "outlaw": {
+  "salary": 1,
+  "slots": {
+   "gear": 2,
+   "pack": 3
+  },
+  "covers": 0,
+  "sig": [
+   "underworld"
+  ],
+  "pool": [
+   "pack_mule",
+   "safecracker",
+   "bruiser"
+  ],
+  "w": 3,
+  "attrs": {
+   "probe": 1,
+   "ops": 3,
+   "force": 3,
+   "tech": 2,
+   "sci": 0,
+   "finance": 1,
+   "social": 1
+  },
+  "methods": [
+   "cqc"
+  ]
+ },
+ "exintel": {
+  "salary": 1,
+  "slots": {
+   "gear": 2,
+   "pack": 1
+  },
+  "covers": 1,
+  "sig": [
+   "tradecraft"
+  ],
+  "pool": [
+   "handler",
+   "countersurv",
+   "polyglot"
+  ],
+  "w": 3,
+  "attrs": {
+   "probe": 4,
+   "ops": 2,
+   "force": 1,
+   "tech": 1,
+   "sci": 0,
+   "finance": 1,
+   "social": 2
+  },
+  "methods": [
+   "tail"
+  ]
+ },
+ "banker": {
+  "salary": 2,
+  "slots": {
+   "gear": 1,
+   "pack": 1
+  },
+  "covers": 3,
+  "sig": [
+   "ledger_mind"
+  ],
+  "pool": [
+   "frontman",
+   "handler",
+   "polyglot"
+  ],
+  "w": 2,
+  "attrs": {
+   "probe": 1,
+   "ops": 0,
+   "force": 0,
+   "tech": 1,
+   "sci": 0,
+   "finance": 4,
+   "social": 3
+  },
+  "methods": [
+   "audit"
+  ]
+ },
+ "hacker": {
+  "salary": 1,
+  "slots": {
+   "gear": 3,
+   "pack": 1
+  },
+  "covers": 0,
+  "sig": [
+   "backdoor"
+  ],
+  "pool": [
+   "quartermaster",
+   "insomniac",
+   "countersurv"
+  ],
+  "w": 3,
+  "attrs": {
+   "probe": 2,
+   "ops": 1,
+   "force": 0,
+   "tech": 4,
+   "sci": 1,
+   "finance": 1,
+   "social": 0
+  },
+  "methods": [
+   "intrusion"
+  ]
+ },
+ "medic": {
+  "salary": 1,
+  "slots": {
+   "gear": 1,
+   "pack": 3
+  },
+  "covers": 1,
+  "sig": [
+   "combat_medic"
+  ],
+  "pool": [
+   "iron_nerves",
+   "pack_mule",
+   "light_sleeper"
+  ],
+  "w": 3,
+  "attrs": {
+   "probe": 1,
+   "ops": 1,
+   "force": 1,
+   "tech": 1,
+   "sci": 4,
+   "finance": 0,
+   "social": 2
+  },
+  "methods": [
+   "cqc"
+  ]
+ },
+ "soldier": {
+  "salary": 2,
+  "slots": {
+   "gear": 3,
+   "pack": 2
+  },
+  "covers": 0,
+  "sig": [
+   "bulwark"
+  ],
+  "pool": [
+   "marksman",
+   "bruiser",
+   "quartermaster"
+  ],
+  "w": 3,
+  "min": 4,
+  "attrs": {
+   "probe": 1,
+   "ops": 2,
+   "force": 4,
+   "tech": 1,
+   "sci": 0,
+   "finance": 0,
+   "social": 0
+  },
+  "methods": [
+   "cqc"
+  ]
+ },
+ "journalist": {
+  "salary": 1,
+  "slots": {
+   "gear": 1,
+   "pack": 2
+  },
+  "covers": 1,
+  "sig": [
+   "source_net"
+  ],
+  "pool": [
+   "polyglot",
+   "insomniac",
+   "tradecraft"
+  ],
+  "w": 2,
+  "attrs": {
+   "probe": 3,
+   "ops": 1,
+   "force": 0,
+   "tech": 1,
+   "sci": 0,
+   "finance": 1,
+   "social": 3
+  },
+  "methods": [
+   "tail"
+  ]
+ },
+ "diplomat": {
+  "salary": 2,
+  "slots": {
+   "gear": 1,
+   "pack": 1
+  },
+  "covers": 2,
+  "sig": [
+   "immunity"
+  ],
+  "pool": [
+   "frontman",
+   "polyglot",
+   "handler"
+  ],
+  "w": 2,
+  "min": 4,
+  "attrs": {
+   "probe": 1,
+   "ops": 0,
+   "force": 0,
+   "tech": 0,
+   "sci": 0,
+   "finance": 2,
+   "social": 5
+  },
+  "methods": [
+   "approach"
+  ]
+ },
+ "fixer": {
+  "salary": 1,
+  "slots": {
+   "gear": 2,
+   "pack": 2
+  },
+  "covers": 2,
+  "sig": [
+   "fixer_rates"
+  ],
+  "pool": [
+   "underworld",
+   "frontman",
+   "safecracker"
+  ],
+  "w": 2,
+  "attrs": {
+   "probe": 1,
+   "ops": 2,
+   "force": 1,
+   "tech": 0,
+   "sci": 0,
+   "finance": 3,
+   "social": 3
+  },
+  "methods": [
+   "approach"
+  ]
+ },
+ "somnologist": {
+  "salary": 2,
+  "slots": {
+   "gear": 2,
+   "pack": 2
+  },
+  "covers": 1,
+  "sig": [
+   "light_sleeper"
+  ],
+  "pool": [
+   "insomniac",
+   "iron_nerves",
+   "combat_medic"
+  ],
+  "w": 3,
+  "min": 9,
+  "attrs": {
+   "probe": 2,
+   "ops": 0,
+   "force": 0,
+   "tech": 1,
+   "sci": 4,
+   "finance": 1,
+   "social": 2
+  },
+  "methods": [
+   "approach"
+  ]
+ }
+}

@@ -1,0 +1,5 @@
+{
+  "talent": {"feat": "recruit"},
+  "deal": {"feat": "market"},
+  "tip": {"feat": "intel", "card": "intel"}
+}

@@ -1,0 +1,271 @@
+{
+  "schema_version": "shared_table_mvp_config/2.1",
+  "spec_version": "0.2.1",
+  "simulation_revision": "table_physics_2",
+  "title": "共享桌面与独立弹射物理机制",
+  "date": "2026-12-22",
+  "current_milestone": "shared_table_physics_only",
+  "status": "specification_only_not_runtime_tested",
+  "modules": {
+    "shared_table": {
+      "required_now": true
+    },
+    "physics": {
+      "required_now": true,
+      "independent_of_gameplay": true
+    },
+    "gameplay_baseline": {
+      "required_now": false,
+      "preserve_if_existing": true,
+      "collision_hooks_enabled": false
+    }
+  },
+  "tabletop": {
+    "width": 1000,
+    "height": 700,
+    "origin": "top_left",
+    "max_human_clients": 2,
+    "all_objects_shared": true,
+    "default_card_face_drag": "take_single",
+    "stack_handle_drag": "take_whole_stack",
+    "launchable_circle_handle_drag": "pull_back_to_launch",
+    "stack_nesting": false,
+    "stack_max_members": 12,
+    "stack_member_offset": {
+      "x": 0,
+      "y": 24
+    },
+    "stack_merge_radius": 28,
+    "control_transfer": "explicit_new_take_last_server_accepted_wins",
+    "single_from_held_stack": "revoke_group_hold_detach_one_keep_rest_at_authoritative_positions",
+    "visual_stack_changes_gameplay_assignment": false,
+    "held_circle_collision": "temporarily_removed",
+    "moving_circle_can_be_grabbed": false,
+    "aimed_circle_collision": "dynamic_resting_body_cancel_aim_and_revoke_control_if_displaced",
+    "circle_drop": "nearest_valid_position_with_deterministic_fallback",
+    "stop_position": "retain_actual_position",
+    "relaunch": "any_resting_unheld_or_validly_controlled_circle",
+    "launch_quota": null,
+    "launch_cost": 0
+  },
+  "physics": {
+    "fixed_dt_seconds": 0.008333333333333333,
+    "radius": 18,
+    "equal_circle_mass": 1,
+    "deceleration": 180,
+    "restitution_wall": 0.9,
+    "restitution_rect": 0.9,
+    "restitution_circle": 0.9,
+    "launch_speed_min": 160,
+    "launch_speed_max": 900,
+    "simulation_speed_cap": 1300,
+    "stop_speed_below": 15,
+    "stop_consecutive_ticks": 6,
+    "max_motion_episode_seconds": 6,
+    "max_collision_groups_per_tick": 16,
+    "toi_group_epsilon_seconds": 0.000001,
+    "separation_epsilon": 0.01,
+    "resting_circles_collide": true,
+    "moving_circles_collide": true,
+    "static_rects_can_be_pushed": false,
+    "continuous_collision_detection_required": true,
+    "shared_time_axis_required": true,
+    "per_target_effect_quota": null,
+    "contact_reporting": "enter_and_separation_are_physical_events_only",
+    "contact_gameplay_effects": [],
+    "guard_response": "zero_current_velocities_keep_positions_emit_diagnostic",
+    "rendering_advances_gameplay": false,
+    "player_count_changes_physics": false
+  },
+  "input": {
+    "launch_mode": "pull_back_from_circle_launch_handle",
+    "deadzone_distance": 12,
+    "max_drag_distance": 240,
+    "power_formula": "clamp((drag_distance-12)/228,0,1)",
+    "direction_formula": "normalize(pointer_down_position-current_pointer_position)",
+    "preview": "direction_and_power_only",
+    "cancel_action_cost": 0,
+    "devices": [
+      "primary_mouse",
+      "single_touch_per_client"
+    ],
+    "second_pointer": "ignore"
+  },
+  "demo_scene": {
+    "gameplay_variables_required": false,
+    "identical_for_one_or_two_players": true,
+    "circles": [
+      {
+        "id": "circle_a",
+        "x": 160,
+        "y": 290,
+        "shape": "circle",
+        "launchable": true,
+        "draggable_when_resting": true
+      },
+      {
+        "id": "circle_b",
+        "x": 160,
+        "y": 410,
+        "shape": "circle",
+        "launchable": true,
+        "draggable_when_resting": true
+      }
+    ],
+    "fixed_rects": [
+      {
+        "id": "rect_a",
+        "label": "固定卡 A",
+        "x": 600,
+        "y": 230,
+        "width": 100,
+        "height": 240,
+        "body_type": "static",
+        "draggable": false
+      },
+      {
+        "id": "rect_b",
+        "label": "固定卡 B",
+        "x": 360,
+        "y": 540,
+        "width": 160,
+        "height": 60,
+        "body_type": "static",
+        "draggable": false
+      }
+    ],
+    "loose_cards": [
+      {
+        "id": "card_a",
+        "label": "卡 A",
+        "x": 220,
+        "y": 50,
+        "stack_id": "stack_a"
+      },
+      {
+        "id": "card_b",
+        "label": "卡 B",
+        "x": 220,
+        "y": 74,
+        "stack_id": "stack_a"
+      },
+      {
+        "id": "card_c",
+        "label": "卡 C",
+        "x": 360,
+        "y": 50,
+        "stack_id": "stack_b"
+      },
+      {
+        "id": "card_d",
+        "label": "卡 D",
+        "x": 360,
+        "y": 74,
+        "stack_id": "stack_b"
+      }
+    ],
+    "loose_cards_collide": false,
+    "reset": "explicit_shared_debug_action_only"
+  },
+  "network": {
+    "authority": "one_authoritative_room_process",
+    "transport": "ordered_reliable_messages",
+    "server_physics_hz": 120,
+    "snapshot_hz": 20,
+    "pointer_intent_max_hz": 30,
+    "lease_duration_ms": 2000,
+    "lease_heartbeat_ms": 300,
+    "control_epoch": "new_on_every_grant_revoke_on_drop_cancel_launch_pause_expiry",
+    "request_dedupe_key": [
+      "room_id",
+      "player_id",
+      "request_id"
+    ],
+    "command_context": [
+      "scene_epoch",
+      "control_epoch"
+    ],
+    "stack_extra_context": [
+      "stack_id",
+      "stack_revision"
+    ],
+    "ordering": "server_receive_sequence",
+    "client_timestamps_authoritative": false,
+    "launch_accepted": "set_velocity_once_revoke_input_hold_no_gameplay_effect",
+    "pause": "freeze_physics_keep_network_control_loop_running",
+    "paused_gameplay_requests": "reject_not_queue",
+    "disconnect": "pause_release_missing_holds_allow_explicit_takeover",
+    "reconnect": "full_snapshot_new_connection_epoch_discard_stale_intent",
+    "persistence": "authoritative_snapshot_including_positions_velocities_motion_ages_and_request_receipts",
+    "restart": "paused_restore_no_auto_relaunch",
+    "reset": "increment_scene_epoch_revoke_all_holds_restore_demo_entities"
+  },
+  "gameplay_baseline": {
+    "status": "separate_reference_not_physics_acceptance_prerequisite",
+    "balance_players_allowed": [
+      1,
+      2
+    ],
+    "balance_players_fixed": true,
+    "economic_turns": 8,
+    "initial_resource_per_player": 6,
+    "units_per_player": 1,
+    "initial_production_assets_per_unit": 1,
+    "asset_capacity_per_unit": 6,
+    "project_slots_per_player": 1,
+    "asset_types": [
+      {
+        "id": "production",
+        "cost": 3,
+        "income": 3,
+        "upkeep": 1,
+        "attack_bonus": 0
+      },
+      {
+        "id": "combat",
+        "cost": 3,
+        "income": 0,
+        "upkeep": 1,
+        "attack_bonus": 1
+      }
+    ],
+    "new_assets_activate": "next_economic_turn",
+    "unit_base_attack": 1,
+    "shared_hp_per_player": 10,
+    "win_reward_per_player": 6,
+    "challenges": [
+      {
+        "turn": 4,
+        "enemy_hp_per_player": 8,
+        "counter_damage_per_player": 2
+      },
+      {
+        "turn": 8,
+        "enemy_hp_per_player": 15,
+        "counter_damage_per_player": 3
+      }
+    ],
+    "challenge_resolution": "automatic_team_attack_then_surviving_enemy_counter_repeat",
+    "team_attack": "sum_of_unit_base_attack_plus_assigned_combat_assets",
+    "physics_controls_challenge": false,
+    "victory": "final_challenge_won_and_resource_nonnegative",
+    "bankruptcy": "resource_negative_after_settlement",
+    "purchase": "shared_draft_atomic_total_cost_commit",
+    "upkeep_frequency": "once_per_economic_turn",
+    "player_control_transfers_change_stats": false,
+    "ideal_end_resource_per_player": [
+      5,
+      6,
+      9,
+      20,
+      22,
+      23,
+      26,
+      35
+    ],
+    "ideal_remaining_hp_per_player": {
+      "4": 4,
+      "8": 1
+    }
+  }
+}

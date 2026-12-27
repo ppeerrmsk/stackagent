@@ -1,0 +1,8 @@
+{
+  "clean_sweep": {"gives": {"cash": 2}},
+  "soft_target": {"gives": {"intel": 1}},
+  "borrowed_knife": {"gives": {}},
+  "first_move": {"gives": {"intel": 1}},
+  "counter_trace": {"gives": {"dossier": 1}},
+  "live_one": {"gives": {}}
+}

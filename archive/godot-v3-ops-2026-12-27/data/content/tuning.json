@@ -1,0 +1,556 @@
+{
+ "cycle": 90,
+ "market_slots": 4,
+ "contract_slots": 1,
+ "offer_life": 240,
+ "candidate_life": 480,
+ "candidate_price": 3,
+ "plan_cost": {
+  "workshop": {
+   "cash": 2,
+   "supplies": 2
+  },
+  "analysis": {
+   "cash": 3,
+   "supplies": 2
+  },
+  "infirmary": {
+   "cash": 3,
+   "supplies": 3
+  },
+  "range": {
+   "cash": 4,
+   "parts": 2
+  },
+  "comms": {
+   "cash": 4,
+   "parts": 2
+  },
+  "server": {
+   "cash": 5,
+   "parts": 3
+  },
+  "quiet_room": {
+   "cash": 5,
+   "parts": 2,
+   "meds": 2
+  },
+  "ground_station": {
+   "cash": 5,
+   "parts": 3,
+   "data": 2
+  },
+  "warehouse": {
+   "cash": 3,
+   "supplies": 2
+  },
+  "plant": {
+   "cash": 4,
+   "parts": 2
+  },
+  "garage": {
+   "cash": 3,
+   "parts": 1
+  },
+  "armory": {
+   "cash": 3,
+   "parts": 2
+  },
+  "press": {
+   "cash": 4,
+   "parts": 2
+  },
+  "lounge": {
+   "cash": 4,
+   "supplies": 2
+  },
+  "vault": {
+   "cash": 6,
+   "parts": 3
+  },
+  "safehouse": {
+   "cash": 2
+  }
+ },
+ "plan_time": 20,
+ "case_intel": 1,
+ "heat_max": 100,
+ "heat_probe": 2,
+ "heat_stake": 4,
+ "heat_bribe": 6,
+ "heat_raid": 10,
+ "heat_cycle": 6,
+ "heat_cool": 0.03,
+ "heat_debt": 8,
+ "threat_at": 40,
+ "threat_gap": 150,
+ "threat_first": 25,
+ "threat_cool": 30,
+ "threat_ignored": 12,
+ "cell_respawn": 200,
+ "hurt_time": 90,
+ "xp_levels": [
+  6,
+  16,
+  30,
+  48
+ ],
+ "xp_case": 1,
+ "xp_fight": 2,
+ "sortie_max": 4,
+ "market_zone": [
+  300,
+  262,
+  700,
+  300
+ ],
+ "alert_zone": [
+  300,
+  80,
+  700,
+  148
+ ],
+ "final_tier": 0,
+ "intel_cap": 6,
+ "start_zone": [
+  1150,
+  284,
+  620,
+  132
+ ],
+ "lead_card": "account",
+ "crush": 1.5,
+ "attr_cap": 6,
+ "skill_base": 0.7,
+ "skill_step": 0.15,
+ "op_ladder": [
+  "recon",
+  "sabotage",
+  "kidnap",
+  "kill"
+ ],
+ "op_buy": 4,
+ "op_crew": 2,
+ "identify_time": 14,
+ "abduct_time": 12,
+ "debrief_time": 10,
+ "kill_min": 3,
+ "crime_life": 150,
+ "crime_grab": 70,
+ "clean_time": 8,
+ "evidence_price": 5,
+ "law_max": 100,
+ "law_evidence": 25,
+ "law_cycle": 10,
+ "heat_abduct": 8,
+ "heat_kill": 16,
+ "tamper_time": 14,
+ "tamper_cut": 3,
+ "dig_time": 8,
+ "dig_max": 3,
+ "dig_loot": [
+  [
+   "cash",
+   3
+  ],
+  [
+   "data",
+   2
+  ],
+  [
+   "intel",
+   2
+  ]
+ ],
+ "trace_len": 3,
+ "trace_evidence": 2,
+ "scrap_cash": 2,
+ "thing_gives": {
+  "样本": [
+   {
+    "feat": "dream",
+    "out": {
+     "sample": 1
+    }
+   },
+   {
+    "out": {
+     "data": 2
+    }
+   }
+  ],
+  "配方": [
+   {
+    "out": {
+     "data": 2
+    }
+   }
+  ],
+  "合同": [
+   {
+    "feat": "intel",
+    "out": {
+     "dossier": 1
+    }
+   }
+  ],
+  "账册": [
+   {
+    "feat": "gear",
+    "out": {
+     "books": 1
+    }
+   }
+  ],
+  "货柜": [
+   {
+    "out": {
+     "crate": 2
+    }
+   }
+  ],
+  "提单": [
+   {
+    "out": {
+     "supplies": 4
+    }
+   }
+  ],
+  "武器箱": [
+   {
+    "feat": "gear",
+    "out": {
+     "sidearm": 1,
+     "ammo": 2
+    }
+   }
+  ],
+  "名单": [
+   {
+    "feat": "intel",
+    "out": {
+     "intel": 2
+    }
+   }
+  ],
+  "藏品": [
+   {
+    "out": {
+     "antique": 1
+    }
+   }
+  ],
+  "货样": [
+   {
+    "out": {
+     "supplies": 3
+    }
+   }
+  ],
+  "病历": [
+   {
+    "feat": "intel",
+    "out": {
+     "intel": 2
+    }
+   }
+  ],
+  "药品": [
+   {
+    "out": {
+     "meds": 3
+    }
+   }
+  ],
+  "保险箱": [
+   {
+    "out": {
+     "bullion": 1
+    }
+   }
+  ],
+  "凭证": [
+   {
+    "out": {
+     "hot_cash": 3
+    }
+   }
+  ]
+ },
+ "outcome": {
+  "person": {
+   "intel": 2
+  },
+  "place": {
+   "supplies": 3
+  },
+  "org": {},
+  "item": {
+   "account": 1,
+   "auth": 1
+  },
+  "thing": {
+   "crate": 1
+  }
+ },
+ "tie_of": {
+  "pharma": "tie_academy",
+  "clinic": "tie_academy",
+  "freight": "tie_gang",
+  "guard": "tie_gang",
+  "fund": "tie_law",
+  "bank": "tie_law",
+  "trade": "tie_press"
+ },
+ "tie_default": "tie_press",
+ "tie_force": 4,
+ "favor_time": 12,
+ "approach_time": 18,
+ "talent_crew_at": 4,
+ "bg_tie": {
+  "outlaw": "tie_gang",
+  "soldier": "tie_gang",
+  "fixer": "tie_gang",
+  "banker": "tie_law",
+  "diplomat": "tie_law",
+  "exintel": "tie_law",
+  "journalist": "tie_press",
+  "clergy": "tie_press",
+  "hacker": "tie_academy",
+  "medic": "tie_academy",
+  "somnologist": "tie_academy"
+ },
+ "stim_gap": 100,
+ "rate_gap": 90,
+ "law_sell": 4,
+ "stimulus_events": [
+  "op",
+  "talent",
+  "choice",
+  "chapter",
+  "feature",
+  "rate",
+  "sealed",
+  "evidence",
+  "held",
+  "intro",
+  "theater",
+  "case_open",
+  "stim",
+  "reinforce",
+  "window",
+  "incident",
+  "boon",
+  "problem",
+  "commission"
+ ],
+ "beat_win": [
+  "case",
+  "outcome",
+  "loot",
+  "level",
+  "learn",
+  "recruit",
+  "build",
+  "contract",
+  "repel",
+  "raid",
+  "dismantle",
+  "dig",
+  "identify",
+  "abduct",
+  "cut",
+  "tamper",
+  "sold",
+  "intro",
+  "equip",
+  "access",
+  "own",
+  "fixed",
+  "erase",
+  "final",
+  "combo",
+  "scout",
+  "launch",
+  "handled",
+  "used",
+  "pick:boon",
+  "resolved",
+  "exposed",
+  "paid_case",
+  "taken",
+  "dumped"
+ ],
+ "beat_hit": [
+  "lost",
+  "held",
+  "killed",
+  "sealed",
+  "evidence",
+  "debt",
+  "lapsed",
+  "test_failed",
+  "rival",
+  "left",
+  "harmed",
+  "countered"
+ ],
+ "unique_cash": 3,
+ "heavy_force": 14,
+ "window_gap": 140,
+ "window_life": 110,
+ "window_cash": 8,
+ "orbit_cut": 6,
+ "rival_add": 3,
+ "store_base": 6,
+ "crew_base": 2,
+ "force_cap": 24,
+ "rival_max": 4,
+ "final_mult": 2.1,
+ "extend_step": 1,
+ "extend_max": 7,
+ "extend_from": {
+  "warehouse": 3,
+  "plant": 5
+ },
+ "lesson_on": {
+  "repel": "cqc",
+  "case": "tail",
+  "raid": "intrusion",
+  "identify": "abduct"
+ },
+ "wage_per_level": 0.5,
+ "event_gap": 75,
+ "event_max": 2,
+ "event_life": 60,
+ "boon_at": "safehouse",
+ "contract_max": 5,
+ "mark_jobs": {
+  "place": {
+   "worker": "ops",
+   "time": 12,
+   "out": {
+    "antique": 1,
+    "supplies": 2
+   }
+  },
+  "item": {
+   "worker": "finance",
+   "time": 10,
+   "out": {
+    "hot_cash": 3
+   }
+  },
+  "person": {
+   "worker": "social",
+   "time": 10,
+   "out": {
+    "intel": 1,
+    "gift": 1
+   }
+  },
+  "org": {
+   "worker": "tech",
+   "time": 14,
+   "out": {
+    "intel": 1,
+    "crate": 1
+   }
+  },
+  "thing": {
+   "worker": "ops",
+   "time": 12,
+   "out": {
+    "crate": 1
+   }
+  }
+ },
+ "mark_life": 120,
+ "mark_max": 3,
+ "heat_steal": 4,
+ "taint_rate": 0.35,
+ "heat_hot": 3,
+ "mark_min_step": 4,
+ "boon_cases": 3,
+ "problem_gap": 110,
+ "problem_first": 20,
+ "problem_max": 2,
+ "problem_buy": 5,
+ "problem_grow": 0.5,
+ "problem_grow_max": 99,
+ "problem_min_step": 4,
+ "commission_gap": 90,
+ "commission_max": 2,
+ "commission_cases": 2,
+ "commission_pay": 1,
+ "commission_lines": 6,
+ "wary_max": 5,
+ "wary_slow": 0.12,
+ "wary_heat": 18,
+ "wary_rush": 20,
+ "wary_calm": 2,
+ "commission_hurry": 2,
+ "mark_every": 1,
+ "mark_free": 3,
+ "dump_kind": {
+  "resource": 0.75,
+  "intel": 0.75,
+  "equipment": 1.5,
+  "fund": 1.0
+ },
+ "pawn_at": [
+  1000,
+  0
+ ],
+ "commission_gives": "antique",
+ "problem_break": 3,
+ "seal_cycles": 1,
+ "seal_reset": 0.5,
+ "mission_max": 2,
+ "mission_retry": 3,
+ "mission_share": 1.0,
+ "tiers": [
+  {
+   "depth": [
+    1,
+    2
+   ],
+   "min": 0,
+   "time": 1.0,
+   "heat": 1.0,
+   "pay": 0,
+   "loot": 0
+  },
+  {
+   "depth": [
+    2,
+    4
+   ],
+   "min": 1,
+   "time": 1.4,
+   "heat": 1.5,
+   "pay": 1,
+   "loot": 1
+  },
+  {
+   "depth": [
+    4,
+    6
+   ],
+   "min": 2,
+   "time": 1.8,
+   "heat": 2.0,
+   "pay": 2,
+   "loot": 2
+  }
+ ],
+ "tier_rank": 3,
+ "quarry_max": 3,
+ "quarry_deeds": 2,
+ "quarry_edges": [
+  3,
+  5
+ ],
+ "unpaid_heat": 4,
+ "unpaid_strike": 45
+}

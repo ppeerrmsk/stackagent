@@ -1,0 +1,34 @@
+{
+ "resource": {
+  "own": true
+ },
+ "equipment": {
+  "own": true
+ },
+ "facility": {
+  "own": true
+ },
+ "asset": {},
+ "holding": {
+  "own": true
+ },
+ "individual": {},
+ "organization": {},
+ "right": {
+  "own": true
+ },
+ "intel": {
+  "own": true
+ },
+ "practice": {
+  "own": true
+ },
+ "event": {},
+ "place": {},
+ "unknown": {},
+ "fund": {
+  "own": true
+ },
+ "chance": {},
+ "target": {}
+}

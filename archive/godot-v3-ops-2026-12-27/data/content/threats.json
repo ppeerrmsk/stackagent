@@ -1,0 +1,20 @@
+{
+ "recon": {
+  "timer": 40
+ },
+ "sabotage": {
+  "timer": 40,
+  "hit": "off"
+ },
+ "kidnap": {
+  "timer": 50,
+  "hit": "hold"
+ },
+ "kill": {
+  "timer": 60,
+  "hit": "kill"
+ },
+ "trace": {
+  "timer": 40
+ }
+}

@@ -1,0 +1,94 @@
+{
+ "brokers": {
+  "roster": [
+   "tail",
+   "analyst"
+  ],
+  "elite": [
+   "honeytrap"
+  ],
+  "boss": [
+   "controller"
+  ],
+  "names": 6
+ },
+ "syndicate": {
+  "roster": [
+   "lookout",
+   "cleaner",
+   "auditor"
+  ],
+  "elite": [
+   "enforcer"
+  ],
+  "boss": [
+   "commissioner"
+  ],
+  "names": 6
+ },
+ "pmc": {
+  "roster": [
+   "contractor",
+   "sharpshooter"
+  ],
+  "elite": [
+   "breacher",
+   "corpsman"
+  ],
+  "boss": [
+   "commander"
+  ],
+  "names": 6
+ },
+ "combine": {
+  "roster": [
+   "liaison",
+   "sleeper"
+  ],
+  "elite": [
+   "praetorian",
+   "oneironaut"
+  ],
+  "boss": [
+   "architect"
+  ],
+  "names": 1,
+  "hidden": true,
+  "loot": {
+   "sample": 1
+  }
+ },
+ "army": {
+  "roster": [
+   "sentry",
+   "signals"
+  ],
+  "elite": [
+   "operator",
+   "gunship"
+  ],
+  "boss": [
+   "general"
+  ],
+  "names": 5,
+  "loot": {
+   "tie_army": 1
+  }
+ },
+ "launch": {
+  "roster": [
+   "range_guard",
+   "telemetry"
+  ],
+  "elite": [
+   "recovery"
+  ],
+  "boss": [
+   "flight_director"
+  ],
+  "names": 5,
+  "loot": {
+   "data": 2
+  }
+ }
+}

@@ -1,0 +1,5 @@
+{
+  "money": {"gives": {"cash": 3}, "law": 12},
+  "people": {"tie": "tie_gang", "favor": 240},
+  "leverage": {"gives": {"dossier": 2}, "heat": 10}
+}

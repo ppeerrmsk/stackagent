@@ -1,0 +1,108 @@
+{
+ "tail": {
+  "force": 1
+ },
+ "analyst": {
+  "force": 1
+ },
+ "honeytrap": {
+  "force": 2
+ },
+ "controller": {
+  "force": 5,
+  "flags": [
+   "boss"
+  ]
+ },
+ "lookout": {
+  "force": 1
+ },
+ "cleaner": {
+  "force": 2
+ },
+ "auditor": {
+  "force": 1
+ },
+ "enforcer": {
+  "force": 3
+ },
+ "commissioner": {
+  "force": 6,
+  "flags": [
+   "boss"
+  ]
+ },
+ "contractor": {
+  "force": 2
+ },
+ "sharpshooter": {
+  "force": 2
+ },
+ "breacher": {
+  "force": 3
+ },
+ "corpsman": {
+  "force": 2
+ },
+ "commander": {
+  "force": 7,
+  "flags": [
+   "boss"
+  ]
+ },
+ "liaison": {
+  "force": 2
+ },
+ "sleeper": {
+  "force": 2
+ },
+ "praetorian": {
+  "force": 4
+ },
+ "oneironaut": {
+  "force": 3,
+  "flags": [
+   "dominate"
+  ]
+ },
+ "architect": {
+  "force": 9,
+  "flags": [
+   "boss",
+   "dominate"
+  ]
+ },
+ "sentry": {
+  "force": 6
+ },
+ "signals": {
+  "force": 5
+ },
+ "operator": {
+  "force": 10
+ },
+ "gunship": {
+  "force": 14
+ },
+ "general": {
+  "force": 24,
+  "flags": [
+   "boss"
+  ]
+ },
+ "range_guard": {
+  "force": 8
+ },
+ "telemetry": {
+  "force": 7
+ },
+ "recovery": {
+  "force": 11
+ },
+ "flight_director": {
+  "force": 26,
+  "flags": [
+   "boss"
+  ]
+ }
+}

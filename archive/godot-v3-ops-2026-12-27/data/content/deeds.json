@@ -1,0 +1,858 @@
+{
+ "kill": {
+  "on": "person",
+  "pic": "blade",
+  "ways": [
+   {
+    "id": "d_kill_loud",
+    "worker": "force",
+    "time": 10,
+    "min": 2,
+    "special": {
+     "heat": 10,
+     "law": 12
+    }
+   },
+   {
+    "id": "d_kill_clean",
+    "worker": "ops",
+    "time": 12,
+    "min": 2,
+    "need": {
+     "m:wetwork": 1
+    },
+    "out": {
+     "intel": 1
+    },
+    "special": {
+     "law": 4
+    },
+    "from": 7
+   }
+  ],
+  "wary": true
+ },
+ "snatch": {
+  "on": "person",
+  "pic": "captive",
+  "ways": [
+   {
+    "id": "d_snatch_grab",
+    "worker": "force",
+    "time": 10,
+    "special": {
+     "heat": 8,
+     "law": 8
+    }
+   },
+   {
+    "id": "d_snatch_dose",
+    "worker": "ops",
+    "time": 12,
+    "in": {
+     "sedative": 1
+    },
+    "out": {
+     "intel": 2
+    },
+    "from": 5
+   }
+  ],
+  "wary": true
+ },
+ "rescue": {
+  "on": "person",
+  "pic": "shield",
+  "ways": [
+   {
+    "id": "d_rescue_storm",
+    "worker": "force",
+    "time": 10,
+    "min": 2,
+    "special": {
+     "heat": 10
+    }
+   },
+   {
+    "id": "d_rescue_slip",
+    "worker": "ops",
+    "time": 12,
+    "in": {
+     "disguise": 1
+    },
+    "out": {
+     "intel": 1
+    },
+    "special": {
+     "cool": 5
+    },
+    "from": 5
+   }
+  ]
+ },
+ "guard": {
+  "on": "person",
+  "pic": "vest",
+  "ways": [
+   {
+    "id": "d_guard_stand",
+    "worker": "force",
+    "time": 18
+   },
+   {
+    "id": "d_guard_move",
+    "worker": "ops",
+    "time": 10,
+    "in": {
+     "supplies": 2
+    },
+    "special": {
+     "cool": 5
+    },
+    "from": 1
+   }
+  ]
+ },
+ "turn": {
+  "on": "person",
+  "pic": "social",
+  "ways": [
+   {
+    "id": "d_turn_talk",
+    "worker": "social",
+    "time": 14
+   },
+   {
+    "id": "d_turn_gift",
+    "worker": "social",
+    "time": 8,
+    "in": {
+     "gift": 1
+    },
+    "out": {
+     "intel": 2
+    },
+    "from": 4
+   }
+  ]
+ },
+ "expose": {
+  "on": "person",
+  "pic": "photos",
+  "ways": [
+   {
+    "id": "d_expose_tip",
+    "worker": "social",
+    "time": 10,
+    "special": {
+     "heat": 4
+    }
+   },
+   {
+    "id": "d_expose_file",
+    "worker": "social",
+    "time": 10,
+    "in": {
+     "intel": 2
+    },
+    "special": {
+     "cool": 10
+    },
+    "from": 4
+   }
+  ]
+ },
+ "bug": {
+  "on": "person",
+  "pic": "wire",
+  "ways": [
+   {
+    "id": "d_bug_tail",
+    "worker": "probe",
+    "time": 20,
+    "out": {
+     "intel": 1
+    }
+   },
+   {
+    "id": "d_bug_wire",
+    "worker": "tech",
+    "time": 10,
+    "in": {
+     "wire": 1
+    },
+    "out": {
+     "intel": 3
+    },
+    "from": 5
+   }
+  ],
+  "wary": true
+ },
+ "scare": {
+  "on": "person",
+  "pic": "threat",
+  "ways": [
+   {
+    "id": "d_scare_visit",
+    "worker": "force",
+    "time": 8,
+    "special": {
+     "heat": 6
+    }
+   },
+   {
+    "id": "d_scare_word",
+    "worker": "social",
+    "time": 8,
+    "in": {
+     "intel": 1
+    },
+    "from": 4
+   }
+  ]
+ },
+ "extract": {
+  "on": "person",
+  "pic": "go",
+  "ways": [
+   {
+    "id": "d_extract_run",
+    "worker": "ops",
+    "time": 10,
+    "special": {
+     "heat": 8
+    }
+   },
+   {
+    "id": "d_extract_papers",
+    "worker": "social",
+    "time": 12,
+    "in": {
+     "papers": 1
+    },
+    "out": {
+     "intel": 1
+    },
+    "from": 5
+   }
+  ]
+ },
+ "grill": {
+  "on": "person",
+  "pic": "probe",
+  "ways": [
+   {
+    "id": "d_grill_press",
+    "worker": "force",
+    "time": 10,
+    "out": {
+     "intel": 1
+    },
+    "special": {
+     "heat": 6
+    }
+   },
+   {
+    "id": "d_grill_drink",
+    "worker": "social",
+    "time": 12,
+    "in": {
+     "cash": 2
+    },
+    "out": {
+     "intel": 2
+    }
+   }
+  ]
+ },
+ "frame": {
+  "on": "person",
+  "pic": "evidence",
+  "ways": [
+   {
+    "id": "d_frame_plant",
+    "worker": "ops",
+    "time": 12,
+    "special": {
+     "law": 6
+    }
+   },
+   {
+    "id": "d_frame_books",
+    "worker": "finance",
+    "time": 12,
+    "in": {
+     "papers": 1
+    },
+    "out": {
+     "hot_cash": 2
+    },
+    "from": 5
+   }
+  ],
+  "wary": true
+ },
+ "treat": {
+  "on": "person",
+  "pic": "medkit",
+  "ways": [
+   {
+    "id": "d_treat_field",
+    "worker": "sci",
+    "time": 14
+   },
+   {
+    "id": "d_treat_meds",
+    "worker": "sci",
+    "time": 8,
+    "in": {
+     "meds": 2
+    },
+    "out": {
+     "intel": 1
+    },
+    "from": 2
+   }
+  ]
+ },
+ "raze": {
+  "on": "place",
+  "pic": "site",
+  "ways": [
+   {
+    "id": "d_raze_smash",
+    "worker": "force",
+    "time": 12,
+    "min": 2,
+    "out": {
+     "supplies": 2
+    },
+    "special": {
+     "heat": 10,
+     "law": 6
+    }
+   },
+   {
+    "id": "d_raze_smoke",
+    "worker": "ops",
+    "time": 10,
+    "in": {
+     "ammo": 1
+    },
+    "out": {
+     "supplies": 2,
+     "parts": 1
+    },
+    "special": {
+     "heat": 4
+    },
+    "from": 3
+   }
+  ],
+  "wary": true
+ },
+ "burn": {
+  "on": "place",
+  "pic": "bolt",
+  "ways": [
+   {
+    "id": "d_burn_torch",
+    "worker": "ops",
+    "time": 10,
+    "special": {
+     "heat": 12,
+     "law": 8
+    }
+   },
+   {
+    "id": "d_burn_fault",
+    "worker": "tech",
+    "time": 14,
+    "in": {
+     "parts": 2
+    },
+    "special": {
+     "heat": 2
+    },
+    "from": 2
+   }
+  ]
+ },
+ "search": {
+  "on": "place",
+  "pic": "lockset",
+  "ways": [
+   {
+    "id": "d_search_pick",
+    "worker": "ops",
+    "time": 12,
+    "out": {
+     "supplies": 1,
+     "intel": 1
+    },
+    "special": {
+     "heat": 6
+    }
+   },
+   {
+    "id": "d_search_badge",
+    "worker": "social",
+    "time": 8,
+    "in": {
+     "inspector": 1
+    },
+    "out": {
+     "intel": 2,
+     "data": 1
+    },
+    "from": 6
+   }
+  ]
+ },
+ "plant": {
+  "on": "place",
+  "pic": "drone",
+  "ways": [
+   {
+    "id": "d_plant_rent",
+    "worker": "probe",
+    "time": 18,
+    "out": {
+     "intel": 1
+    }
+   },
+   {
+    "id": "d_plant_ceiling",
+    "worker": "tech",
+    "time": 10,
+    "in": {
+     "wire": 1
+    },
+    "out": {
+     "intel": 3
+    },
+    "from": 5
+   }
+  ],
+  "wary": true
+ },
+ "seize": {
+  "on": "place",
+  "pic": "target",
+  "ways": [
+   {
+    "id": "d_seize_rush",
+    "worker": "force",
+    "time": 10,
+    "min": 2,
+    "out": {
+     "crate": 1
+    },
+    "special": {
+     "heat": 10
+    }
+   },
+   {
+    "id": "d_seize_inside",
+    "worker": "ops",
+    "time": 12,
+    "in": {
+     "disguise": 1
+    },
+    "out": {
+     "crate": 1,
+     "supplies": 2
+    },
+    "from": 5
+   }
+  ],
+  "wary": true
+ },
+ "sabotage": {
+  "on": "place",
+  "pic": "toolkit",
+  "ways": [
+   {
+    "id": "d_sab_cut",
+    "worker": "tech",
+    "time": 12,
+    "special": {
+     "heat": 4
+    }
+   },
+   {
+    "id": "d_sab_part",
+    "worker": "tech",
+    "time": 10,
+    "in": {
+     "parts": 1
+    },
+    "out": {
+     "data": 1
+    },
+    "from": 2
+   }
+  ]
+ },
+ "stake": {
+  "on": "place",
+  "pic": "scope",
+  "ways": [
+   {
+    "id": "d_stake_wait",
+    "worker": "probe",
+    "time": 20,
+    "out": {
+     "intel": 1
+    }
+   },
+   {
+    "id": "d_stake_gear",
+    "worker": "tech",
+    "time": 8,
+    "in": {
+     "components": 1
+    },
+    "out": {
+     "intel": 2
+    },
+    "from": 3
+   }
+  ]
+ },
+ "steal": {
+  "on": "item",
+  "pic": "take",
+  "ways": [
+   {
+    "id": "d_steal_night",
+    "worker": "ops",
+    "time": 12,
+    "out": {
+     "crate": 1
+    },
+    "special": {
+     "heat": 6
+    }
+   },
+   {
+    "id": "d_steal_inside",
+    "worker": "social",
+    "time": 10,
+    "in": {
+     "gift": 1
+    },
+    "out": {
+     "crate": 1,
+     "antique": 1
+    },
+    "from": 4
+   }
+  ],
+  "wary": true
+ },
+ "swap": {
+  "on": "item",
+  "pic": "papers",
+  "ways": [
+   {
+    "id": "d_swap_quick",
+    "worker": "ops",
+    "time": 12,
+    "min": 2,
+    "out": {
+     "antique": 1
+    },
+    "special": {
+     "heat": 4
+    }
+   },
+   {
+    "id": "d_swap_forge",
+    "worker": "tech",
+    "time": 12,
+    "in": {
+     "papers": 1
+    },
+    "out": {
+     "antique": 1,
+     "intel": 1
+    },
+    "from": 5
+   }
+  ]
+ },
+ "wreck": {
+  "on": "item",
+  "pic": "crime",
+  "ways": [
+   {
+    "id": "d_wreck_break",
+    "worker": "force",
+    "time": 8,
+    "special": {
+     "heat": 8,
+     "law": 4
+    }
+   },
+   {
+    "id": "d_wreck_quiet",
+    "worker": "sci",
+    "time": 12,
+    "in": {
+     "supplies": 2
+    },
+    "from": 1
+   }
+  ]
+ },
+ "copy": {
+  "on": "item",
+  "pic": "data",
+  "ways": [
+   {
+    "id": "d_copy_photo",
+    "worker": "probe",
+    "time": 14,
+    "out": {
+     "intel": 1
+    }
+   },
+   {
+    "id": "d_copy_whole",
+    "worker": "tech",
+    "time": 8,
+    "in": {
+     "components": 1
+    },
+    "out": {
+     "data": 2,
+     "intel": 1
+    },
+    "from": 3
+   }
+  ]
+ },
+ "tag": {
+  "on": "item",
+  "pic": "radio",
+  "ways": [
+   {
+    "id": "d_tag_mark",
+    "worker": "ops",
+    "time": 10,
+    "out": {
+     "intel": 1
+    }
+   },
+   {
+    "id": "d_tag_beacon",
+    "worker": "tech",
+    "time": 8,
+    "in": {
+     "components": 1
+    },
+    "out": {
+     "intel": 2,
+     "data": 1
+    },
+    "from": 3
+   }
+  ],
+  "wary": true
+ },
+ "freeze": {
+  "on": "item",
+  "pic": "lock",
+  "ways": [
+   {
+    "id": "d_freeze_hold",
+    "worker": "force",
+    "time": 10,
+    "out": {
+     "hot_cash": 2
+    },
+    "special": {
+     "heat": 8
+    }
+   },
+   {
+    "id": "d_freeze_paper",
+    "worker": "finance",
+    "time": 10,
+    "in": {
+     "papers": 1
+    },
+    "out": {
+     "hot_cash": 3
+    },
+    "from": 5
+   }
+  ]
+ },
+ "infil": {
+  "on": "org",
+  "pic": "unseen",
+  "ways": [
+   {
+    "id": "d_infil_apply",
+    "worker": "social",
+    "time": 16,
+    "out": {
+     "intel": 1
+    }
+   },
+   {
+    "id": "d_infil_cover",
+    "worker": "ops",
+    "time": 12,
+    "in": {
+     "papers": 1
+    },
+    "out": {
+     "intel": 2,
+     "data": 1
+    },
+    "from": 5
+   }
+  ],
+  "wary": true
+ },
+ "leak": {
+  "on": "org",
+  "pic": "tie_press",
+  "ways": [
+   {
+    "id": "d_leak_call",
+    "worker": "social",
+    "time": 10,
+    "special": {
+     "heat": 6
+    }
+   },
+   {
+    "id": "d_leak_file",
+    "worker": "social",
+    "time": 8,
+    "in": {
+     "dossier": 1
+    },
+    "out": {
+     "intel": 1
+    },
+    "special": {
+     "cool": 15
+    },
+    "from": 4
+   }
+  ]
+ },
+ "hack": {
+  "on": "org",
+  "pic": "terminal",
+  "ways": [
+   {
+    "id": "d_hack_guess",
+    "worker": "tech",
+    "time": 14,
+    "min": 2,
+    "out": {
+     "data": 1
+    },
+    "special": {
+     "heat": 6
+    }
+   },
+   {
+    "id": "d_hack_phish",
+    "worker": "tech",
+    "time": 10,
+    "in": {
+     "intel": 1
+    },
+    "out": {
+     "data": 3
+    },
+    "from": 4
+   }
+  ],
+  "wary": true
+ },
+ "squeeze": {
+  "on": "org",
+  "pic": "contract",
+  "ways": [
+   {
+    "id": "d_squeeze_door",
+    "worker": "force",
+    "time": 10,
+    "special": {
+     "heat": 8
+    }
+   },
+   {
+    "id": "d_squeeze_dirt",
+    "worker": "finance",
+    "time": 10,
+    "in": {
+     "intel": 2
+    },
+    "out": {
+     "antique": 1
+    },
+    "from": 4
+   }
+  ]
+ },
+ "deal": {
+  "on": "org",
+  "pic": "suit",
+  "ways": [
+   {
+    "id": "d_deal_meet",
+    "worker": "social",
+    "time": 14
+   },
+   {
+    "id": "d_deal_gift",
+    "worker": "social",
+    "time": 8,
+    "in": {
+     "gift": 1,
+     "cash": 2
+    },
+    "out": {
+     "intel": 2
+    },
+    "from": 4
+   }
+  ]
+ },
+ "audit": {
+  "on": "org",
+  "pic": "books",
+  "ways": [
+   {
+    "id": "d_audit_read",
+    "worker": "finance",
+    "time": 16,
+    "out": {
+     "intel": 1
+    }
+   },
+   {
+    "id": "d_audit_deep",
+    "worker": "finance",
+    "time": 10,
+    "in": {
+     "data": 1
+    },
+    "out": {
+     "hot_cash": 3
+    },
+    "from": 4
+   }
+  ]
+ }
+}

@@ -1,0 +1,226 @@
+{
+ "contact": {
+  "lines": 3,
+  "done": {
+   "stat": "job:lead",
+   "n": 1
+  }
+ },
+ "funds": {
+  "lines": 3,
+  "done": {
+   "stat": "made:cash",
+   "n": 1
+  }
+ },
+ "case": {
+  "lines": 4,
+  "done": {
+   "stat": "case",
+   "n": 1
+  }
+ },
+ "facility": {
+  "lines": 3,
+  "done": {
+   "stat": "produce",
+   "n": 1
+  }
+ },
+ "market": {
+  "lines": 3,
+  "done": {
+   "stat": "contract",
+   "n": 1
+  }
+ },
+ "upkeep": {
+  "lines": 4,
+  "done": {
+   "stat": "cycle",
+   "n": 1
+  }
+ },
+ "recruit": {
+  "lines": 4,
+  "done": {
+   "stat": "recruit",
+   "n": 1
+  }
+ },
+ "gear": {
+  "lines": 4,
+  "done": {
+   "stat": "equip",
+   "n": 1
+  }
+ },
+ "intel": {
+  "lines": 3,
+  "done": {
+   "stat": "made:dossier",
+   "n": 1
+  }
+ },
+ "threat": {
+  "lines": 3,
+  "done": {
+   "stat": "repel",
+   "n": 1
+  }
+ },
+ "ops": {
+  "lines": 4,
+  "done": {
+   "stat": "raid",
+   "n": 1
+  }
+ },
+ "drill": {
+  "lines": 4,
+  "done": {
+   "stat": "learn",
+   "n": 1
+  }
+ },
+ "rights": {
+  "lines": 4,
+  "done": {
+   "stat": "access",
+   "n": 1
+  }
+ },
+ "asset": {
+  "lines": 2,
+  "done": {
+   "stat": "made:cash",
+   "n": 1
+  }
+ },
+ "tier2": {
+  "lines": 2,
+  "done": {
+   "stat": "produce",
+   "n": 1
+  }
+ },
+ "dream": {
+  "lines": 4,
+  "done": {
+   "stat": "made:anchor_band",
+   "n": 1
+  }
+ },
+ "finale": {
+  "lines": 3,
+  "done": {
+   "stat": "final",
+   "n": 1
+  }
+ },
+ "trace": {
+  "lines": 4,
+  "done": {
+   "stat": "op",
+   "n": 1
+  }
+ },
+ "outcome": {
+  "lines": 2,
+  "done": {
+   "stat": "outcome",
+   "n": 1
+  }
+ },
+ "hypo": {
+  "lines": 3,
+  "done": {
+   "stat": "pick:hypo",
+   "n": 1
+  }
+ },
+ "ties": {
+  "lines": 3,
+  "done": {
+   "stat": "outcome",
+   "n": 1
+  }
+ },
+ "vetting": {
+  "lines": 3,
+  "done": {
+   "stat": "recruit",
+   "n": 1
+  }
+ },
+ "hostile": {
+  "lines": 4,
+  "done": {
+   "stat": "identify",
+   "n": 1
+  }
+ },
+ "law": {
+  "lines": 4,
+  "done": {
+   "stat": "crime",
+   "n": 1
+  }
+ },
+ "army": {
+  "lines": 3,
+  "done": {
+   "stat": "made:amr",
+   "n": 1
+  }
+ },
+ "orbit": {
+  "lines": 4,
+  "done": {
+   "stat": "made:orbit",
+   "n": 1
+  }
+ },
+ "bequest": {
+  "lines": 2,
+  "done": {
+   "stat": "job:bequest",
+   "n": 1
+  }
+ },
+ "boon": {
+  "lines": 3,
+  "done": {
+   "stat": "pick:boon",
+   "n": 1
+  }
+ },
+ "events": {
+  "lines": 2,
+  "done": {
+   "stat": "handled",
+   "n": 1
+  }
+ },
+ "dose": {
+  "lines": 3,
+  "done": {
+   "stat": "used",
+   "n": 1
+  }
+ },
+ "launder": {
+  "lines": 3,
+  "done": {
+   "stat": "job:launder",
+   "n": 1
+  }
+ },
+ "problem": {
+  "lines": 4,
+  "done": {
+   "stat": "resolved",
+   "n": 1
+  }
+ }
+}

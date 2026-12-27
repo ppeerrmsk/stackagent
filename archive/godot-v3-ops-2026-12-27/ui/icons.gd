@@ -1,0 +1,334 @@
+extends RefCounted
+## 卡面上的图标。每个图标是 24×24 格子里的几笔，线宽 2，只有一个颜色；按需要的像素大小现画成图，所以放大缩小都清楚。
+## 加一种卡：在 ART 里画一个和卡的种类同名的图标。两种卡不能共用一个图标，也不能长得太像，tests/test_look.gd 会查。
+## SAME 只给卡面上的小项借用。
+
+const UI = preload("res://ui/ui.gd")
+
+const F := " fill='#fff'"
+const ART := {
+	# ---- 调查 ----
+	"agent": "<path d='M2 10.5h20M6 10l1.5-6.5h9L18 10M10.5 15.5h3'/><circle cx='7.5' cy='16.5' r='3'/><circle cx='16.5' cy='16.5' r='3'/>",
+	"office": "<path d='M2 12c3-5 6-7.5 10-7.5S19 7 22 12c-3 5-6 7.5-10 7.5S5 17 2 12z'/><circle cx='12' cy='12' r='3'/>",
+	"person": "<circle cx='12' cy='7.5' r='4.5'/><path d='M3.5 21c0-5 3.5-8 8.5-8s8.5 3 8.5 8'/>",
+	"org": "<path d='M4 21V3h10v18M14 9h6v12M2 21h20M8 7.5h2M8 12h2M8 16.5h2'/>",
+	"place": "<path d='M12 22c5-6 7.5-9.5 7.5-12.5a7.5 7.5 0 0 0-15 0C4.5 12.5 7 16 12 22z'/><circle cx='12' cy='9.5' r='2.5'/>",
+	"slot": "<path d='M7.5 8a4.5 4.5 0 1 1 6.3 4.1C12.5 12.7 12 13.5 12 15.5M12 20v.5'/>",
+	"case": "<path d='M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6M9 16.5h4'/>",
+	"cash": "<rect x='2' y='6' width='20' height='12'/><circle cx='12' cy='12' r='2.5'/><path d='M5.5 12h.5M18 12h.5'/>",
+	# ---- 资源、情报、权利、资产 ----
+	"supplies": "<path d='M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9'/>",
+	"parts": "<path d='M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z'/><circle cx='12' cy='12' r='3.5'/>",
+	"meds": "<path d='M4.2 12.7l8.5-8.5a5 5 0 0 1 7.1 7.1l-8.5 8.5a5 5 0 0 1-7.1-7.1zM8.5 8.5l7 7'/>",
+	"data": "<rect x='6' y='6' width='12' height='12'/><path d='M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'/>",
+	"intel": "<path d='M5 3h9l5 5v13H5zM9 12h6M9 16.5h6'/>",
+	"dossier": "<path d='M2.5 5h7l2 3h10v12h-19zM2.5 12h19'/>",
+	"sample": "<path d='M8.5 3h7M10 3v6.5L4 20.5h16L14 9.5V3M7.5 15h9'/>",
+	"account": "<path d='M2.5 9L12 3l9.5 6zM5 9v8.5M9.7 9v8.5M14.3 9v8.5M19 9v8.5M2 21h20'/>",
+	"seal": "<path d='M12 2.5l8 3v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10v-6zM8.5 12l2.5 2.5 4.5-5'/>",
+	"patrol": "<path d='M2 16.5v-4l3-1 2.5-4.5h8L18.5 11l3.5 1.5v4zM10 7V4h4v3M5 11.5h13.5'/><circle cx='7' cy='17.5' r='2.2'/><circle cx='17' cy='17.5' r='2.2'/>",
+	"photos": "<path d='M6.5 6.5V3h15v13H18M2.5 6.5H18V21H2.5zM5 18l3.5-5 2.5 3 2-2.5 2.5 4.5'/><circle cx='13.5' cy='10' r='1.3'/>",
+	"inspector": "<path d='M3 3h18v18H3zM12 6c.5 3 4 4.5 4 8a4 4 0 0 1-8 0c0-1.8 1-2.8 1.8-3.8.4 1 .9 1.4 1.4 1.6C11 10 11 8 12 6z'/>",
+	"courier": "<path d='M8 3L2.5 6v5H6v10h12V11h3.5V6L16 3c-1 2.6-7 2.6-8 0zM12 5v16M14.5 12h2'/>",
+	# ---- 装备、教范 ----
+	"sidearm": "<path d='M2.5 6h19v5h-10l-1 3.5H8.5L7 20.5H3.5l1.5-9.5H2.5z'/>",
+	"rifle": "<path d='M1.5 9h14v4.5H8L6.5 18h-3l1-4.5h-3zM15.5 11H23M11.5 13.5V19'/>",
+	"vest": "<path d='M7 3l2 4h6l2-4 3.5 2v5L18 11.5V21H6v-9.5L3.5 10V5zM12 12v5'/>",
+	"plate": "<path d='M12 2.5l8 3v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10v-6z'" + F + "/>",
+	"terminal": "<path d='M4 4h16v12H4zM1.5 20.5h21M8 8l2.5 2L8 12M13 12h3'/>",
+	"lockset": "<circle cx='7.5' cy='16.5' r='4.5'/><path d='M10.7 13.3L20.5 3.5M15.5 8.5l3.5 3.5'/>",
+	"jammer": "<path d='M2 9.5a14 14 0 0 1 20 0M5.5 13.5a9 9 0 0 1 13 0M9 17a4.3 4.3 0 0 1 6 0M12 20.7v.3M4 2.5l16 19'/>",
+	"suit": "<path d='M10 9.5L2.5 5v14L10 14.5M14 9.5L21.5 5v14L14 14.5M10 9h4v6h-4z'/>",
+	"medkit": "<path d='M2.5 7h19v13.5h-19zM8.5 7V3.5h7V7M12 10.5v6.5M8.75 13.75h6.5'/>",
+	"drone": "<circle cx='5' cy='5' r='3'/><circle cx='19' cy='5' r='3'/><circle cx='5' cy='19' r='3'/><circle cx='19' cy='19' r='3'/><path d='M7.2 7.2l9.6 9.6M16.8 7.2l-9.6 9.6'/>",
+	"flashbang": "<path d='M12 2v5.5M12 16.5V22M2 12h5.5M16.5 12H22M5 5l3.7 3.7M15.3 15.3L19 19M19 5l-3.7 3.7M8.7 15.3L5 19'/>",
+	"sedative": "<path d='M8 2.5h8V6H8zM9 6c0 2.5-3 2-3 5v10.5h12V11c0-3-3-2.5-3-5M9.5 12.5h5l-5 5.5h5'/>",
+	"anchor_band": "<circle cx='12' cy='5' r='2.5'/><path d='M12 7.5V21M7.5 11h9M3.5 13.5c0 4.5 3.7 7.5 8.5 7.5s8.5-3 8.5-7.5'/>",
+	"manual": "<path d='M12 6C10 4 6.5 4 2.5 4v14.5c4 0 7.5 0 9.5 2 2-2 5.5-2 9.5-2V4C17.5 4 14 4 12 6zM12 6v14'/>",
+	# ---- 消耗品、中间品、交易品 ----
+	"ammo": "<path d='M4.5 21V11c0-3 1-5.5 2-7 1 1.5 2 4 2 7v10zM10 21V11c0-3 1-5.5 2-7 1 1.5 2 4 2 7v10zM15.5 21V11c0-3 1-5.5 2-7 1 1.5 2 4 2 7v10zM4.5 17h4M10 17h4M15.5 17h4'/>",
+	"stim": "<circle cx='8' cy='8.5' r='5'/><path d='M4.5 5l7 7'/><circle cx='16' cy='15.5' r='5'/><path d='M12.5 12l7 7'/>",
+	"primer": "<path d='M8.5 16.8a7 7 0 1 1 7 0zM9 20.8h6M12 16.8V12M9.8 9.8L12 12l2.2-2.2'/>",
+	"disguise": "<circle cx='7' cy='9.5' r='4'/><circle cx='17' cy='9.5' r='4'/><path d='M11 9.5h2M6.5 19c2-2.5 4-2.5 5.5 0 1.5-2.5 3.5-2.5 5.5 0'/>",
+	"components": "<circle cx='12' cy='12' r='2.5'/><circle cx='12' cy='12' r='6.5'/><path d='M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M4.9 4.9l2.5 2.5M16.6 16.6l2.5 2.5M19.1 4.9l-2.5 2.5M7.4 16.6l-2.5 2.5'/>",
+	"papers": "<rect x='2.5' y='5' width='19' height='14'/><circle cx='8' cy='10.5' r='2.5'/><path d='M13 9h5M13 13h5M5 16h6'/>",
+	"burner": "<rect x='7' y='2.5' width='10' height='19'/><path d='M10 5.5h4M11.5 18h1M7 15h10'/>",
+	"crate": "<path d='M2.5 4h19v16h-19zM2.5 8.5h19M2.5 15.5h19M6.5 15.5l11-7'/>",
+	"gift": "<path d='M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C9 9 7 7.5 7 5.5S10.5 3 12 9c1.5-6 5-5.5 5-3.5S15 9 12 9z'/>",
+	"coffee": "<path d='M4 10h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM16 12h2.5a2.5 2.5 0 0 1 0 5H16M7 3v4M10.5 3v4M14 3v4'/>",
+	"adrenaline": "<path d='M1.5 12.5h5L9.5 4l5 16 3-7.5h5'/>",
+	"briefing": "<path d='M2.5 5.5l6-2.5 7 2.5 6-2.5v15.5l-6 2.5-7-2.5-6 2.5zM8.5 3v15.5M15.5 5.5V21'/>",
+	"narcotics": "<path d='M5 8.5h14l-1.5 12h-11zM8 8.5V6a4 4 0 0 1 8 0v2.5M9.5 13l5 4M14.5 13l-5 4'/>",
+	"antique": "<path d='M9 3h6M10 3c0 3-4.5 5-4.5 10 0 4.5 3 8 6.5 8s6.5-3.5 6.5-8C18.5 8 14 6 14 3M6 11.5h12'/>",
+	"bullion": "<path d='M7.5 4.5h9l2 6h-13zM3.5 13.5h7.5l2 6H1.5zM13.5 13.5H20.5l2 6h-9.5'/>",
+	# ---- 新装备 ----
+	"suppressor": "<rect x='7' y='8' width='15' height='8'/><path d='M2 12h5M11 8v8M15 8v8M19 8v8'/>",
+	"scope": "<path d='M2.5 8.5h4v7h-4zM6.5 10h9v4h-9zM15.5 8h6v8h-6zM9 14v4M13 14v4M7.5 18h7'/>",
+	"earpiece": "<path d='M7.5 13a5.5 5.5 0 1 1 10-3c0 3-3.5 3.5-3.5 6.5a3 3 0 0 1-6 0M10.5 10.5a2 2 0 0 1 4 0'/>",
+	"toolkit": "<path d='M14.5 3H8C5.5 3 3.8 4.5 3 7.5h5V9.5h6.5zM9 9.5v12h4.5v-12M14.5 4.5H20V8h-5.5'/>",
+	"books": "<path d='M5 3h14v18H5zM5 7H2.5M5 12H2.5M5 17H2.5M9 8h6M9 12h6M9 16h3'/>",
+	"wire": "<rect x='9' y='2.5' width='6' height='11' rx='3'/><path d='M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21.5M8 21.5h8'/>",
+	"shotgun": "<path d='M8 8h14.5v3.5H8zM8 9.75h14.5M8 8L2 12.5v5l6-6M12 11.5v3.5H9'/>",
+	"knife": "<path d='M3.5 20.5l5-5M6.5 13.5l4 4M8.5 15.5L20.5 3.5c.5 5.5-2 10-8 14'/>",
+	"radio": "<path d='M3 8h18v12.5H3zM7 8l10-5.5M13 12h5M13 16h5'/><circle cx='8' cy='14.25' r='2.5'/>",
+	"labkit": "<path d='M5 3v14.5a3 3 0 0 0 6 0V3M13.5 3v14.5a3 3 0 0 0 6 0V3M3.5 3h9M12 3h9M5 12h6M13.5 8.5h6'/>",
+	"smoke": "<path d='M8 10.5h8V21.5H8zM10 10.5V7.5h4v3M4.5 5c1.5-2.5 3.5-2.5 5 0M14.5 5c1.5-2.5 3.5-2.5 5 0'/>",
+	# ---- 新设施、事件 ----
+	"garage": "<path d='M3 21.5V8l9-5 9 5v13.5M7 21.5v-9.5h10v9.5M7 15.5h10M7 18.5h10'/>",
+	"armory": "<path d='M3.5 3L16 15.5M20.5 3L8 15.5M13 18.5l6-6M5 12.5l6 6M16 15.5l5 5M8 15.5l-5 5'/>",
+	"press": "<path d='M6 8V3h12v5M3 8h18v9H3zM6 14h12v7.5H6zM9 17.75h6'/>",
+	"lounge": "<path d='M5 11V6.5h14V11M2.5 11h4v5h11v-5h4v8h-19zM5 19v2.5M19 19v2.5'/>",
+	"vault": "<path d='M3 3h18v17H3zM6.5 20v2M17.5 20v2M18.5 9v5'/><circle cx='10.5' cy='11.5' r='4.5'/><path d='M10.5 7v9M6 11.5h9'/>",
+	"incident": "<path d='M4 17.5h16c-2-1.7-2.5-3.5-2.5-7.5a5.5 5.5 0 0 0-11 0c0 4-.5 5.8-2.5 7.5zM10 21h4M12 2v2.5'/>",
+	# ---- 设施 ----
+	"safehouse": "<path d='M2.5 11.5L12 3l9.5 8.5M5 10v11h14V10M10 21v-6h4v6'/>",
+	"workshop": "<path d='M20.5 7.5a5.5 5.5 0 0 1-7.5 6.5l-6.5 6.5-3-3L10 11a5.5 5.5 0 0 1 6.5-7.5L13 7l4 4z'/>",
+	"analysis": "<path d='M2.5 21h19M6 17v-5M12 17V4M18 17V8.5'/>",
+	"infirmary": "<path d='M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'/>",
+	"range": "<circle cx='12' cy='12' r='9.5'/><circle cx='12' cy='12' r='5'/><circle cx='12' cy='12' r='1'/>",
+	"comms": "<circle cx='12' cy='9' r='1.5'/><path d='M7 4a7 7 0 0 0 0 10M17 4a7 7 0 0 1 0 10M12 11v10.5M8 21.5h8'/>",
+	"server": "<path d='M3 3h18v7.5H3zM3 13.5h18V21H3zM7 6.75h.5M7 17.25h.5M12 6.75h5M12 17.25h5'/>",
+	"quiet_room": "<path d='M20.5 14.5A9 9 0 1 1 9.5 3.5a7.5 7.5 0 0 0 11 11z'/>",
+	"lab": "<path d='M4 21h16M8 3h5v9H8zM13 6.5a7 7 0 0 1 3.5 14M6 16.5h9'/>",
+	"depot": "<path d='M8 3h8v8H8zM3 13h8.5v8H3zM12.5 13H21v8h-8.5z'/>",
+	"barracks": "<path d='M4 9l8-5.5L20 9M4 15l8-5.5 8 5.5M4 21l8-5.5 8 5.5'/>",
+	"desk": "<path d='M3 3v18h18.5M6.5 15.5l4.5-6 4 3.5 5.5-8'/>",
+	"shopfront": "<path d='M4.5 3h15L22 9H2zM4 9v12h16V9M9.5 21v-7h5v7'/>",
+	"ward": "<path d='M2 4.5v16M2 16.5h20v4M22 16.5V13a3 3 0 0 0-3-3h-8.5v6.5'/><circle cx='6.25' cy='11.5' r='1.75'/>",
+	"strongroom": "<path d='M3 3h18v18H3zM3 9h18M3 15h18M12 3v18M7.3 6h.4M16.3 6h.4M7.3 12h.4M16.3 12h.4M7.3 18h.4M16.3 18h.4'/>",
+	"plan": "<path d='M7.5 21.5V2.5M4 21.5h7M2.5 7h19M7.5 2.5L19 7M4.5 7v3.5M18 7v5M15.5 12h5v4.5h-5z'/>",
+	# ---- 事态 ----
+	"offer": "<path d='M3 3h9.5l9 9-9.5 9.5-9-9zM7.5 7.5h.5'/>",
+	"contract": "<path d='M3 21.5h18M15.5 2.8l4.5 4.5L9 18.2l-5.5 1 1-5.5zM12.8 5.5l4.5 4.5'/>",
+	"candidate": "<circle cx='10' cy='7.5' r='4.5'/><path d='M2 21c0-5 3.5-8 8-8 1 0 2 .2 3 .5M18.5 14v7.5M14.75 17.75h7.5'/>",
+	"threat": "<path d='M12 3l10 18H2zM12 10v5M12 18v.3'/>",
+	"target": "<circle cx='12' cy='12' r='7'/><path d='M12 2v6M12 16v6M2 12h6M16 12h6'/>",
+	"final": "<path d='M4 3.5h16M12 8v12.5M5.5 14l6.5 6.5 6.5-6.5'/>",
+	# ---- 卡面上的一小项 ----
+	"heart": "<path d='M12 20.5C5.5 15.5 3 12 3 8.5a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.5-2.5 7-9 12z'" + F + "/>",
+	"blade": "<path d='M20.5 3.5H16L8 11.5l4.5 4.5 8-8zM5 10.5l8.5 8.5M8.5 15.5l-5 5'/>",
+	"shield": "<path d='M12 2.5l8 3v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10v-6z'/>",
+	"time": "<path d='M5.5 3h13M5.5 21h13M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9'/>",
+	"probe": "<circle cx='10' cy='10' r='7'/><path d='M15.2 15.2L21.5 21.5'/>",
+	"work": "<circle cx='12' cy='12' r='6'/><path d='M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2L19 19M19 5l-2.8 2.8M7.8 16.2L5 19'/>",
+	"seat": "<path d='M6 2.5V21M6 13h12v8M6 17h12'/>",
+	"unfold": "<path d='M3 8h11v13H3zM8 8V3h13v13h-7'/>",
+	"people": "<circle cx='9' cy='8' r='4'/><path d='M1.5 20.5c0-4.5 3-7 7.5-7s7.5 2.5 7.5 7M16 4.3a4 4 0 0 1 0 7.4M18.5 13.8c2.5.8 4 3 4 6.7'/>",
+	"ally": "<circle cx='10' cy='7.5' r='4.5'/><path d='M2 21c0-5 3.5-8 8-8M12.5 17.5l3.5 3.5 6-7'/>",
+	"off": "<circle cx='12' cy='12' r='9'/><path d='M5.8 5.8l12.4 12.4'/>",
+	"no_cover": "<circle cx='10' cy='7.5' r='4.5'/><path d='M2 21c0-5 3.5-8 8-8M15 15l6.5 6.5M21.5 15L15 21.5'/>",
+	"arrow": "<path d='M2.5 12H21M14 5l7 7-7 7'/>",
+	"take": "<path d='M12 15V3M6.5 8.5L12 3l5.5 5.5M3 14v7h18v-7'/>",
+	"wave": "<path d='M3 5l6 7-6 7M9.5 5l6 7-6 7M16 5l6 7-6 7'/>",
+	"go": "<path d='M6 3l15 9-15 9z'" + F + "/>",
+	"fold": "<path d='M4 16l8-8 8 8'/>",
+	"open": "<path d='M4 8l8 8 8-8'/>",
+	"lock": "<path d='M4 11h16v10H4z'" + F + "/><path d='M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11'/>",
+	"check": "<path d='M3.5 12.5l6 6L21 6'/>",
+	"social": "<path d='M2.5 4h19v12.5H12L7 21.5v-5H2.5z'/>",
+	"unseen": "<path d='M2 12c3-5 6-7.5 10-7.5S19 7 22 12c-3 5-6 7.5-10 7.5S5 17 2 12zM3.5 21.5l17-19'/>",
+	"xp": "<path d='M12 2.5l2.9 6.1 6.7.9-4.9 4.6 1.2 6.7-5.9-3.2-5.9 3.2 1.2-6.7-4.9-4.6 6.7-.9z'/>",
+	"bolt": "<path d='M13 2.5L4 14h7l-1 7.5L20 10h-8z'/>",
+	"down": "<path d='M12 3v18M5 14l7 7 7-7'/>",
+	"up": "<path d='M12 21V3M5 10l7-7 7 7'/>",
+	"push": "<path d='M4 3v18M9 12h12.5M15 5.5l6.5 6.5-6.5 6.5'/>",
+	# ---- 每种卡自己的图标：不和别的卡共用（tests/test_look.gd 会查） ----
+	"crypto": "<path d='M7.5 4.5v15M5 4.5h9a3.7 3.7 0 0 1 0 7.5H7.5M7.5 12h7.5a3.7 3.7 0 0 1 0 7.5H5M10 2v2.5M13.5 2v2.5M10 19.5V22M13.5 19.5V22'/>",
+	"hot_cash": "<rect x='2' y='11.5' width='20' height='10'/><circle cx='12' cy='16.5' r='1.5'/><path d='M8.5 7.8a5 5 0 0 1 7 0M5.5 4.5a9.5 9.5 0 0 1 13 0'/>",
+	"payload": "<path d='M12 2c3.5 3 4.5 6 4.5 9.5V18h-9v-6.5C7.5 8 8.5 5 12 2zM7.5 12.5L3.5 17v4l4-3M16.5 12.5l4 4.5v4l-4-3M12 18v4'/><circle cx='12' cy='10' r='1.5'/>",
+	"orbit": "<circle cx='12' cy='12' r='4.5' fill='#fff'/><ellipse cx='12' cy='12' rx='10.5' ry='4' transform='rotate(-30 12 12)'/>",
+	"amr": "<path d='M1.5 11.5H11v3.5H7l-1.5 4h-3L4 15H1.5zM11 13h12M21 11v4M5 7.5h7M7 7.5v4M14.5 13l-2.5 8M14.5 13l3 8'/>",
+	"exosuit": "<circle cx='12' cy='4.5' r='2.5'/><path d='M8 9.5h8v6H8zM8 10.5L3.5 13v5.5M16 10.5l4.5 2.5v5.5M9.5 15.5L8 21.5M14.5 15.5l1.5 6M5.5 21.5H9M15 21.5h3.5'/>",
+	"auth": "<path d='M2 7V3h20v4M6.5 3v18h11V3M13.5 3v18M9 17h1.5'/>",
+	"tie_law": "<path d='M12 3v18M7 21h10M4.5 6h15M4.5 6L2 13.5h5zM19.5 6L17 13.5h5zM2 13.5a2.5 2.5 0 0 0 5 0M17 13.5a2.5 2.5 0 0 0 5 0'/>",
+	"bequest": "<path d='M2.5 5h19v14.5h-19zM2.5 5l9.5 7.5L21.5 5'/><circle cx='12' cy='13' r='2.5' fill='#fff'/>",
+	"tie_press": "<path d='M3 9v5.5h4l9 5V4l-9 5zM19 8.5a4.5 4.5 0 0 1 0 6.5M7 14.5l1.5 6.5h3l-1.3-4.5'/>",
+	"tie_academy": "<path d='M1.5 9L12 4l10.5 5L12 14zM6 11.5V17c3 3 9 3 12 0v-5.5M21.8 9.5V17'/>",
+	"tie_army": "<path d='M2 14.5h20v1.5a4.5 4.5 0 0 1-4.5 4.5h-11A4.5 4.5 0 0 1 2 16zM5.5 14.5V9H15v5.5M15 11h8M8 9V6h4.5v3'/>",
+	"tie_gang": "<circle cx='5' cy='7.5' r='2.5'/><circle cx='9.7' cy='6' r='2.5'/><circle cx='14.3' cy='6' r='2.5'/><circle cx='19' cy='7.5' r='2.5'/><path d='M2.5 12.5h19c0 4.5-3.5 7.5-9.5 7.5s-9.5-3-9.5-7.5z'/>",
+	"item": "<rect x='2' y='5' width='20' height='14'/><path d='M2 10h20M6 15h4'/>",
+	"evidence": "<path d='M5 18.5c1.5-2 1.8-4 1.8-6.5a5.2 5.2 0 0 1 10.4 0c0 3.5-.3 6-1.4 9M2.5 13.5C2.8 6.5 6 3 12 3s9.2 3.5 9.5 10.5M12 11.5c0 4.5-.8 7.5-2.8 10'/>",
+	"crime": "<path d='M6 17v-5a6 6 0 0 1 12 0v5M3 17h18v4.5H3zM12 1.8v1.7M3.5 5l1.5 1.5M20.5 5L19 6.5'/>",
+	"trouble": "<path d='M12 2c.8 4.5 6.5 6.5 6.5 12.5a6.5 6.5 0 0 1-13 0C5.5 11.5 7 10 8.3 8.5c.2 2.3 1 3.5 2.2 4C9.8 8.5 10.3 5 12 2z'/>",
+	"problem": "<circle cx='10' cy='14.5' r='7' fill='#fff'/><path d='M15 9.5l2.5-2.5C18.5 5 20 6 21.5 3.5'/>",
+	"mark": "<path d='M4 11.5h16V21.5H4zM7.5 11.5V7a4.5 4.5 0 0 1 8.8-1.5M12 15v3'/>",
+	"site": "<path d='M6 22V3l14 5-14 5.5M2.5 22h10'/>",
+	"window": "<circle cx='12' cy='13.5' r='8'/><path d='M12 13.5V9M9.5 2h5M12 2v3.5M18.8 5l1.7 1.7'/>",
+	"ground_station": "<path d='M4 4a11.5 11.5 0 0 0 16 16zM12 12l5.5-5.5M9.5 19L7 22h9'/><circle cx='18.5' cy='5.5' r='1.5' fill='#fff'/>",
+	"plant": "<path d='M2.5 21V10.5l6 4v-4l6 4V3h6v18zM7 18h.5M12 18h.5M17 18h.5'/>",
+	"warehouse": "<path d='M2.5 2.5v19M21.5 2.5v19M2.5 10.5h19M2.5 19h19M6 6h5v4.5H6zM13 13.5h5.5V19H13zM6 15h4v4H6z'/>",
+	"patron": "<path d='M2.5 8h19M6.5 8L8 2.5h8L17.5 8M7.5 8v1.5a4.5 4.5 0 0 0 9 0V8M3 21.5c0-4 3.5-6 9-6s9 2 9 6M12 15.5v6'/>",
+	"captive": "<path d='M2.5 3h19v18.5h-19zM7.2 3v18.5M12 3v18.5M16.8 3v18.5'/>",
+	"hostile": "<path d='M4.5 10.5a7.5 7.5 0 0 1 15 0V15c0 4-3.5 6.5-7.5 6.5S4.5 19 4.5 15zM7.5 9.5h9V13h-9z'/><path d='M10 17.5h4'/>",
+	"favor": "<circle cx='8.2' cy='12' r='6'/><circle cx='15.8' cy='12' r='6'/>",
+	"mission": "<path d='M5 21.5V2.5'/><path d='M5 4h14l-3.5 4.5L19 13H5z' fill='#fff'/>",
+	"quarry": "<path d='M4 4h5M4 4v5M20 4h-5M20 4v5M4 20h5M4 20v-5M20 20h-5M20 20v-5'/><circle cx='12' cy='12' r='3'/>",
+	"commission": "<path d='M5.5 2.8h4l2 5.2-2.7 2.2a14 14 0 0 0 5 5L16 12.5l5.2 2v4c0 1.7-1.3 2.8-3 2.7C9.5 20.7 3.3 14.5 2.8 5.8c-.1-1.7 1-3 2.7-3z'/>",
+	"choice": "<path d='M12 21.5V13L4.5 5.5M12 13l7.5-7.5M4.5 11V5.5H10M14 5.5h5.5V11'/>",
+	"person.1": "<path d='M7.2 8C6 1 18 1 16.8 8l-2.8-2.5-4 1z' fill='#fff'/><path d='M7.5 8.5c0 6 9 6 9 0M3 21.5c0-4 3.5-6 9-6s9 2 9 6'/>",
+	"person.2": "<path d='M8 7.5a4 4 0 0 1 8 0v1.5a4 4 0 0 1-8 0zM8 7.5c-3 1-1.5 6-4 7M16 7.5c3 1 1.5 6 4 7M4 21.5c0-3.5 3-5.5 8-5.5s8 2 8 5.5M8 7.5C7 2 17 2 16 7.5'/>",
+	"person.3": "<circle cx='12' cy='7.5' r='5'/><circle cx='9.8' cy='8' r='1.4'/><circle cx='14.2' cy='8' r='1.4'/><path d='M3 21.5c0-4 3.5-6 9-6s9 2 9 6M12 15.5l-2 2.5 2 3.5 2-3.5z'/>",
+	"person.4": "<path d='M3 21.5c0-4 1.5-6.5 3-8V8.5a6 6 0 0 1 12 0v5c1.5 1.5 3 4 3 8'/><circle cx='12' cy='9.5' r='2.5'/>",
+	"person.5": "<circle cx='12' cy='6.5' r='4'/><path d='M3 21.5V16.5l4.5-2.5h9l4.5 2.5v5M10 14l2 3.5 2-3.5'/>",
+	"m:tail": "<ellipse cx='7' cy='6.5' rx='3' ry='4.5'/><ellipse cx='17' cy='10.5' rx='3' ry='4.5'/><path d='M4.8 14h4.4v1.5a2.2 2.2 0 0 1-4.4 0zM14.8 18h4.4v1.5a2.2 2.2 0 0 1-4.4 0z'/>",
+	"m:audit": "<path d='M4.5 2.5h15v19h-15zM8 6h8v3.5H8zM8.3 13.5h.4M11.8 13.5h.4M15.3 13.5h.4M8.3 17.5h.4M11.8 17.5h.4M15.3 17.5h.4'/>",
+	"m:approach": "<path d='M2.5 3.5h19L12 13.5zM12 13.5v8M7.5 21.5h9M6 7h12'/>",
+	"m:cqc": "<path d='M4 9.5a2 2 0 0 1 4 0V7a2 2 0 0 1 4 0V6.5a2 2 0 0 1 4 0V8a2 2 0 0 1 4 0v6c0 4.5-3 7.5-8 7.5s-8-3-8-7zM8 9.5V12M12 7v5M16 8v4M4 14.5h7.5'/>",
+	"m:firearms": "<path d='M6 2.5h8.5L18 20l-8.5 1.5zM7.2 8.5h8.4M8.3 14.5h8.4'/>",
+	"m:infiltrate": "<path d='M7 2v20M17 2v20M7 6.5h10M7 12h10M7 17.5h10'/>",
+	"m:intrusion": "<path d='M3 5h18v16.5H3zM3 10h18M8 2.5V7M16 2.5V7M9.5 13.2l5 5M14.5 13.2l-5 5'/>",
+	"m:abduct": "<path d='M1.5 6h12.5v12H9M4 18H1.5V6M14 10h4.5l4 4.5V18H20M15 18h-1'/><circle cx='6.5' cy='18.5' r='2.3'/><circle cx='17.5' cy='18.5' r='2.3'/>",
+	"m:wetwork": "<path d='M5.5 15.5a8.2 8.2 0 1 1 13 0v2.8H15v3.2H9v-3.2H5.5z'/><circle cx='8.8' cy='11' r='1.6' fill='#fff'/><circle cx='15.2' cy='11' r='1.6' fill='#fff'/>",
+	"pawn": "<path d='M2.5 7.5H20M15.5 3L20 7.5 15.5 12M21.5 16.5H4M8.5 12L4 16.5 8.5 21'/>",
+	"item.private": "<path d='M3 7V19.5h18V8.5H5A2 2 0 0 1 5 4h13v4.5M21 12h-5a2 2 0 0 0 0 4h5'/>",
+	"org.pharma": "<circle cx='12' cy='12' r='3'/><circle cx='4.5' cy='5.5' r='2.3'/><circle cx='19.5' cy='5.5' r='2.3'/><circle cx='12' cy='20' r='2.3'/><path d='M6.3 7l3.4 3M17.7 7l-3.4 3M12 15v2.7'/>",
+	"org.fund": "<path d='M10.5 4.5a8.7 8.7 0 1 0 9 9h-9zM14 2.5a8 8 0 0 1 7.5 7.5H14z'/>",
+	"org.freight": "<circle cx='12' cy='12' r='9.5'/><path d='M2.5 12h19M12 2.5c-5.5 5.5-5.5 13.5 0 19M12 2.5c5.5 5.5 5.5 13.5 0 19'/>",
+	"org.guard": "<path d='M5 3h3.5v3h2V3h3v3h2V3H19v7l-2.5 2v6h-9v-6L5 10zM4 21.5h16'/>",
+	"org.trade": "<path d='M4.5 8h15l1.5 13.5H3zM8 11V6.5a4 4 0 0 1 8 0V11'/>",
+	"org.clinic": "<path d='M7 3H4v5.5a4.5 4.5 0 0 0 9 0V3h-3M8.5 13v3.5a5 5 0 0 0 10 0V13'/><circle cx='18.5' cy='10.5' r='2.3'/>",
+	"org.bank": "<path d='M5 2.5h14v19H5zM5 8.8h14M5 15.2h14M10.5 5.7h3M10.5 12h3M10.5 18.4h3'/>",
+	"place.office": "<path d='M4 21.5h10M9 21.5L5 13l7-6M10.5 8.5L15 3l6.5 6z'/>",
+	"place.dock": "<path d='M2.5 14.5h19L19 20.5H5zM5 14.5V10h4.7v4.5M9.7 14.5V5.5h4.6v9M14.3 10H19v4.5'/>",
+	"place.watch": "<path d='M3.5 6.5L18 3l2.5 7L6 14zM20.5 10l1.5 3M10 13v4.5H3M3 14v7'/>",
+	"place.pharmacy": "<path d='M3 10.5h18c0 5-3 8-6 9.5H9c-3-1.5-6-4.5-6-9.5zM11.5 10.5L17.5 2.5M7 21.5h10'/>",
+	"place.branch": "<ellipse cx='12' cy='6' rx='8.5' ry='3.5'/><path d='M3.5 6v12c0 4.7 17 4.7 17 0V6M3.5 12c0 4.7 17 4.7 17 0'/>",
+	# ---- 特工和人才：按出身画（bg.出身） ----
+	"bg.ghost": "<g stroke-dasharray='2.6 3.4'><circle cx='12' cy='7.5' r='5'/><path d='M2.5 21.5c0-4.5 4-7 9.5-7s9.5 2.5 9.5 7'/></g>",
+	"bg.clergy": "<path d='M10 2h4v5.5h5v4h-5V22h-4V11.5H5v-4h5z'/>",
+	"bg.outlaw": "<path d='M11 2.5V15H3zM14 6v9h6zM2 18h20l-2.5 3.5h-15z'/>",
+	"bg.exintel": "<circle cx='6.5' cy='16.5' r='4.5'/><circle cx='17.5' cy='16.5' r='4.5'/><path d='M11 15.5h2M3 13.5L6 4h3.5v9M21 13.5L18 4h-3.5v9'/>",
+	"bg.banker": "<path d='M6.5 4h11L22 10 12 21.5 2 10zM2 10h20M8.5 10L12 21.5 15.5 10'/>",
+	"bg.hacker": "<ellipse cx='12' cy='14.5' rx='4.5' ry='6.5'/><path d='M12 11v10M7.5 12.5L3 10.5M16.5 12.5l4.5-2M7.5 17L3 20M16.5 17l4.5 3M9.5 8.5L7 3.5M14.5 8.5L17 3.5'/>",
+	"bg.medic": "<path d='M12 2v20M7 5.5c0 4.5 10 3 10 7.5s-8 2.5-8 6.5'/><circle cx='12' cy='3' r='1.3' fill='#fff'/>",
+	"bg.soldier": "<path d='M7 2l5 8.5L17 2M10.5 2L12 5M13.5 2'/><circle cx='12' cy='16' r='5.5'/><circle cx='12' cy='16' r='1.5' fill='#fff'/>",
+	"bg.journalist": "<path d='M2 7.5h5.5l2-3.5h5l2 3.5H22V20H2z'/><circle cx='12' cy='13.5' r='3.5'/>",
+	"bg.diplomat": "<path d='M6.5 17.5V3.5h11v14M6.5 13h11M2 17.5c3 3 17 3 20 0'/>",
+	"bg.fixer": "<g transform='matrix(-1 0 0 1 24 0)'><path d='M10 14a4.5 4.5 0 0 0 6.4 0l3.6-3.6A4.5 4.5 0 0 0 13.6 4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0L4 13.6A4.5 4.5 0 0 0 10.4 20l1.6-1.6'/></g>",
+	"bg.somnologist": "<path d='M12.5 3H21l-8.5 9.5H21M3 13h6.5L3 21h6.5'/>",
+}
+
+## 借用别的图标：左边是用到它的名字，右边是画好的那一个。
+const SAME := {
+	"special.mission": "check", "special.quarry": "check", "tier": "bolt", "special.launder": "cash", "special.steal": "target", "hurt": "infirmary", "armor": "plate", "stun": "flashbang", "wary": "unseen", "special.resolve": "check", "special.heat": "threat", "special.law": "evidence",
+	"skill.probe": "probe", "skill.ops": "target", "skill.force": "blade", "skill.tech": "data", "skill.sci": "sample",
+	"skill.finance": "desk", "skill.social": "social", "skill.*": "agent",
+	"special.cool": "unseen", "special.talent": "agent", "special.xp": "xp", "special.lesson": "manual", "special.learn": "manual", "special.build": "check",
+	"alarm": "wave",
+	"stage.recon": "probe", "stage.sabotage": "off", "stage.kidnap": "lock", "stage.kill": "blade", "stage.trace": "probe",
+	"special.identify": "probe", "special.abduct": "lock", "special.kill": "blade", "special.erase": "check", "special.cut": "down",
+	"special.dig": "take",
+	"talent": "candidate", 
+	"tag.muscle": "tie_gang", "tag.fixer": "tie_law", "special.approach": "social", "special.aid": "blade",
+	"special.fix": "check", "hypo.money": "cash", "hypo.people": "people", "hypo.leverage": "dossier",
+	"test.oath": "blade", "test.task": "work", "test.pledge": "people",
+	"special.scout": "down", 
+	"tag.heavy": "tie_army",
+	"lesson": "manual", "tag.lesson": "manual", "foe": "threat", "band.crush": "check", "band.edge": "shield", "band.loss": "off",
+	"special.hire": "candidate", "special.dismiss": "seal", "special.cover": "down",
+	"special.lead": "account", "special.bequest": "seal",
+	"special.perk_store": "crate", "special.perk_crew": "people", "special.perk_market": "offer", "special.perk_payout": "cash",
+}
+
+const PEOPLE := 6      # person、person.1 … person.5
+## 生成的组织、地点、物件是哪一种（defs.gd 里的写法）→ 图标。地点和它将来变成的设施用同一个。
+const OF_SUB := {
+	"药企": "org.pharma", "基金": "org.fund", "货运": "org.freight", "安保": "org.guard", "贸易": "org.trade", "医疗": "org.clinic", "替人保管": "org.bank",
+	"实验室": "lab", "仓库": "warehouse", "办公室": "place.office", "会所": "lounge", "码头": "place.dock", "车场": "garage", "训练场": "range",
+	"值班室": "place.watch", "门店": "shopfront", "货栈": "depot", "病房楼": "ward", "药房": "place.pharmacy", "营业部": "place.branch", "金库": "vault",
+	"账户": "item", "私人账户": "item.private",
+	"样本": "sample", "配方": "dossier", "合同": "contract", "账册": "books", "货柜": "crate", "提单": "papers", "武器箱": "ammo", "名单": "intel",
+	"藏品": "antique", "货样": "supplies", "病历": "briefing", "药品": "meds", "保险箱": "strongroom", "凭证": "auth",
+}
+
+const TEXT_GAP := 3.0      # 小项的图标和数字之间
+static var _tex := {}
+
+
+static func has(name: String) -> bool:
+	return ART.has(SAME.get(name, name))
+
+
+## 卡面上的主图标。教材（m:方法名）画它教的那件事；还没画的画成书。
+## 特工和人才看出身，招进来前后是同一个图标；没有出身的特工画帽子。组织、地点、物件看它是哪一种（sub）。人是生成的，画几种不同的长相，按名字挑：同一个人到哪块板上都一样，长相没有含义。
+static func of_card(type: String, name := "", sub := "") -> String:
+	if type.begins_with("m:"):
+		return type if ART.has(type) else "manual"
+	if type == "person" and name != "":
+		var k := posmod(name.hash(), PEOPLE)
+		return type if k == 0 else "person.%d" % k
+	if type == "agent" or type == "talent":      # sub 是出身的名字：@bg.出身.name
+		var pic := sub.trim_prefix("@").trim_suffix(".name")
+		return pic if ART.has(pic) else type
+	return OF_SUB.get(sub, type) if type in ["org", "place", "item"] else type
+
+
+static func _texture(name: String, px: int) -> Texture2D:
+	var key := "%s:%d" % [name, px]
+	if not _tex.has(key):
+		if _tex.size() > 1500:      # 缩放镜头会不断要新的大小
+			_tex.clear()
+		_tex[key] = ImageTexture.create_from_image(image(name, px))
+	return _tex[key]
+
+
+static func image(name: String, px: int) -> Image:
+	var img := Image.new()
+	img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'>"
+		+ "<g fill='none' stroke='#fff' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'>%s</g></svg>" % ART[name], px / 24.0)
+	return img
+
+
+## pos 是左上角。和字一样落在整像素上。
+static func draw(ci: CanvasItem, name: String, pos: Vector2, size: float, color: Color, zoom := 1.0) -> void:
+	name = SAME.get(name, name)
+	if not ART.has(name) or color.a <= 0.0:
+		return
+	var posed := UI.base != Transform2D.IDENTITY
+	if posed:
+		zoom *= UI.base.y.y
+	var stretch := ci.get_viewport().get_stretch_transform()      # 窗口比设计尺寸大多少：按屏幕上真正的像素画，放大了也不糊
+	zoom *= stretch.get_scale().y
+	var px := maxi(1 if posed else 8, roundi(size * zoom))
+	var t := stretch * ci.get_viewport_transform() * UI.base
+	var at: Vector2 = t.affine_inverse() * (t * pos).round()
+	ci.draw_texture_rect(_texture(name, px), Rect2(at, Vector2.ONE * px / zoom), false, color)
+
+
+## 一行“图标 + 数字”怎么排。有数字的从 0、col、col×2……这几条竖线开始，单独的图标紧跟着排。
+## 这样排会超出 room，就不管竖线、一个挨一个；还超出，图标和字再小一档。
+## 返回 [图标多大, 字号, [每一项的左边……], 整行多宽]。
+static func layout(items: Array, room: float, size: float, col: float, fs: int) -> Array:
+	var out: Array = []
+	for t in [[size, fs, col], [size, fs, 0.0], [size - 2.0, UI.F_NOTE, 0.0]]:
+		var x := 0.0
+		var right := 0.0
+		var at: Array = []
+		for it in items:
+			at.append(x)
+			var text := str(it[1])
+			right = x + t[0] + (0.0 if text == "" else TEXT_GAP + UI.width(text, t[1], true))
+			if text == "":
+				x = right + 4.0
+			elif t[2] > 0.0:
+				x = ceilf((right + 2.0) / t[2]) * t[2]
+			else:
+				x = ceilf(right) + 4.0
+		out = [t[0], t[1], at, right]
+		if right <= room:
+			break
+	return out
+
+
+## 画一行“图标 + 数字”，不超出 room。pos 是这一行的左上角，行高就是 size。返回每一项占的框。
+static func row(ci: CanvasItem, pos: Vector2, items: Array, room: float, size: float, col: float, fs: int, color: Color, zoom := 1.0) -> Array:
+	var how := layout(items, room, size, col, fs)
+	var s: float = how[0]
+	var out: Array = []
+	for i in items.size():
+		var at := pos + Vector2(how[2][i], (size - s) * 0.5)
+		draw(ci, items[i][0], at, s, color, zoom)
+		var text := str(items[i][1])
+		UI.write(ci, at + Vector2(s + TEXT_GAP, s * 0.5 + how[1] * 0.36), text, how[1], true, color, zoom)
+		out.append(Rect2(at, Vector2(s + (0.0 if text == "" else TEXT_GAP + UI.width(text, how[1], true)), s)).grow(2.0))
+	return out

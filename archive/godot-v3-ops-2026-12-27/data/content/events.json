@@ -1,0 +1,616 @@
+{
+ "e_cache": {
+  "pic": "supplies",
+  "min": 1,
+  "w": 3,
+  "jobs": [
+   {
+    "id": "ev_take",
+    "in": {},
+    "worker": "*",
+    "time": 8,
+    "out": {
+     "supplies": 3
+    }
+   }
+  ]
+ },
+ "e_firesale": {
+  "pic": "supplies",
+  "min": 1,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 1
+    },
+    "time": 0,
+    "out": {
+     "supplies": 4
+    }
+   }
+  ]
+ },
+ "e_smuggler": {
+  "pic": "parts",
+  "min": 2,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 3
+    },
+    "time": 0,
+    "out": {
+     "parts": 3
+    }
+   }
+  ]
+ },
+ "e_stray": {
+  "pic": "talent",
+  "feat": "recruit",
+  "w": 2,
+  "life": 70,
+  "jobs": [
+   {
+    "id": "ev_talk",
+    "in": {
+     "cash": 1
+    },
+    "worker": "social",
+    "time": 8,
+    "out": {},
+    "special": {
+     "talent": 1
+    }
+   }
+  ]
+ },
+ "e_tipster": {
+  "pic": "intel",
+  "feat": "intel",
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 2
+    },
+    "time": 0,
+    "out": {
+     "intel": 2
+    }
+   }
+  ]
+ },
+ "e_shakedown": {
+  "pic": "threat",
+  "min": 2,
+  "w": 3,
+  "life": 50,
+  "lapse": {
+   "cash": 3
+  },
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 2
+    },
+    "time": 0,
+    "out": {}
+   },
+   {
+    "id": "ev_force",
+    "in": {},
+    "worker": "force",
+    "min": 3,
+    "time": 8,
+    "out": {},
+    "special": {
+     "xp": 2
+    }
+   }
+  ]
+ },
+ "e_leak": {
+  "pic": "hostile",
+  "feat": "threat",
+  "w": 2,
+  "life": 50,
+  "lapse": {
+   "heat": 15
+  },
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 2
+    },
+    "time": 0,
+    "out": {}
+   },
+   {
+    "id": "ev_talk",
+    "in": {},
+    "worker": "social",
+    "min": 3,
+    "time": 10,
+    "out": {}
+   }
+  ]
+ },
+ "e_game": {
+  "pic": "cash",
+  "min": 3,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_play",
+    "in": {
+     "cash": 2
+    },
+    "worker": "finance",
+    "min": 2,
+    "time": 10,
+    "out": {
+     "cash": 5
+    }
+   }
+  ]
+ },
+ "e_veteran": {
+  "pic": "lesson",
+  "feat": "drill",
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_learn",
+    "in": {
+     "cash": 2
+    },
+    "worker": "*",
+    "time": 12,
+    "out": {},
+    "special": {
+     "xp": 4
+    }
+   }
+  ]
+ },
+ "e_collector": {
+  "pic": "dossier",
+  "feat": "intel",
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_trade",
+    "in": {
+     "dossier": 1
+    },
+    "time": 0,
+    "out": {
+     "cash": 6
+    }
+   }
+  ]
+ },
+ "e_auction": {
+  "pic": "rifle",
+  "min": 5,
+  "w": 1,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 5
+    },
+    "time": 0,
+    "out": {
+     "rifle": 1
+    }
+   }
+  ]
+ },
+ "e_doctor": {
+  "pic": "medkit",
+  "feat": "threat",
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 2
+    },
+    "time": 0,
+    "out": {
+     "medkit": 1
+    }
+   }
+  ]
+ },
+ "e_surplus": {
+  "pic": "ammo",
+  "min": 3,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 2
+    },
+    "time": 0,
+    "out": {
+     "ammo": 3
+    }
+   }
+  ]
+ },
+ "e_inspector": {
+  "pic": "papers",
+  "min": 4,
+  "feat": "threat",
+  "w": 2,
+  "life": 50,
+  "lapse": {
+   "heat": 10,
+   "cash": 2
+  },
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 3
+    },
+    "time": 0,
+    "out": {}
+   },
+   {
+    "id": "ev_show",
+    "in": {
+     "papers": 1
+    },
+    "time": 0,
+    "out": {}
+   }
+  ]
+ },
+ "e_buyer": {
+  "pic": "crate",
+  "min": 2,
+  "w": 3,
+  "jobs": [
+   {
+    "id": "ev_trade",
+    "in": {
+     "crate": 1
+    },
+    "time": 0,
+    "out": {
+     "cash": 8
+    }
+   }
+  ]
+ },
+ "e_defector": {
+  "pic": "talent",
+  "min": 5,
+  "feat": "recruit",
+  "w": 1,
+  "life": 70,
+  "jobs": [
+   {
+    "id": "ev_talk",
+    "in": {
+     "gift": 1
+    },
+    "worker": "social",
+    "time": 8,
+    "out": {},
+    "special": {
+     "talent": 1
+    }
+   }
+  ]
+ },
+ "e_blackmarket": {
+  "pic": "components",
+  "min": 3,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 4
+    },
+    "time": 0,
+    "out": {
+     "components": 2
+    }
+   }
+  ]
+ },
+ "e_pawn": {
+  "pic": "antique",
+  "min": 3,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 3
+    },
+    "time": 0,
+    "out": {
+     "antique": 1
+    }
+   }
+  ]
+ },
+ "e_debtor": {
+  "pic": "cash",
+  "min": 2,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_force",
+    "in": {},
+    "worker": "force",
+    "min": 2,
+    "time": 8,
+    "out": {
+     "cash": 3
+    }
+   }
+  ]
+ },
+ "e_patient": {
+  "pic": "meds",
+  "min": 3,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_trade",
+    "in": {
+     "meds": 1
+    },
+    "time": 0,
+    "out": {
+     "cash": 4
+    }
+   }
+  ]
+ },
+ "e_journalist": {
+  "pic": "intel",
+  "feat": "threat",
+  "min": 4,
+  "w": 2,
+  "life": 50,
+  "lapse": {
+   "heat": 12
+  },
+  "jobs": [
+   {
+    "id": "ev_trade",
+    "in": {
+     "gift": 1
+    },
+    "time": 0,
+    "out": {}
+   },
+   {
+    "id": "ev_talk",
+    "in": {},
+    "worker": "social",
+    "min": 4,
+    "time": 10,
+    "out": {}
+   }
+  ]
+ },
+ "e_courier": {
+  "pic": "data",
+  "min": 2,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_take",
+    "in": {},
+    "worker": "*",
+    "time": 6,
+    "out": {
+     "data": 2
+    }
+   }
+  ]
+ },
+ "e_mechanic": {
+  "pic": "toolkit",
+  "min": 2,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 2
+    },
+    "time": 0,
+    "out": {
+     "toolkit": 1
+    }
+   }
+  ]
+ },
+ "e_quartermaster": {
+  "pic": "sidearm",
+  "feat": "gear",
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_trade",
+    "in": {
+     "ammo": 2
+    },
+    "time": 0,
+    "out": {
+     "sidearm": 1
+    }
+   }
+  ]
+ },
+ "e_broker": {
+  "pic": "intel",
+  "feat": "intel",
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_trade",
+    "in": {
+     "intel": 2
+    },
+    "time": 0,
+    "out": {
+     "cash": 5
+    }
+   }
+  ]
+ },
+ "e_tax": {
+  "pic": "books",
+  "min": 6,
+  "w": 2,
+  "life": 50,
+  "lapse": {
+   "law": 20,
+   "cash": 4
+  },
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 4
+    },
+    "time": 0,
+    "out": {}
+   },
+   {
+    "id": "ev_show",
+    "in": {
+     "papers": 2
+    },
+    "time": 0,
+    "out": {}
+   }
+  ]
+ },
+ "e_nightschool": {
+  "pic": "lesson",
+  "min": 4,
+  "feat": "drill",
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_learn",
+    "in": {
+     "cash": 3
+    },
+    "worker": "*",
+    "time": 12,
+    "out": {},
+    "special": {
+     "xp": 6
+    }
+   }
+  ]
+ },
+ "e_wake": {
+  "pic": "gift",
+  "feat": "threat",
+  "min": 4,
+  "w": 1,
+  "jobs": [
+   {
+    "id": "ev_talk",
+    "in": {
+     "gift": 1
+    },
+    "worker": "social",
+    "time": 8,
+    "out": {},
+    "special": {
+     "cool": 15
+    }
+   }
+  ]
+ },
+ "e_chemist": {
+  "pic": "adrenaline",
+  "min": 3,
+  "w": 2,
+  "jobs": [
+   {
+    "id": "ev_pay",
+    "in": {
+     "cash": 2
+    },
+    "time": 0,
+    "out": {
+     "adrenaline": 1
+    }
+   }
+  ]
+ },
+ "e_gig": {
+  "pic": "cash",
+  "min": 1,
+  "w": 4,
+  "jobs": [
+   {
+    "id": "ev_take",
+    "in": {},
+    "worker": "*",
+    "time": 10,
+    "out": {
+     "cash": 2
+    }
+   }
+  ]
+ },
+ "e_muscle": {
+  "pic": "cash",
+  "min": 2,
+  "w": 3,
+  "jobs": [
+   {
+    "id": "ev_force",
+    "in": {},
+    "worker": "force",
+    "time": 12,
+    "out": {
+     "cash": 3
+    }
+   }
+  ]
+ },
+ "e_errand": {
+  "pic": "supplies",
+  "min": 1,
+  "w": 3,
+  "jobs": [
+   {
+    "id": "ev_take",
+    "in": {},
+    "worker": "tech",
+    "time": 10,
+    "out": {
+     "cash": 1,
+     "supplies": 2
+    }
+   }
+  ]
+ }
+}

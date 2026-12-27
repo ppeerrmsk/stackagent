@@ -1,0 +1,797 @@
+{
+ "o_supplies": {
+  "type": "sell",
+  "card": "supplies",
+  "n": 2,
+  "price": 1,
+  "w": 6,
+  "min": 1
+ },
+ "o_supplies_big": {
+  "type": "sell",
+  "card": "supplies",
+  "n": 4,
+  "price": 2,
+  "w": 3,
+  "min": 1
+ },
+ "o_parts": {
+  "type": "sell",
+  "card": "parts",
+  "n": 1,
+  "price": 2,
+  "w": 3,
+  "min": 2
+ },
+ "o_meds": {
+  "type": "sell",
+  "card": "meds",
+  "n": 1,
+  "price": 2,
+  "w": 3,
+  "min": 4
+ },
+ "o_data": {
+  "type": "sell",
+  "card": "data",
+  "n": 1,
+  "price": 2,
+  "w": 3,
+  "min": 2
+ },
+ "o_intel": {
+  "type": "sell",
+  "card": "intel",
+  "n": 1,
+  "price": 2,
+  "w": 2,
+  "min": 3
+ },
+ "o_sidearm": {
+  "type": "sell",
+  "card": "sidearm",
+  "n": 1,
+  "price": 3,
+  "w": 2,
+  "min": 2
+ },
+ "o_vest": {
+  "type": "sell",
+  "card": "vest",
+  "n": 1,
+  "price": 3,
+  "w": 2,
+  "min": 2
+ },
+ "o_terminal": {
+  "type": "sell",
+  "card": "terminal",
+  "n": 1,
+  "price": 4,
+  "w": 2,
+  "min": 3
+ },
+ "o_medkit": {
+  "type": "sell",
+  "card": "medkit",
+  "n": 1,
+  "price": 2,
+  "w": 2,
+  "min": 4
+ },
+ "o_suit": {
+  "type": "sell",
+  "card": "suit",
+  "n": 1,
+  "price": 4,
+  "w": 1,
+  "min": 5
+ },
+ "o_patrol": {
+  "type": "sell",
+  "card": "patrol",
+  "n": 1,
+  "price": 5,
+  "w": 1,
+  "min": 3
+ },
+ "o_courier": {
+  "type": "sell",
+  "card": "courier",
+  "n": 1,
+  "price": 3,
+  "w": 1,
+  "min": 5
+ },
+ "o_inspector": {
+  "type": "sell",
+  "card": "inspector",
+  "n": 1,
+  "price": 4,
+  "w": 1,
+  "min": 6
+ },
+ "o_photos": {
+  "type": "sell",
+  "card": "photos",
+  "n": 1,
+  "price": 5,
+  "w": 1,
+  "min": 7
+ },
+ "o_sample": {
+  "type": "sell",
+  "card": "sample",
+  "n": 1,
+  "price": 5,
+  "w": 3,
+  "min": 9
+ },
+ "k_parts": {
+  "type": "contract",
+  "wants": {
+   "parts": 1
+  },
+  "pay": {
+   "cash": 4
+  },
+  "w": 5,
+  "min": 1
+ },
+ "k_parts2": {
+  "type": "contract",
+  "wants": {
+   "parts": 2
+  },
+  "pay": {
+   "cash": 6
+  },
+  "w": 3,
+  "min": 1
+ },
+ "k_meds": {
+  "type": "contract",
+  "wants": {
+   "meds": 2
+  },
+  "pay": {
+   "cash": 6
+  },
+  "w": 4,
+  "min": 4
+ },
+ "k_dossier": {
+  "type": "contract",
+  "wants": {
+   "dossier": 1
+  },
+  "pay": {
+   "cash": 6
+  },
+  "w": 3,
+  "min": 3
+ },
+ "k_gear": {
+  "type": "contract",
+  "wants": {
+   "sidearm": 1
+  },
+  "pay": {
+   "cash": 7
+  },
+  "w": 2,
+  "min": 2
+ },
+ "k_vest": {
+  "type": "contract",
+  "wants": {
+   "vest": 1
+  },
+  "pay": {
+   "cash": 7
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_data": {
+  "type": "contract",
+  "wants": {
+   "data": 2
+  },
+  "pay": {
+   "cash": 7
+  },
+  "w": 3,
+  "min": 7
+ },
+ "k_drone": {
+  "type": "contract",
+  "wants": {
+   "drone": 1
+  },
+  "pay": {
+   "cash": 11,
+   "intel": 1
+  },
+  "w": 2,
+  "min": 7
+ },
+ "k_medkit": {
+  "type": "contract",
+  "wants": {
+   "medkit": 1
+  },
+  "pay": {
+   "cash": 7
+  },
+  "w": 2,
+  "min": 4
+ },
+ "k_photos": {
+  "type": "contract",
+  "wants": {
+   "photos": 1
+  },
+  "pay": {
+   "cash": 10
+  },
+  "w": 1,
+  "min": 7
+ },
+ "k_intel": {
+  "type": "contract",
+  "wants": {
+   "intel": 2
+  },
+  "pay": {
+   "cash": 4
+  },
+  "w": 3,
+  "min": 3
+ },
+ "s_m_cqc": {
+  "type": "sell",
+  "card": "m:cqc",
+  "price": 3,
+  "min": 3,
+  "w": 1
+ },
+ "s_m_firearms": {
+  "type": "sell",
+  "card": "m:firearms",
+  "price": 4,
+  "min": 3,
+  "w": 1
+ },
+ "s_m_tail": {
+  "type": "sell",
+  "card": "m:tail",
+  "price": 3,
+  "min": 3,
+  "w": 1
+ },
+ "s_m_infiltrate": {
+  "type": "sell",
+  "card": "m:infiltrate",
+  "price": 4,
+  "min": 5,
+  "w": 1
+ },
+ "s_m_intrusion": {
+  "type": "sell",
+  "card": "m:intrusion",
+  "price": 4,
+  "min": 5,
+  "w": 1
+ },
+ "s_m_approach": {
+  "type": "sell",
+  "card": "m:approach",
+  "price": 3,
+  "min": 3,
+  "w": 1
+ },
+ "s_m_audit": {
+  "type": "sell",
+  "card": "m:audit",
+  "price": 3,
+  "min": 3,
+  "w": 1
+ },
+ "o_stim": {
+  "type": "sell",
+  "card": "stim",
+  "n": 2,
+  "price": 2,
+  "w": 2,
+  "min": 2
+ },
+ "o_ammo": {
+  "type": "sell",
+  "card": "ammo",
+  "n": 2,
+  "price": 2,
+  "w": 2,
+  "min": 3
+ },
+ "o_primer": {
+  "type": "sell",
+  "card": "primer",
+  "n": 1,
+  "price": 3,
+  "w": 2,
+  "min": 2
+ },
+ "o_disguise": {
+  "type": "sell",
+  "card": "disguise",
+  "n": 1,
+  "price": 3,
+  "w": 2,
+  "min": 4
+ },
+ "o_burner": {
+  "type": "sell",
+  "card": "burner",
+  "n": 2,
+  "price": 2,
+  "w": 2,
+  "min": 3
+ },
+ "o_gift": {
+  "type": "sell",
+  "card": "gift",
+  "n": 1,
+  "price": 2,
+  "w": 2,
+  "min": 2
+ },
+ "o_components": {
+  "type": "sell",
+  "card": "components",
+  "n": 1,
+  "price": 3,
+  "w": 2,
+  "min": 3
+ },
+ "o_papers": {
+  "type": "sell",
+  "card": "papers",
+  "n": 2,
+  "price": 2,
+  "w": 2,
+  "min": 3
+ },
+ "o_suppressor": {
+  "type": "sell",
+  "card": "suppressor",
+  "n": 1,
+  "price": 4,
+  "w": 1,
+  "min": 4
+ },
+ "o_scope": {
+  "type": "sell",
+  "card": "scope",
+  "n": 1,
+  "price": 4,
+  "w": 1,
+  "min": 5
+ },
+ "o_earpiece": {
+  "type": "sell",
+  "card": "earpiece",
+  "n": 1,
+  "price": 4,
+  "w": 1,
+  "min": 5
+ },
+ "o_toolkit": {
+  "type": "sell",
+  "card": "toolkit",
+  "n": 1,
+  "price": 3,
+  "w": 2,
+  "min": 2
+ },
+ "o_books": {
+  "type": "sell",
+  "card": "books",
+  "n": 1,
+  "price": 3,
+  "w": 1,
+  "min": 3
+ },
+ "o_wire": {
+  "type": "sell",
+  "card": "wire",
+  "n": 1,
+  "price": 4,
+  "w": 1,
+  "min": 4
+ },
+ "o_flashbang": {
+  "type": "sell",
+  "card": "flashbang",
+  "n": 1,
+  "price": 2,
+  "w": 2,
+  "min": 3
+ },
+ "o_rifle": {
+  "type": "sell",
+  "card": "rifle",
+  "n": 1,
+  "price": 6,
+  "w": 1,
+  "min": 6
+ },
+ "o_parts_big": {
+  "type": "sell",
+  "card": "parts",
+  "n": 2,
+  "price": 3,
+  "w": 2,
+  "min": 3
+ },
+ "k_crate": {
+  "type": "contract",
+  "wants": {
+   "crate": 1
+  },
+  "pay": {
+   "cash": 6
+  },
+  "w": 3,
+  "min": 2
+ },
+ "k_crate2": {
+  "type": "contract",
+  "wants": {
+   "crate": 2
+  },
+  "pay": {
+   "cash": 11
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_ammo": {
+  "type": "contract",
+  "wants": {
+   "ammo": 2
+  },
+  "pay": {
+   "cash": 5
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_stim": {
+  "type": "contract",
+  "wants": {
+   "stim": 2
+  },
+  "pay": {
+   "cash": 6
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_components": {
+  "type": "contract",
+  "wants": {
+   "components": 1
+  },
+  "pay": {
+   "cash": 7
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_papers": {
+  "type": "contract",
+  "wants": {
+   "papers": 2
+  },
+  "pay": {
+   "cash": 6
+  },
+  "w": 2,
+  "min": 5
+ },
+ "k_burner": {
+  "type": "contract",
+  "wants": {
+   "burner": 2
+  },
+  "pay": {
+   "cash": 5
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_toolkit": {
+  "type": "contract",
+  "wants": {
+   "toolkit": 1
+  },
+  "pay": {
+   "cash": 6
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_flash": {
+  "type": "contract",
+  "wants": {
+   "flashbang": 1
+  },
+  "pay": {
+   "cash": 6
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_mixed": {
+  "type": "contract",
+  "wants": {
+   "parts": 1,
+   "meds": 1
+  },
+  "pay": {
+   "cash": 7
+  },
+  "w": 2,
+  "min": 4
+ },
+ "k_supplies": {
+  "type": "contract",
+  "wants": {
+   "supplies": 4
+  },
+  "pay": {
+   "cash": 3
+  },
+  "w": 2,
+  "min": 1
+ },
+ "k_barter": {
+  "type": "contract",
+  "wants": {
+   "supplies": 3
+  },
+  "pay": {
+   "parts": 2
+  },
+  "w": 2,
+  "min": 1
+ },
+ "k_barter2": {
+  "type": "contract",
+  "wants": {
+   "parts": 2
+  },
+  "pay": {
+   "meds": 2,
+   "cash": 2
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_scope": {
+  "type": "contract",
+  "wants": {
+   "scope": 1
+  },
+  "pay": {
+   "cash": 9
+  },
+  "w": 1,
+  "min": 5
+ },
+ "k_rifle": {
+  "type": "contract",
+  "wants": {
+   "rifle": 1
+  },
+  "pay": {
+   "cash": 12
+  },
+  "w": 1,
+  "min": 7
+ },
+ "k_primer": {
+  "type": "contract",
+  "wants": {
+   "primer": 1
+  },
+  "pay": {
+   "cash": 5
+  },
+  "w": 1,
+  "min": 5
+ },
+ "o_coffee": {
+  "type": "sell",
+  "card": "coffee",
+  "n": 3,
+  "price": 1,
+  "w": 2,
+  "min": 1
+ },
+ "o_adrenaline": {
+  "type": "sell",
+  "card": "adrenaline",
+  "n": 1,
+  "price": 3,
+  "w": 2,
+  "min": 3
+ },
+ "o_shotgun": {
+  "type": "sell",
+  "card": "shotgun",
+  "n": 1,
+  "price": 5,
+  "w": 1,
+  "min": 4
+ },
+ "o_knife": {
+  "type": "sell",
+  "card": "knife",
+  "n": 1,
+  "price": 2,
+  "w": 2,
+  "min": 2
+ },
+ "o_radio": {
+  "type": "sell",
+  "card": "radio",
+  "n": 1,
+  "price": 4,
+  "w": 1,
+  "min": 5
+ },
+ "o_labkit": {
+  "type": "sell",
+  "card": "labkit",
+  "n": 1,
+  "price": 3,
+  "w": 1,
+  "min": 3
+ },
+ "o_smoke": {
+  "type": "sell",
+  "card": "smoke",
+  "n": 1,
+  "price": 2,
+  "w": 2,
+  "min": 3
+ },
+ "o_antique": {
+  "type": "sell",
+  "card": "antique",
+  "n": 1,
+  "price": 4,
+  "w": 2,
+  "min": 3
+ },
+ "o_bullion": {
+  "type": "sell",
+  "card": "bullion",
+  "n": 1,
+  "price": 7,
+  "w": 1,
+  "min": 6
+ },
+ "k_knife": {
+  "type": "contract",
+  "wants": {
+   "knife": 1
+  },
+  "pay": {
+   "cash": 4
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_shotgun": {
+  "type": "contract",
+  "wants": {
+   "shotgun": 1
+  },
+  "pay": {
+   "cash": 10
+  },
+  "w": 1,
+  "min": 4
+ },
+ "k_coffee": {
+  "type": "contract",
+  "wants": {
+   "coffee": 4
+  },
+  "pay": {
+   "cash": 3
+  },
+  "w": 2,
+  "min": 1
+ },
+ "k_adrenaline": {
+  "type": "contract",
+  "wants": {
+   "adrenaline": 1
+  },
+  "pay": {
+   "cash": 5
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_smoke": {
+  "type": "contract",
+  "wants": {
+   "smoke": 1
+  },
+  "pay": {
+   "cash": 5
+  },
+  "w": 2,
+  "min": 3
+ },
+ "k_gift": {
+  "type": "contract",
+  "wants": {
+   "gift": 1
+  },
+  "pay": {
+   "cash": 4
+  },
+  "w": 1,
+  "min": 4
+ },
+ "k_radio": {
+  "type": "contract",
+  "wants": {
+   "radio": 1
+  },
+  "pay": {
+   "cash": 8
+  },
+  "w": 1,
+  "min": 5
+ },
+ "k_labkit": {
+  "type": "contract",
+  "wants": {
+   "labkit": 1
+  },
+  "pay": {
+   "cash": 6
+  },
+  "w": 1,
+  "min": 3
+ },
+ "s_m_abduct": {
+  "type": "sell",
+  "card": "m:abduct",
+  "price": 4,
+  "min": 7,
+  "w": 1
+ },
+ "s_m_wetwork": {
+  "type": "sell",
+  "card": "m:wetwork",
+  "price": 5,
+  "min": 7,
+  "w": 1
+ },
+ "o_narcotics": {
+  "type": "sell",
+  "card": "narcotics",
+  "n": 1,
+  "price": 4,
+  "w": 2,
+  "min": 5
+ }
+}

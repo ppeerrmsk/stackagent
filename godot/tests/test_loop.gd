@@ -1,0 +1,1068 @@
+extends SceneTree
+## 逻辑测试：世界体检、八句规则逐条、四段教学、上限、文字、存档。
+## 运行：godot --headless --path . -s tests/test_loop.gd
+
+const Defs = preload("res://data/defs.gd")
+const Gen = preload("res://core/world_gen.gd")
+const State = preload("res://core/table_state.gd")
+const Loc = preload("res://core/loc.gd")
+const WORLDS := 200
+
+var fails := 0
+var st
+
+
+func check(name: String, ok: bool) -> void:
+	print(("  ok    " if ok else "  FAIL  ") + name)
+	if not ok:
+		fails += 1
+
+
+func _init() -> void:
+	_worlds()
+	_link()
+	_locks()
+	_take()
+	_inside()
+	_use()
+	_tells()
+	_board()
+	_intro()
+	_red()
+	_org()
+	_talent()
+	_grow()
+	_sign()
+	_pin()
+	_hands()
+	_dig()
+	_pay()
+	_jobs()
+	_ends()
+	_stages()
+	_limits()
+	_save()
+	print("test_loop: ", "OK" if fails == 0 else "%d FAILED" % fails)
+	quit(1 if fails > 0 else 0)
+
+
+# ---------------------------------------------------------------- 手
+
+func fresh(seed_value := 7) -> void:
+	st = State.new(seed_value)
+	st.skip_intro()      # 接头另有一段测试（_intro）
+	st.cards[st.my_people()[0]].icons = {"talk": 1}      # 开局特工会哪一样跟着世界走；测试里固定成声望
+
+
+func agent() -> int:
+	return st.my_people()[0]
+
+
+func run(sec: float) -> void:
+	for i in int(sec / 0.25):
+		st.tick(0.25)
+
+
+func onto(cid: int, target: int) -> bool:
+	st.intent(1, "take", cid)
+	st.intent(1, "move", st.card_pos(target) + Vector2(4, 6))
+	st.intent(1, "drop", null)
+	return st.cards.has(cid) and st.cards.has(target) and st.cards[cid].stack == st.cards[target].stack
+
+
+## 给我一个只会一样的人
+func hire(icon: String, n := 1) -> int:
+	var obj: int = Gen._obj(st.world, "person", "帮手 %d" % st.next_id, "掮客")
+	st.world.objs[obj].icons = {icon: n}
+	st.got[obj] = true
+	var cid: int = st._new_card("person", st.world.objs[obj].name, obj)
+	st.cards[cid].own = true
+	st._add_to_stack(cid, st._new_stack(st._desk_spot()))
+	return cid
+
+
+func thing(icon: String) -> int:
+	st._give("item", 1, Vector2.ZERO, icon)
+	return st.cards.keys().filter(func(c): return st.cards[c].type == "item" and st.cards[c].own)[-1]
+
+
+func coin() -> int:
+	st._give("cash", 1, Vector2.ZERO)
+	return st.purse()[-1]
+
+
+## 桌上一张别人的卡：type 种类，org 第几家的（-1 = 哪家都行）；问号全翻开，价只剩级别
+func outside(type: String, org := 0, account := false) -> int:
+	for obj in st.seats(st.world.orgs[org]):
+		var o: Dictionary = st.world.objs[obj]
+		if o.kind == type and not st.got.has(obj) and not st.gone.has(obj) and (type != "item" or Defs.ACCOUNTS.has(o.sub) == account):
+			var cid: int = st._put(obj, Defs.BOARD.get_center())
+			st.cards[cid].erase("able")      # 测试里要的是普通人；有底子的另有一段（_talent）
+			for eid in st.world.adj[obj]:
+				st.seen[eid] = true
+			return cid
+	return -1
+
+
+# ---------------------------------------------------------------- 世界
+
+func _worlds() -> void:
+	var bad := []
+	var many := 0
+	for s in range(1, WORLDS + 1):
+		var w := Gen.generate(s)
+		for p in Gen.check(w):
+			bad.append("%d: %s" % [s, p])
+		for o in w.objs.values():
+			if o.kind == "person" and o.icons.size() != 1:
+				many += 1
+	print("  出问题的世界：", bad.slice(0, 5))
+	check("world: %d worlds pass their checkup" % WORLDS, bad.is_empty())
+	check("world: every person is good at exactly one thing", many == 0)
+
+
+# ---------------------------------------------------------------- 1 连
+
+func _link() -> void:
+	fresh()
+	var subject: int = st.card_of[st.job.subject]
+	var slot: String = st.open_slots(subject)[0]
+	var before: int = st.price(subject)
+	st.intent(1, "link", [agent(), subject, slot])
+	check("1 link: a busy person cannot be sent twice", not st.can_go(agent()))
+	st.intent(1, "link", [agent(), subject, ""])
+	check("1 link: one thread per person", st.links.size() == 1)
+	run(Defs.PROBE_TIME + 0.5)
+	check("1 link: the “?” turns, the price drops by one", st.links.is_empty() and st.price(subject) == before - 1)
+	check("1 link: every known relation has both cards on the table", st.seen.keys().all(func(e): return st.card_of.has(st.world.edges[e].a) and st.card_of.has(st.world.edges[e].b)))
+	var stuck := 0
+	for s in range(1, 25):      # 每一格都是翻一次就没有了，不会翻开以后又变成锁
+		fresh(s)
+		for o in st.world.objs.keys():
+			if st.world.objs[o].kind == "org" or st.got.has(o):
+				continue
+			for x in Defs.SLOTS[st.world.objs[o].kind]:
+				if st.slot_state(o, x) == "q":
+					st.links[1] = {"a": agent(), "b": st._put(o, Vector2.ZERO), "slot": x, "left": 0.0}
+					st._finish(1)
+					stuck += int(st.slot_state(o, x) != "")
+	check("1 link: every “?” turns once and is done", stuck == 0)
+	fresh()
+	var org: int = st.world.orgs[0]
+	var cid: int = st._put(org, Vector2.ZERO)
+	var n: int = st.seen.size()
+	st.intent(1, "link", [agent(), cid, "pos"])
+	run(Defs.PROBE_TIME + 0.5)
+	check("1 link: an organization gives up one seat at a time", st.seen.size() == n + 1)
+	var oc_: int = st.cards.keys().filter(func(c): return st.cards[c].type == "org" and not st.cards[c].own and not st.open_slots(c).is_empty())[0]
+	check("1 link: an organisation with positions not yet turned shows a ? of its own", st.snapshot().ex[oc_].get("dots", [0, 0])[1] >= 1)
+	var hid: int = st.seats(st.cards[oc_].obj).filter(func(o): return not st.card_of.has(o) and not st.got.has(o)).size()
+	check("1 link: and says how many positions are still out of sight", hid > 0 and str(st._face(oc_)).contains("unseen"))
+	var stray := -1
+	for o in st.seats(st.cards[oc_].obj):      # 一张它名下的卡从别处冒出来，那条线没查明：也和它连着
+		if not st.card_of.has(o) and not st.gone.has(o):
+			stray = st._put(o, Defs.BOARD.get_center())
+			break
+	check("1 link: a card of theirs on the table is joined to the organisation even when that thread is not found yet", stray != -1
+		and st.snapshot().links.any(func(l): return l[0] >= State.OF_ID and l[1] == oc_ and l[2] == stray and l[4] == "tie"))
+
+
+# ---------------------------------------------------------------- 1 + 3 锁：要对得上的人
+
+func _locks() -> void:
+	var tried := {}
+	for s in range(1, 40):
+		fresh(s)
+		for o in st.world.orgs.size():
+			for obj in st.seats(st.world.orgs[o]):
+				var type: String = st.world.objs[obj].kind
+				if tried.has(type):
+					continue
+				for eid in st.world.adj[obj]:      # 查得到的先查完，剩下的才是锁着的
+					if Gen.can_see(st.world.edges[eid], obj):
+						st.seen[eid] = true
+				var slots: Array = Defs.SLOTS[type].filter(func(x): return st.slot_state(obj, x) == "lock")
+				if slots.is_empty():
+					continue
+				var cid: int = st._put(obj, Defs.BOARD.get_center())
+				var need: int = st.solid(cid)
+				var right := hire(Defs.opener(type), need)
+				var weak := hire(Defs.opener(type), need - 1) if need > 1 else -1
+				var wrong := hire(Defs.ICONS.keys().filter(func(k): return not Defs.accepts(type).has(k))[0], 9)
+				var gun := hire("force", 9)
+				var ok := true
+				st.links.clear()      # 同一个世界里上一种卡的线可能还在查
+				for w in [wrong, gun, weak]:
+					if w != -1:
+						st.intent(1, "link", [w, cid, slots[0]])
+						ok = ok and st.links.is_empty()
+				var ex: Dictionary = st.snapshot().ex[cid]
+				ok = ok and ex.opens.has(right) and not ex.opens.has(wrong) and not ex.opens.has(gun) and not ex.opens.has(weak)
+				st.intent(1, "link", [right, cid, slots[0]])
+				ok = ok and st.links.size() == 1
+				run(Defs.PROBE_TIME + 0.5)
+				ok = ok and st.slot_state(obj, slots[0]) == ""
+				tried[type] = ok
+	print("  试过的锁：", tried)
+	check("1 lock: people, places and items all hide something", tried.size() == 3)
+	check("1 lock: only the right specialist with enough points opens it; force never does", tried.values().all(func(v): return v))
+
+
+# ---------------------------------------------------------------- 2–5 拿
+
+func _take() -> void:
+	fresh()
+	var t := outside("person")
+	var a := agent()
+	st.cards[t].level = 1      # 价 2
+	var c := coin()
+	check("2 take: cash or things alone do not stack on someone", not onto(c, t) and not onto(thing("talk"), t))
+	check("2 take: a person does", onto(a, t))
+	run(Defs.TAKE_TIME + 1.0)
+	check("2 take: not enough points, nothing happens", not st.cards[t].own)
+	check("3 icons: tech is no use on a person", not onto(thing("tech"), t))
+	check("3 icons: cash is", onto(c, t))
+	run(Defs.TAKE_TIME * 0.5)
+	check("2 take: it takes a while", not st.cards[t].own)
+	run(Defs.TAKE_TIME * 0.5 + 0.5)
+	check("4 back: the card is yours, the cash is spent, your person is home", st.cards[t].own and not st.cards.has(c) and st.cards[a].own and st.cards[st.base(a)].own)
+	check("5 grow: the leader grew, in the one thing they do", st.cards[a].icons == {"talk": 2})
+	st.cards[a].icons = {"talk": 5}
+	var t2 := outside("person")
+	onto(a, t2)
+	run(Defs.TAKE_TIME + 0.5)
+	check("5 grow: nothing is learned from someone weaker", st.cards[t2].own and st.points(a) == 5)
+	var cash: int = st.purse().size()
+	var acc := outside("item", 0, true)
+	st._learn(st.world.adj[st.cards[acc].obj][0])
+	onto(hire("tech", 9), acc)
+	run(Defs.TAKE_TIME + 0.5)
+	check("4 back: an account turns into cash", not st.cards.has(acc) and st.purse().size() > cash)
+	var place := outside("place")
+	st.cards[place].level = 0
+	check("3 icons: a place answers to plotting, and to cash", onto(hire("plot"), place) and onto(coin(), place))
+
+
+# ---------------------------------------------------------------- 3 有线相连的人
+
+func _inside() -> void:
+	fresh()
+	var place := -1
+	var who := -1
+	for s in range(1, 30):      # 找一个有人出没的地点
+		fresh(s)
+		for e in st.world.edges.values():
+			if e.rel == "at" and st.org_of(e.b) == st.world.orgs[0]:
+				place = st._put(e.b, Defs.BOARD.get_center())
+				who = st._put(e.a, Defs.BOARD.get_center())
+				break
+		if place != -1:
+			break
+	var obj: int = st.cards[place].obj
+	for eid in st.world.adj[obj]:
+		st.seen[eid] = true
+	st.cards[who].own = true
+	st.got[st.cards[who].obj] = true
+	st._to(st.cards[who].stack, st._desk_spot())
+	st.cards[who].icons = {"talk": 1}
+	st.cards[who].erase("staff")
+	st.cards[who].erase("able")
+	var a := agent()
+	st.cards[place].level = 1      # 价 2，两个人都只会谈
+	check("3 inside: without a known thread, standing does nothing to a place", st.tally(place, [a])[0][1] == 0)
+	check("3 inside: someone joined to it makes the whole stack count", st.tally(place, [who, a]).all(func(r): return r[1] == 1))
+	check("3 inside: things count too", st.tally(place, [who, thing("tech")])[1][1] == Defs.THING_PTS)
+	onto(who, place)
+	onto(a, place)
+	run(Defs.TAKE_TIME + 0.5)
+	check("3 inside: and the place is taken", st.cards[place].own)
+	for eid in st.world.adj[obj]:
+		st.seen.erase(eid)
+	check("3 inside: a thread nobody has found yet does not count", not st.tied(who, place))
+
+
+# ---------------------------------------------------------------- 2 用
+
+func _use() -> void:
+	fresh()
+	var shop := -1
+	var yard := -1
+	for obj in st.world.objs.keys():
+		var does: String = st.world.objs[obj].get("does", "")
+		if Defs.DOES.has(does):
+			var cid: int = st._put(obj, Vector2.ZERO)
+			st.cards[cid].own = true
+			st._to(st.cards[cid].stack, st._desk_spot())
+			if does == "shop":
+				shop = cid
+			else:
+				yard = cid
+	var of := func(type: String) -> Array:
+		return st.cards.keys().filter(func(c): return st.cards[c].type == type and st.cards[c].own)
+	var hand := hire("plot")
+	check("2 use: one person per place", onto(hand, yard) and not onto(agent(), yard))
+	run(Defs.WORK_TIME * 2 + 0.5)
+	check("2 use: a yard keeps making supplies", of.call("goods").size() == 2)
+	st.intent(1, "take", hand)
+	st.intent(1, "move", st._desk_spot())
+	st.intent(1, "drop", null)
+	onto(of.call("goods")[-1], shop)
+	onto(hand, shop)
+	run(Defs.WORK_TIME + 0.5)
+	check("2 use: a shop waits until it has all it needs", of.call("item").is_empty())
+	onto(of.call("goods").filter(func(c): return st.base(c) != shop)[0], shop)
+	run(Defs.WORK_TIME + 0.5)
+	check("2 use: and makes what its worker is good at", of.call("item").size() == 1 and st.cards[of.call("item")[0]].icon == "plot" and of.call("goods").is_empty())
+	var market: int = st.cards.keys().filter(func(c): return st.cards[c].does == "market")[0]
+	var cash: int = st.purse().size()
+	onto(of.call("item")[0], market)
+	run(6.0)
+	check("2 use: the market turns a thing into cash, with nobody there", of.call("item").is_empty() and st.purse().size() == cash + 1)
+	check("2 use: nobody is needed at the market, so nobody can be stacked on it", not onto(agent(), market))
+
+
+# ---------------------------------------------------------------- 卡里面有卡：你的组织
+
+func _org() -> void:
+	fresh()
+	var a := agent()
+	st.cards[a].icons = {"talk": 1}
+	var oc: int = st.card_of[st.hub]
+	check("org: the office is yours from the start and carries points of its own", st.cards[oc].own and st.carries(oc).get(Defs.OFFICE.icon, 0) == Defs.OFFICE.base + 1 and st.inside(oc).size() == 1)      # 自带的，加上留守的职员
+	# 普通职员：归你以后进事务所，点数加给它；不能派出去，不能去碰别人的卡
+	var clerk := -1
+	for obj in st.seats(st.world.orgs[0]):
+		if st.world.objs[obj].kind == "person" and not st.gone.has(obj) and not st.card_of.has(obj) and st.world.objs[obj].icons.values()[0] == 1:
+			clerk = st._put(obj, Defs.BOARD.get_center())
+			break
+	check("staff: someone with one point is ordinary staff", clerk != -1 and st.cards[clerk].has("staff"))
+	var icon: String = st.cards[clerk].icons.keys()[0]
+	var before: int = int(st.carries(oc).get(icon, 0))
+	var paid: int = st.my_people().size()
+	onto(hire("talk", 50), clerk)
+	run(Defs.TAKE_TIME + 0.5)
+	check("staff: once yours they go inside the office and add their point to it", st.cards[clerk].own and st.boxed.get(clerk, -1) == st.hub and st._hidden(clerk)
+		and int(st.carries(oc).get(icon, 0)) == before + 1)
+	check("staff: they are not operatives: not on your payroll, cannot be sent out", st.my_people().size() == paid + 1 and not st.my_people().has(clerk) and not st.can_go(clerk))
+	st.intent(1, "open", oc)
+	check("staff: click the office and they are laid out", not st._hidden(clerk) and not st.boxed.has(clerk))
+	var t := outside("item", 1)
+	check("staff: they cannot be stacked on someone else's card", not onto(clerk, t))
+	st.intent(1, "open", oc)
+	check("staff: click again and the idle ones go back in", st.boxed.get(clerk, -1) == st.hub)
+	# 组织让特工带着一起叠上去，用完回来
+	var kind: String = Defs.ICONS[Defs.OFFICE.icon].on[0]
+	var t2 := outside(kind, 0)
+	st.cards[t2].level = 1
+	var need: int = st.price(t2)
+	check("org: an operative carries it onto a stack and it counts", st.power(t2, [a, oc])[0] >= Defs.OFFICE.base and st.power(t2, [oc])[0] == 0)
+	if st.power(t2, [a, oc])[0] >= need:
+		onto(a, t2)
+		onto(oc, t2)
+		run(Defs.TAKE_TIME + 0.5)
+		check("org: it takes what one person could not, and comes back", st.cards[t2].own and st.cards[oc].own and st.card_pos(oc).x > Defs.BOARD.end.x)
+	# 拿下一整家：那家组织的卡归你，自己带 3 到 20 点，级别高的多
+	var org: int = st.world.orgs[0]
+	for obj in st.seats(org):
+		st.got[obj] = true
+		if st.card_of.has(obj):
+			st.cards[st.card_of[obj]].own = true
+	var card: int = st._put(org, Defs.BOARD.get_center())
+	st.cards[card].own = true
+	var seen_pts := {}
+	for sd in range(1, 40):
+		for o in Gen.generate(sd).objs.values():
+			if o.kind == "org" and o.has("level"):
+				seen_pts[Gen.might(o)] = true
+				if Gen.might(o) < Defs.ORG_PTS[int(o.level)][0] or Gen.might(o) > Defs.ORG_PTS[int(o.level)][1]:
+					seen_pts[-1] = true
+	print("  组织自带的点数出现过：", seen_pts.keys())
+	check("org: organisations carry anything from 3 to 20, by level", not seen_pts.has(-1) and seen_pts.size() >= 12 and seen_pts.keys().min() == 3 and seen_pts.keys().max() == 20)
+	check("org: an organisation you hold carries its own points in its own trade", int(st.carries(card).get(Defs.ORG_TYPES[st.cards[card].sub].icon, 0)) >= Gen.might(st.world.objs[org]) + 0 * int(st.world.objs[org].level))
+
+
+# ---------------------------------------------------------------- 你自己的绑和杀
+
+func _hands() -> void:
+	fresh()
+	var gun := hire("force", 50)
+	var acct := outside("item", 0, true)
+	onto(gun, acct)
+	onto(thing("force"), acct)
+	run(Defs.TAKE_TIME + 0.5)
+	check("hands: an account does not give in to force", st.power(acct, [gun])[1] == 0 and not st.cards[acct].own and not Defs.accepts("item", st.cards[acct].sub).has("force"))
+	st.intent(1, "take", gun)
+	st.intent(1, "move", st._desk_spot())
+	st.intent(1, "drop", null)
+	# 空手：绑
+	var t := outside("person")
+	var obj: int = st.cards[t].obj
+	st.cards[t].icons = {st.cards[t].icons.keys()[0]: 1}
+	var crew: int = st.my_people().size()
+	onto(gun, t)
+	run(Defs.TAKE_TIME + 0.5)
+	check("hands: force with no weapon is an abduction: held by you, not one of yours", st.cards.has(t) and st.cards[t].own and st.cards[t].has("captive")
+		and st.my_people().size() == crew and not st.can_go(t) and st.got.has(obj) and st.tale.get("abducted", 0) == 1)
+	check("hands: someone you hold cannot be sent at anything", not onto(t, outside("item", 1)))
+	var market: int = st.cards.keys().filter(func(c): return st.cards[c].does == "market")[0]
+	var cash: int = st.purse().size()
+	onto(t, market)
+	check("hands: at the black market they are ransomed and let go", st.purse().size() == cash + 1 + Defs.RANSOM_EXTRA and not st.cards[t].own and not st.cards[t].has("captive")
+		and not st.got.has(obj) and st.card_pos(t).x < Defs.BOARD.end.x)
+	# 有底子的：绑来以后能在安全屋策反
+	var star := outside("person")
+	st.cards[star].able = true
+	onto(gun, star)
+	run(Defs.TAKE_TIME + 0.5)
+	check("hands: an able captive can be turned", st.cards[star].has("captive") and st.cards[star].has("train"))
+	var house: int = st.cards.keys().filter(func(c): return st.cards[c].does == "house")[0]
+	onto(star, house)
+	onto(agent(), house)
+	for i in 2:
+		st._give("cash", 1, Defs.DESK)
+		onto(st.purse().filter(func(c): return st.base(c) != house)[-1], house)
+	run(Defs.TRAIN_TIME * 2 + 1.0)
+	check("hands: turned at the safehouse they are an operative", not st.cards[star].has("captive") and st.my_people().has(star) and st.can_go(star))
+	# 带武器：杀
+	var v := outside("person")
+	var vobj: int = st.cards[v].obj
+	var blade := thing("force")
+	onto(gun, v)
+	onto(blade, v)
+	run(Defs.TAKE_TIME + 0.5)
+	check("hands: force with a weapon is a killing: the card is gone, the weapon spent, the position empty", not st.cards.has(v) and not st.cards.has(blade) and st.gone.has(vobj) and st.got.has(vobj)
+		and st.cards[gun].own)
+	check("hands: either way a thread is left", st.tale.get("ropes", 0) >= 1)
+
+
+func _pin() -> void:
+	fresh()
+	var org: int = st.world.orgs[0]
+	for o in st.seats(org):      # 整家归你（不走流程，直接给）
+		var cid: int = st._put(o, Defs.BOARD.get_center())
+		st.cards[cid].own = true
+		st.got[o] = true
+		st._to(st.cards[cid].stack, st._desk_spot())
+	var oc: int = st._put(org, Defs.BOARD.get_center())
+	st.cards[oc].own = true
+	st._to(st.cards[oc].stack, st._desk_spot())
+	var places: Array = st.cards.keys().filter(func(c): return st.cards[c].type == "place" and st.cards[c].own and st.cards[c].obj != -1 and st.org_of(st.cards[c].obj) == org)
+	var hubc: int = st.card_of[st.hub]
+	check("pin: clicking a place does nothing; a place is not pinned on its own", places.size() >= 2 and not st.cards[places[0]].has("pin"))
+	st.intent(1, "open", places[0])
+	check("pin: still not pinned after a click", not st.cards[places[0]].has("pin"))
+	var a := agent()
+	st._give("goods", Defs.CRAFT_GOODS, Defs.DESK)
+	check("line: the office takes an operative and supplies", onto(a, hubc))
+	for g in st.cards.keys().filter(func(c): return st.cards[c].type == "goods" and st.cards[c].own):
+		onto(g, hubc)
+	run(Defs.WORK_TIME + 0.5)
+	var lines: Array = st.cards.keys().filter(func(c): return st.cards[c].has("line"))
+	check("line: and makes a direct line, spending the supplies", lines.size() == 1 and not st.cards.values().any(func(c): return c.type == "goods"))
+	st.intent(1, "take", a)
+	st.intent(1, "move", st._desk_spot())
+	st.intent(1, "drop", null)
+	check("line: a direct line is no use on someone else's card", not onto(lines[0], outside("person", 1)))
+	onto(lines[0], places[0])
+	check("pin: a direct line on a place of yours is spent and pins it", not st.cards.has(lines[0]) and st.cards[places[0]].has("pin") and st.snapshot().ex[places[0]].get("pinned", false))
+	st.intent(1, "open", oc)
+	check("pin: clicking an organisation of yours puts its idle places and things away", st._hidden(places[1]) and st.inside(oc).has(places[1]))
+	check("pin: the pinned place stays on the table", not st._hidden(places[0]) and not st.boxed.has(places[0]))
+	st.intent(1, "open", oc)
+	check("pin: clicking again lays them out", not st._hidden(places[1]) and st.inside(oc).is_empty())
+	var den: int = st.cards.keys().filter(func(c): return st.cards[c].does == "house")[0]
+	st.intent(1, "open", st.card_of[st.hub])
+	st.intent(1, "open", st.card_of[st.hub])
+	check("pin: the safehouse starts pinned and stays out when the office is put away", st.cards[den].has("pin") and not st._hidden(den))
+	var names := {}
+	for sd in range(1, 30):
+		var w: Dictionary = Gen.generate(sd)
+		names[Loc.tx(str(w.objs[w.faction].name))] = true
+	print("  阵营的名字出现过：", names.keys())
+	check("bloc: its name is a creed, and differs between worlds", names.size() >= 6 and not names.keys().any(func(n): return str(n).begins_with("@") or str(n).begins_with("creed")))
+
+
+func _sign() -> void:
+	var seen_does := {}
+	for sd in range(1, 40):
+		var w: Dictionary = Gen.generate(sd)
+		for org in w.orgs:
+			var kindred: Dictionary = Defs.ORG_TYPES[w.objs[org].sub]
+			var mine: Array = w.objs.keys().filter(func(o): return w.objs[o].kind == "place" and w.objs[o].does == kindred.sign[1] and Gen.slot_edges(w, o, "owner").any(func(e): return Gen.other(w.edges[e], o) == org))
+			if mine.size() != 1:
+				check("sign: every organisation has exactly one place only its trade has", false)
+				return
+			seen_does[kindred.sign[1]] = true
+	check("sign: every organisation has exactly one place only its trade has; all seven turn up", seen_does.size() == Defs.ORG_TYPES.size())
+	fresh()
+	var make := func(does: String) -> int:
+		var cid: int = st._new_card("place", does)
+		st.cards[cid].own = true
+		st.cards[cid].does = does
+		st._add_to_stack(cid, st._new_stack(st._desk_spot()))
+		return cid
+	var a := agent()
+	var dock: int = make.call("dock")
+	onto(a, dock)
+	run(Defs.WORK_TIME + 0.5)
+	var goods: Array = st.cards.keys().filter(func(c): return st.cards[c].type == "goods")
+	check("sign: a dock turns out two supplies at a time", goods.size() == 2)
+	st.intent(1, "take", a)
+	st.intent(1, "move", st._desk_spot())
+	st.intent(1, "drop", null)
+	var ph: int = make.call("pharmacy")
+	onto(a, ph)
+	for g in goods:
+		onto(g, ph)
+	run(Defs.WORK_TIME + 0.5)
+	var dose: Array = st.cards.keys().filter(func(c): return st.cards[c].type == "item" and st.cards[c].sub == "药剂")
+	check("sign: a pharmacy makes a dose that carries force, whoever does the work", dose.size() == 1 and st.cards[dose[0]].icon == "force" and int(st.carries(dose[0]).get("force", 0)) > 0)
+	var depot: int = make.call("depot")
+	var cash0: int = st.purse().size()
+	if dose.size() == 1:
+		onto(dose[0], depot)
+		run(Defs.WORKS.depot.time + 0.5)
+	check("sign: a depot sells a thing for two cash, no one needed", st.purse().size() == cash0 + 2)
+	var camp: int = make.call("camp")
+	var rookie: int = outside("person", 1)
+	st.cards[rookie].own = true
+	st.cards[rookie].train = 2.0
+	st._to(st.cards[rookie].stack, st._desk_spot())
+	st._give("cash", 3, Defs.DESK)
+	st.intent(1, "take", a)
+	st.intent(1, "move", st._desk_spot())
+	st.intent(1, "drop", null)
+	onto(rookie, camp)
+	onto(a, camp)
+	for c in st.purse().slice(0, st.points(rookie)):
+		onto(c, camp)
+	run(3.0)
+	check("sign: a training ground trains a recruit like the safehouse", not st.cards[rookie].has("train"))
+	for d in ["dock", "depot", "lab", "club", "vault", "pharmacy", "camp"]:
+		if not Loc.has("does." + d):
+			check("sign: every signature place says what it does", false)
+
+
+func _grow() -> void:
+	fresh()
+	check("grow: five organisations under the creed, levels one to five", st.world.orgs.size() == 5 and st.world.orgs.map(func(o): return int(st.world.objs[o].level)) == [1, 2, 3, 4, 5] and st.seats(st.world.faction).size() == 5)
+	var a := agent()
+	st._send(st.world.orgs[2], a)
+	check("grow: a level-three organisation sends two at once", st.hunts.size() == Defs.HUNT[3][0] and st.hunts.values().all(func(h): return h.tied == a and h.left == Defs.HUNT[3][1]))
+	for h in st.hunts.keys():
+		st._call_off(h)
+	var place: int = st._put(st.seats(st.world.orgs[4]).filter(func(o): return st.world.objs[o].kind == "place")[0], Defs.BOARD.get_center())
+	st.cards[place].own = true
+	st.got[st.cards[place].obj] = true
+	st._send(st.world.orgs[4], a)
+	var tied: Array = st.hunts.values().map(func(h): return h.tied)
+	check("grow: a level-five organisation sends three, quicker, and the extra ones go for what else you took from them", st.hunts.size() == 3 and tied.has(a) and tied.has(place) and st.hunts.values().all(func(h): return h.left == Defs.HUNT[5][1] and h.left < Defs.HUNT_TIME))
+	var crew0: int = st.my_people().size()
+	var h0: int = st.hunts.keys()[0]
+	st.cards[a].icons = {"talk": 50}
+	onto(a, h0)
+	run(Defs.TAKE_TIME + 0.5)
+	check("grow: someone sent after you, once yours, is staff like anyone else: no wage, not an operative", st.cards.has(h0) and st.cards[h0].own and st.cards[h0].has("staff") and st.my_people().size() == crew0)
+	var h1: int = st.hunts.keys()[0]      # 对来人动武，和对别人一样：空手是绑，带武器是杀
+	st.cards[a].icons = {"force": 50}
+	onto(a, h1)
+	run(Defs.TAKE_TIME + 0.5)
+	check("grow: force on someone sent after you, empty-handed, abducts them like anyone else", st.cards.has(h1) and st.cards[h1].has("captive") and not st.hunts.has(h1))
+	var market: int = st.cards.keys().filter(func(c): return st.cards[c].does == "market")[0]
+	var cash1: int = st.purse().size()
+	if st.cards.has(h1):
+		onto(h1, market)
+	check("grow: ransomed, he is gone: he has no seat to go back to", not st.cards.has(h1) and st.purse().size() > cash1)
+	for h in st.hunts.keys():
+		st._call_off(h)
+	st._send(st.world.orgs[0], a)
+	var h2: int = st.hunts.keys()[0]
+	st._give("item", 1, Defs.DESK, "force")
+	var gun2: int = st.cards.keys().filter(func(c): return st.cards[c].type == "item" and st.cards[c].icon == "force" and st.cards[c].own)[0]
+	onto(a, h2)
+	onto(gun2, h2)
+	run(Defs.TAKE_TIME + 0.5)
+	check("grow: with a weapon, he is killed and the weapon is spent", not st.cards.has(h2) and not st.cards.has(gun2))
+	for sd in range(1, 25):
+		var w: Dictionary = Gen.generate(sd)
+		if w.orgs.size() != 5 or not Gen.check(w).is_empty():
+			check("grow: every world is sound with five organisations", false)
+			return
+
+
+func _talent() -> void:
+	for sd in [1, 2, 3, 4, 5, 6]:      # 第一件委托结了：线索板上放出第一个有底子的人
+		fresh(sd)
+		st.stage = 1
+		st.jobs_done = 1
+		st._next_stage()
+		check("talent: after the first job someone with the makings is on the board (world %d)" % sd, st.stage == 2
+			and st.cards.keys().any(func(c): return st.cards[c].type == "person" and not st.cards[c].own and st.cards[c].has("able") and not st._hidden(c)))
+	fresh()
+	var star := -1
+	var plain_two := false
+	for obj in st.world.objs:
+		var o: Dictionary = st.world.objs[obj]
+		if o.kind == "person" and not o.get("able", false) and not o.icons.is_empty() and o.icons.values()[0] >= 2:
+			plain_two = true
+		if star == -1 and o.kind == "person" and not st.gone.has(obj) and not st.card_of.has(obj) and st.org_of(obj) != -1 and o.get("able", false):
+			star = st._put(obj, Defs.BOARD.get_center())
+	var rounds: int = st.points(star)
+	var mark := func() -> bool: return str(st._face(star)).contains("candidate")
+	check("able: having the makings is its own mark, not a matter of points", star != -1 and plain_two and st.cards[star].has("able"))
+	check("vet: until every ? on them is turned the mark does not show", not st.open_slots(star).is_empty() and not st.vetted(star) and not mark.call() and st._lines(star).contains("note.unvetted"))
+	for eid in st.world.adj[st.cards[star].obj]:
+		st.seen[eid] = true
+	check("vet: looked into fully, the mark shows", st.vetted(star) and mark.call() and st._lines(star).contains("note.able"))
+	var crew: int = st.my_people().size()
+	onto(hire("talk", 50), star)
+	run(Defs.TAKE_TIME + 0.5)
+	check("able: the first persuasion is the ordinary one: they are yours as staff, not an operative", st.cards[star].own and st.cards[star].has("staff")
+		and st.my_people().size() == crew + 1 and not st.my_people().has(star) and not st.can_go(star))
+	check("able: they stay out of the office, with the price of the second persuasion on them", not st.boxed.has(star) and st.recruit_price(star) == rounds + Defs.RECRUIT_EXTRA
+		and str(st._face(star)).contains(str(st.recruit_price(star))))
+	var house0: int = st.cards.keys().filter(func(c): return st.cards[c].does == "house")[0]
+	check("able: not yet persuaded a second time, the safehouse will not take them", not onto(star, house0))
+	var weak := hire("talk", 1)
+	onto(weak, star)
+	run(Defs.TAKE_TIME + 0.5)
+	check("able: too few points, nothing happens", st.cards[star].has("staff"))
+	var paid: int = st.purse().size()
+	while st.purse().size() < rounds + Defs.RECRUIT_EXTRA:
+		st._give("cash", 1, Defs.DESK)
+	paid = st.purse().size()
+	for i in rounds + Defs.RECRUIT_EXTRA - 1:
+		onto(st.purse().filter(func(c): return st.base(c) != star)[-1], star)
+	run(Defs.TAKE_TIME + 0.5)
+	check("able: the second persuasion is a check like any other; cash can top it up and is spent", not st.cards[star].has("staff") and st.cards[star].has("train")
+		and st.purse().size() == paid - (rounds + Defs.RECRUIT_EXTRA - 1) and st.base(weak) != star and st.tale.get("recruited", 0) == 1 and st.my_people().has(star))
+	check("talent: in training they cannot be stacked on someone else's card", not onto(star, outside("item", 1)))
+	var all_: float = st.cards[star].train
+	run(all_ + 5.0)
+	check("train: left alone, nothing happens", is_equal_approx(st.cards[star].train, all_))
+	var house: int = st.cards.keys().filter(func(c): return st.cards[c].does == "house")[0]
+	check("train: the safehouse came with the office", st.cards[house].own)
+	var mentor := agent()
+	var clerk2: Array = st.my_staff()
+	check("train: the recruit goes onto a place of yours", onto(star, house))
+	run(5.0)
+	check("train: a recruit alone on it does not train, and the place makes nothing", is_equal_approx(st.cards[star].train, all_) and st.job_at(st.cards[house].stack) == "")
+	check("train: an operative goes on with them as the trainer", onto(mentor, house))
+	run(5.0)
+	check("train: without the fee it still does not start", is_equal_approx(st.cards[star].train, all_))
+	var had: int = st.purse().size()
+	while st.purse().size() < rounds + 1:
+		st._give("cash", 1, Defs.DESK)
+		had = st.purse().size()
+	for i in rounds:
+		onto(st.purse().filter(func(c): return st.base(c) != house)[-1], house)
+	run(all_ * 0.5)
+	check("train: with all three it runs, and takes a while", st.cards[star].has("train") and st.cards[star].train < all_ and not st.can_go(mentor))
+	run(all_ * 0.5 + 0.5)
+	check("train: done: the fee is spent, both come off the place, the recruit can be sent out", not st.cards[star].has("train") and st.can_go(star) and st.can_go(mentor)
+		and st.base(star) != house and st.base(mentor) != house and st.tale.get("trained", 0) == 1)
+
+
+func _dig() -> void:
+	fresh()
+	var a := agent()
+	var t := -1
+	for obj in st.seats(st.world.orgs[0]):
+		if st.world.objs[obj].kind == "person" and not st.got.has(obj):
+			var c: int = st._put(obj, Defs.BOARD.get_center())
+			if st.open_slots(c).size() >= 2:
+				t = c
+				break
+	var hollow: int = st.open_slots(t).size()
+	var on_table: int = st.cards.size()
+	var at: Vector2 = st.card_pos(a)
+	st.cards[a].icons = {"talk": 1}
+	st.cards[t].level = 5
+	check("stack is contact: before he is stacked, the card says how far his points would reach", st.reach(t, [a]) == 1)
+	onto(a, t)
+	run(Defs.PROBE_TIME * 2.0)
+	check("stack is contact: stacked without enough points, nothing happens, nothing is turned up", st.open_slots(t).size() == hollow and st.links.is_empty())
+	st.intent(1, "take", a)
+	st.intent(1, "move", at)
+	st.intent(1, "drop", null)
+	st.cards[t].level = 0
+	st.intent(1, "link", [a, t, ""])
+	check("link is from afar: a line starts and he stays where he is", st.links.size() == 1 and st.cards[a].stack != st.cards[t].stack)
+	run(Defs.PROBE_TIME + 0.5)
+	check("link: one point turns one “?” and brings out what is behind it", st.open_slots(t).size() == hollow - 1 and st.tale.get("dug", 0) == 1 and st.cards.size() >= on_table)
+	check("link: his points spent, the line comes back", st.links.is_empty() and not st.cards[t].own)
+	st.cards[a].icons = {"talk": 9}
+	st.intent(1, "link", [a, t, ""])
+	run(Defs.PROBE_TIME * hollow + 0.5)
+	check("link: with points to spare, one line turns them all", st.open_slots(t).is_empty() and st.links.is_empty() and not st.cards[t].own)
+	var friend := -1      # 一张和 a 之间有查明的线的卡：他认识的
+	for obj in st.seats(st.world.orgs[0]):
+		if st.world.objs[obj].kind == "person" and not st.got.has(obj) and not st.card_of.has(obj):
+			friend = st._put(obj, Defs.BOARD.get_center())
+			break
+	check("price: a person costs one more than their organisation's level", friend != -1 and st.solid(friend) == int(st.world.objs[st.org_of(st.cards[friend].obj)].level) + Defs.PERSON_EXTRA)
+	if friend != -1 and st.open_slots(friend).size() >= 2:
+		var eid: int = st.world.next      # 直接记一条来往（不管他那一格满没满）
+		st.world.next += 1
+		st.world.edges[eid] = {"id": eid, "rel": "contact", "a": st.cards[a].obj, "b": st.cards[friend].obj, "attr": "", "hide": ""}
+		st.world.adj[st.cards[a].obj].append(eid)
+		st.world.adj[st.cards[friend].obj].append(eid)
+		st.seen[eid] = true
+		st.cards[a].icons = {"talk": 1}
+		var many: int = st.open_slots(friend).size()
+		st.intent(1, "link", [a, friend, ""])
+		run(Defs.PROBE_TIME / Defs.KNOWS_SPEED * many + 1.0)
+		check("knows: someone you run looks into a card they are tied to three times as fast, and one line turns it all", st.open_slots(friend).is_empty() and st.links.is_empty())
+	var oc: int = st._put(st.world.orgs[1], Defs.BOARD.get_center())
+	var seats_known: int = st.cards.size()
+	st.cards[a].icons = {"talk": 1}
+	check("link: an organisation cannot be stacked on", not onto(a, oc))
+	st.intent(1, "link", [a, oc, ""])
+	run(Defs.PROBE_TIME + 0.5)
+	check("link: but a line to it turns up one of its seats", st.cards.size() > seats_known and not st.cards[oc].own)
+
+
+# ---------------------------------------------------------------- 6、7 红边、来人
+
+func _tells() -> void:
+	fresh()
+	for e in st.world.edges.values():      # 找一条接触：一头是第一家的人，另一头的人有任职
+		if e.rel == "contact" and st.org_of(e.a) != -1 and not st.gone.has(e.a) and not st.gone.has(e.b) and not st.got.has(e.a):
+			var job_edge := -1
+			for e2 in st.world.adj[e.b]:
+				if st.world.edges[e2].rel == "works":
+					job_edge = e2
+			if job_edge == -1:
+				continue
+			var who: int = st._put(e.a, Defs.BOARD.get_center())
+			onto(hire("talk", 50), who)
+			run(Defs.TAKE_TIME + 0.5)
+			check("tells: someone you turned says which organisation the people they deal with belong to", st.cards[who].own and st.seen.has(job_edge)
+				and st.card_of.has(st.org_of(e.b)))
+			return
+
+
+func _board() -> void:
+	fresh()
+	var acc: int = st.card_of[st.job.subject]
+	var org: int = st.org_of(st.job.subject)
+	check("board: every card sits under its organisation, which is on the board with it", st.card_of.has(org) and not st.cards[st.card_of[org]].own)
+	st.intent(1, "open", st.card_of[org])
+	check("board: click the organisation and its cards fold away", st._hidden(acc))
+	st.intent(1, "open", st.card_of[org])
+	check("board: click again and they come back", not st._hidden(acc))
+	var was: Rect2 = st.board_rect()
+	st.intent(1, "take", acc)
+	st.intent(1, "move", Vector2(Defs.BOARD.position.x - 400.0, Defs.BOARD.position.y + 80.0))
+	st.intent(1, "drop", null)
+	check("board: put a card left of the board and the board grows to hold it", st.card_pos(acc).x < Defs.BOARD.position.x and st.board_rect().position.x < was.position.x
+		and st.board_rect().end.x == was.end.x and st.board_rect().encloses(Rect2(st.card_pos(acc), Vector2(Defs.CARD_W, Defs.CARD_H))))
+	st.intent(1, "take", acc)
+	st.intent(1, "move", Defs.DESK + Vector2(40, 400))
+	st.intent(1, "drop", null)
+	check("board: their cards still cannot be put on your side", st.card_pos(acc).x + Defs.CARD_W * 0.5 < Defs.BOARD.end.x)
+	var n := 0      # 板子满了自己长
+	for obj in st.world.objs:
+		if st.world.objs[obj].kind != "org" and not st.card_of.has(obj) and not st.gone.has(obj) and n < 40:
+			st._put(obj, Defs.BOARD.get_center())
+			n += 1
+	var all: Array = st.cards.keys().filter(func(c): return not st.cards[c].own and st.cards[c].obj != -1 and st.cards[c].type != "job")
+	check("board: it grows when it fills up, and nothing overlaps or leaves it", st.board_rect().get_area() > Defs.BOARD.get_area()
+		and all.all(func(c): return st.board_rect().grow(1.0).encloses(Rect2(st.card_pos(c), Vector2(Defs.CARD_W, Defs.CARD_H))))
+		and all.all(func(c): return all.all(func(d): return c == d or st.card_pos(c).distance_to(st.card_pos(d)) > 10.0)))
+	# 你这边新来的卡挨着你自己摆的同一种
+	fresh()
+	var pile: int = st.purse()[0]
+	st.intent(1, "take", st.base(pile))
+	st.intent(1, "move", Defs.DESK + Vector2(700, 900))
+	st.intent(1, "drop", null)
+	var spot: Vector2 = st.card_pos(st.base(pile))
+	st._give("item", 1, Vector2.ZERO, "tech")
+	var first: int = st.cards.keys().filter(func(c): return st.cards[c].type == "item" and st.cards[c].own)[-1]
+	st.intent(1, "take", first)
+	st.intent(1, "move", Defs.DESK + Vector2(300, 1100))
+	st.intent(1, "drop", null)
+	st._give("item", 1, Vector2.ZERO, "talk")
+	var second: int = st.cards.keys().filter(func(c): return st.cards[c].type == "item" and st.cards[c].own)[-1]
+	check("desk: new cash joins the pile where you put it", st._give("cash", 1, Vector2.ZERO) == null and st.purse().all(func(c): return st.card_pos(st.base(c)) == spot))
+	check("desk: a new thing lands next to the things you placed", st.card_pos(second).distance_to(st.card_pos(first)) < Defs.DESK_STEP.length() * 1.5)
+
+
+func _intro() -> void:
+	st = State.new(7)
+	var man: int = st.stranger
+	var a: int = st.my_people()[0]
+	check("opening: it starts with a stranger, no commission, no cash, no office", st.stage == -1 and st.cards.has(man) and st.job.is_empty() and st.purse().is_empty()
+		and st.takeable(man) and st.price(man) == 1 and st.hub == -1 and st.cards.size() == 3)
+	run(3.0)
+	check("opening: nothing arrives until they have met", st.job.is_empty() and not st.cards.values().any(func(c): return c.type == "job"))
+	onto(a, man)
+	run(Defs.TAKE_TIME + 0.5)
+	check("opening: meet him and he dies; nothing is handed over", st.stage == 0 and st.cards.has(man) and st.cards[man].has("dead") and not st.cards[man].own and not st.takeable(man)
+		and st.purse().is_empty() and st.my_people().size() == 1 and st.tale.get("taken", 0) == 0 and not st.card_of.has(st.hub))
+	check("opening: his death is the first case, and his card can be looked into", not st.job.is_empty() and st.job.subject == st.cards[man].obj and st.open_slots(man).size() == 1
+		and st.card_pos(man).x < Defs.BOARD.end.x)
+	st.intent(1, "link", [a, man, st.open_slots(man)[0]])
+	run(Defs.PROBE_TIME + 0.5)
+	var oc: int = st.card_of.get(st.hub, -1)
+	check("opening: a thread to him brings out the office he worked for", oc != -1 and not st.cards[oc].own and st.answers().has(oc))
+	onto(oc, st.job.card)
+	check("opening: the office closes the case and turns up the retainer; it is not counted as a commission", st.job.is_empty() and st.purse().size() == Defs.CASE_CASH and st.jobs_done == 0 and st.picks.is_empty())
+	run(Defs.JOB_GAP + 3.0)
+	check("opening: no outside commission until the office is yours", st.job.is_empty() and st.stage == 0)
+	for i in 2:
+		st.intent(1, "link", [a, oc, st.open_slots(oc)[0]])
+		run(Defs.PROBE_TIME + 0.5)
+	var den: int = st.cards.keys().filter(func(c): return st.cards[c].does == "house")[0] if st.cards.values().any(func(c): return c.does == "house") else -1
+	var clerk: int = st.cards.keys().filter(func(c): return st.cards[c].sub == Defs.CLERK)[0] if st.cards.values().any(func(c): return c.sub == Defs.CLERK) else -1
+	check("opening: threads to the office turn up its two positions, one at a time", den != -1 and clerk != -1 and not st.cards[den].own and not st.cards[clerk].own and st.open_slots(oc).is_empty())
+	check("opening: one operative and the retainer are enough for both", st.price(den) + st.price(clerk) - 1 <= Defs.CASE_CASH)
+	onto(a, clerk)
+	for i in st.price(clerk) - 1:
+		onto(st.purse()[-1], clerk)
+	run(Defs.TAKE_TIME + 0.5)
+	check("opening: the clerk is won over and the office is not yet yours", st.cards[clerk].own and not st.cards[oc].own and st.stage == 0)
+	onto(a, den)
+	for i in st.price(den):
+		onto(st.purse().filter(func(c): return st.base(c) != den)[-1], den)
+	run(Defs.TAKE_TIME + 0.5)
+	check("opening: with the safehouse too, every position is yours and so is the office", st.cards[den].own and st.cards[oc].own and st.stage == 1 and st.card_pos(oc).x > Defs.BOARD.end.x)
+	check("opening: only now the first outside commission arrives, with the starting cash", not st.job.is_empty() and Defs.ACCOUNTS.has(st.world.objs[st.job.subject].sub)
+		and st.purse().size() >= Defs.START_CASH and st.my_people().size() == 1 and st.boxed.get(clerk, -1) == st.hub)
+
+
+func _red() -> void:
+	fresh()
+	var t := outside("person", 1)
+	var a := agent()
+	st.cards[a].icons = {"talk": 9}
+	onto(a, t)
+	onto(thing("force"), t)
+	run(Defs.TAKE_TIME + 0.5)
+	check("6 red: not needed, not used, no thread", st.cards[t].own and st.hunts.is_empty() and st.cards.values().any(func(c): return c.icon == "force" and c.own and c.obj == -1))
+	# 只认同一种属性：声望 1 + 一件技术的东西，不相加；武力另算一列，现金哪一列都能补
+	st.cards[a].icons = {"talk": 1}
+	var t2 := outside("person", 1)
+	var gun: int = st.cards.keys().filter(func(c): return st.cards[c].icon == "force" and st.cards[c].own)[0]
+	check("3 one kind: standing and a weapon do not add up", st.power(t2, [a, gun]) == [1, Defs.THING_PTS])
+	check("3 one kind: cash tops up either column", st.power(t2, [a, gun, coin()]) == [2, Defs.THING_PTS + 1])
+	st.cards[a].icons = {"force": 9}
+	onto(a, t2)
+	run(Defs.TAKE_TIME + 0.5)
+	check("6 red: used outside, someone comes for whoever used it", st.cards[t2].own and st.hunts.size() == 1 and st.hunts.values()[0].tied == a)
+	var org1: int = st.world.orgs[1]
+	var h: int = st.hunts.keys()[0]
+	check("7 hunt: he has a price like anyone else, and carries as much as his organisation's level", st.takeable(h) and st.solid(h) == int(st.world.objs[org1].level) + Defs.HUNT_EXTRA
+		and st.points(h) == int(st.world.objs[org1].level))
+	st._rope(org1, a)
+	check("6 red: a second time makes the same man stronger", st.hunts.size() == 1 and st.solid(h) == int(st.world.objs[org1].level) + Defs.HUNT_EXTRA + 1 and st.points(h) == int(st.world.objs[org1].level) + 1)
+	run(Defs.HUNT_TIME + 0.5)
+	check("7 strike: as much force as he has, and he leaves with nothing", st.cards[a].own and st.tale.get("repelled", 0) == 1 and not st.cards.has(h))
+	for k in st.hunts.keys():
+		st._call_off(k)
+	# 来杀的
+	var b := hire("talk", 1)
+	st._send(org1, b)
+	h = st.hunts.keys()[0]
+	st.cards[h].icons = {"force": 2}
+	onto(gun, b)
+	run(Defs.HUNT_TIME + 0.5)
+	check("7 strike: a weapon stacked on them is defence", st.cards.has(b) and st.cards[b].own and st.tale.get("repelled", 0) == 2)
+	for k in st.hunts.keys():
+		st._call_off(k)
+	st._send(org1, b)
+	h = st.hunts.keys()[0]
+	st.cards[h].icons = {"force": 5}
+	run(Defs.HUNT_TIME + 0.5)
+	check("7 strike: one who carries force kills", not st.cards.has(b) and st.tale.get("killed", 0) == 1)
+	for k in st.hunts.keys():
+		st._call_off(k)
+	# 来绑的
+	var c := hire("talk", 1)
+	st._send(org1, c)
+	h = st.hunts.keys()[0]
+	st.cards[h].icons = {"plot": 2}
+	run(Defs.HUNT_TIME + 0.5)
+	check("7 abduct: one who carries intrigue takes them away, stacked on his card", st.cards.has(c) and not st.cards[c].own and st.cards[c].stack == st.cards[h].stack and st.hunts[h].hold)
+	st.intent(1, "take", c)
+	check("7 abduct: they cannot be dragged off", st.stacks[st.cards[c].stack].holder == 0 and st.cards[c].stack == st.cards[h].stack)
+	check("7 abduct: cash alone cannot be stacked on", not onto(coin(), h))
+	var need: int = st.price(h)
+	var payer := hire("tech", 1)
+	onto(payer, h)
+	for i in need:
+		onto(coin(), h)
+	run(Defs.TAKE_TIME + 0.5)
+	check("7 abduct: cash carried by someone is the ransom", st.cards[c].own and st.tale.get("freed", 0) == 1 and st.card_pos(c).x > Defs.BOARD.end.x)
+	for k in st.hunts.keys():
+		st._call_off(k)
+	st._send(org1, c)
+	h = st.hunts.keys()[0]
+	st.cards[h].icons = {"plot": 2}
+	run(Defs.HUNT_TIME + 0.5)
+	onto(hire("force", 20), h)
+	run(Defs.TAKE_TIME + 0.5)
+	check("7 abduct: force takes them back", st.cards[c].own and st.tale.get("freed", 0) == 2)
+	for k in st.hunts.keys():
+		st._call_off(k)
+	st._send(org1, c)
+	h = st.hunts.keys()[0]
+	st.cards[h].icons = {"plot": 2}
+	run(Defs.HUNT_TIME + Defs.RANSOM_TIME + 1.0)
+	check("7 abduct: nobody comes, and they die", not st.cards.has(c) and not st.cards.has(h))
+	for k in st.hunts.keys():
+		st._call_off(k)
+	# 派他来的人归你了，他收手
+	var d := hire("talk", 1)
+	st._send(org1, d)
+	h = st.hunts.keys()[0]
+	var boss: int = st.hunts[h].boss
+	if boss != -1:
+		var bc: int = st.card_of[boss] if st.card_of.has(boss) else st._put(boss, Defs.BOARD.get_center())
+		onto(hire("talk", 50), bc)
+		run(Defs.TAKE_TIME + 0.5)
+		check("7 call off: bring whoever sent him under control and he stands down", st.cards[bc].own and not st.cards.has(h) and st.tale.get("stood_down", 0) == 1 and st.cards[d].own)
+	for k in st.hunts.keys():
+		st._call_off(k)
+	# 强夺来的地方，他们来夺回去
+	var p := outside("place", 1)
+	onto(hire("force", 50), p)
+	run(Defs.TAKE_TIME + 0.5)
+	check("6 red: a place taken by force is what they come for", st.cards[p].own and st.hunts.size() == 1 and st.hunts.values()[0].tied == p)
+	run(Defs.HUNT_TIME + 0.5)
+	check("7 strike: an unguarded place goes back to them", not st.cards[p].own and st.takeable(p) and st.card_pos(p).x < Defs.BOARD.end.x)
+	check("7 chase: then they look into something else you took from them", st.hunts.size() == 1 and st.mine(st.hunts.values()[0].tied) and st.org_of(st.cards[st.hunts.values()[0].tied].obj) == org1)
+
+
+# ---------------------------------------------------------------- 8 发薪
+
+func _pay() -> void:
+	fresh()
+	var b := hire("talk")
+	st._use(st.purse().slice(1), Vector2.ZERO)
+	st.pay_left = 0.2
+	run(0.5)
+	var owed: Array = st.my_people().filter(func(p): return st.cards[p].owed)
+	check("8 pay: one cash each, whoever is left out is marked", st.purse().is_empty() and owed.size() == 1)
+	var t := outside("person")
+	check("8 pay: unpaid, they will not go and take", not onto(owed[0], t))
+	check("8 pay: but they still look into things", st.can_go(owed[0]))
+	var c := coin()
+	onto(c, owed[0])
+	check("8 pay: hand them the cash and all is well", not st.cards.has(c) and not st.cards[owed[0]].owed and onto(owed[0], t))
+	check("8 pay: (two people on the payroll)", st.my_people().has(b))
+
+
+# ---------------------------------------------------------------- 委托
+
+func _jobs() -> void:
+	fresh()
+	var ans: int = st.job.all.keys()[0]
+	var subject: int = st.card_of[st.job.subject]
+	onto(subject, st.job.card)
+	check("job: a wrong card does not count", st.jobs_done == 0)
+	st._learn(st.job.all[ans])
+	onto(st.card_of[ans], st.job.card)
+	check("job: the answer does, and stays on the board", st.jobs_done == 1 and st.card_of.has(ans) and st.picks.size() == 3)
+	check("job: one of the three is always cash", st.picks.any(func(s): return st.cards[st.stacks[s].cards[0]].type == "cash"))
+	st.intent(1, "take", st.stacks[st.picks[0]].cards[0])
+	st.intent(1, "drop", null)
+	check("job: keep one, the others go", st.picks.is_empty() and not st.cards.values().any(func(c): return c.has("pick")))
+
+
+# ---------------------------------------------------------------- 输赢
+
+func _ends() -> void:
+	fresh()
+	st._rope(st.world.orgs[0], agent())
+	run(Defs.HUNT_TIME + 0.5)
+	check("end: with none of your people left, you lose", st.result == "lose")
+	fresh()
+	var last: int = st.world.orgs[-1]
+	st._put(last, Vector2.ZERO)
+	var a := agent()
+	st.cards[a].icons = {"talk": 50}
+	var seats: Array = st.seats(last)
+	var final: int = seats.filter(func(o): return st.world.objs[o].kind == "person")[0]
+	for o in seats:
+		if o != final:
+			st.got[o] = true
+	check("end: the goal is a bloc with every organisation under it", st.seats(st.world.faction).size() == st.world.orgs.size() and st.seats(st.world.faction).has(last))
+	var other_org: int = st.world.orgs[0]
+	var other_final: int = st.seats(other_org).filter(func(o): return st.world.objs[o].kind == "person")[0]
+	for org in st.world.orgs:      # 别的几家：除了第一家差一个人，都归你了
+		if org == last:
+			continue
+		for o in st.seats(org):
+			if o != other_final:
+				st.got[o] = true
+		if org != other_org:
+			st.got[org] = true
+	onto(a, st._put(final, Defs.BOARD.get_center()))
+	run(Defs.TAKE_TIME + 0.5)
+	check("end: the biggest organisation alone is not a win", st.result == "" and st.got.has(last) and st.cards[st.card_of[last]].own)
+	st.cards[a].icons = {"talk": 50}
+	onto(a, st._put(other_final, Defs.BOARD.get_center()))
+	run(Defs.TAKE_TIME + 0.5)
+	check("end: every organisation under the bloc is yours, and you win", st.result == "win")
+
+
+# ---------------------------------------------------------------- 四段教学
+
+func _stages() -> void:
+	fresh()
+	check("stage 1: no payday, no gun, the goal is out of sight", st.stage == 1 and st.pay_left < 0.0 and not st.card_of.has(st.world.orgs[-1]))
+	st.jobs_done = 1
+	run(0.5)
+	check("stage 2: after the first commission", st.stage == 2 and st.pay_left < 0.0)
+	st.tale.taken = 2
+	run(0.5)
+	check("stage 3: after two people; now there are paydays", st.stage == 3 and st.pay_left > 0.0)
+	st.tale.taken_place = 1
+	st.paydays = 1
+	run(0.5)
+	check("stage 4: a gun at the door and the bloc in sight, with a ? to turn up what is under it", st.stage == 4 and st.card_of.has(st.world.faction) and not st.open_slots(st.card_of[st.world.faction]).is_empty()
+		and st.cards.values().any(func(c): return c.own and c.icon == "force"))
+	st.tale.ropes = 1
+	run(0.5)
+	check("stage 5: nothing new", st.stage == 5)
+
+
+# ---------------------------------------------------------------- 上限：防止又长回去（docs/design/two-verbs.md 第 8 节）
+
+func _limits() -> void:
+	check("limit: at most four icons", Defs.ICONS.size() <= 4)
+	check("limit: at most two numbers in the left column", load("res://game/table_view.gd").STAT_NAMES.size() <= 2)
+	var rules := FileAccess.get_file_as_string("res://../docs/design/current-rules.md")
+	var n := 0
+	for line in rules.get_slice("## 八句", 1).get_slice("\n## ", 0).split("\n"):
+		n += int(line.length() > 2 and line[0].is_valid_int() and line[1] == ".")
+	check("limit: the whole game is at most eight sentences (%d)" % n, n > 0 and n <= 8)
+	check("limit: four stages", Defs.STAGES == 4 and Loc.has("stage.4.title") and not Loc.has("stage.6.title"))
+	check("limit: a card belongs to one of at most seven kinds, organizations and commissions included", Defs.CARDS.size() <= 7)
+	var miss := Loc.missing()
+	print("  缺的文字：", miss)
+	check("text: nothing missing in any language", miss.values().all(func(v): return v.is_empty()))
+
+
+func _save() -> void:
+	fresh(3)
+	var bot = load("res://tests/bot.gd").new(st)
+	for i in 60:
+		bot.step()
+		run(4.0)
+	var d: Dictionary = bytes_to_var(var_to_bytes(st.dump()))
+	var two = State.new(99)
+	check("save: loads", two.restore(d))
+	var one: Dictionary = st.snapshot()
+	var other: Dictionary = two.snapshot()
+	for k in ["fx", "cur", "players"]:      # 不存的：正在播的动效、谁的鼠标在哪、几个人在线
+		one.erase(k)
+		other.erase(k)
+	print("  存档前后不同的：", one.keys().filter(func(k): return str(one[k]) != str(other[k])))
+	check("save: the table is the same", str(one) == str(other))
+	for i in 200:
+		st.tick(0.25)
+		two.tick(0.25)
+	check("save: and goes on the same way", str(two.snapshot().stacks) == str(st.snapshot().stacks) and two.rng.state == st.rng.state)
+	check("save: an old save is refused, not half loaded", not State.new(1).restore({"v": 4}))
