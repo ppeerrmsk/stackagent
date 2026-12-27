@@ -1,6 +1,6 @@
 # 改版总纲
 
-2026-12-25 作者下令开始制作。这份文档把要发生的改动汇在一处，写明分几期、每期做什么、做完怎么算数。细节的来路见 [US-006](../user-stories/US-006-opening.md)、[US-007](../user-stories/US-007-growth-loop.md)、[US-008](../user-stories/US-008-macro-conflict.md)、[growth-loop.md](growth-loop.md)、[macro-conflict.md](macro-conflict.md)。做完的部分写进 [current-rules.md](current-rules.md)，这里只留进度。
+2026-12-25 作者下令开始制作。这份文档把要发生的改动汇在一处，写明分几期、每期做什么、做完怎么算数。细节的来路见 [US-006](../user-stories/US-006-opening.md)、[US-007](../user-stories/US-007-growth-loop.md)、[US-008](../user-stories/US-008-macro-conflict.md)、[growth-loop.md](../design/growth-loop.md)、[macro-conflict.md](../design/macro-conflict.md)。做完的部分写进 [current-rules.md](../design/current-rules.md)，这里只留进度。
 
 ## 1. 方针（作者定的）
 
@@ -120,7 +120,7 @@
 
 作者的原话：中期开始敌对特工也会打开他们的调查板来针对玩家的组织展开调查，玩家需要变卖销毁自己的卡牌来切断他们的调查。例如顺着一个调查员去调查另一个人的身份，玩家可以通过在敌人调查途中灭口自己的调查员或是破坏自己设施等等来破坏敌人的行动（苦涩的决定）。
 
-做法（规则见 [current-rules.md](current-rules.md) 13.6）：
+做法（规则见 [current-rules.md](../design/current-rules.md) 13.6）：
 
 - 它是敌方行动的另一种，一张卡，卡上写着一条线，线上是玩家自己的卡。没有第二块板子，没有新的界面。
 - 线怎么排：有护照的特工和设施交替。“无官方记录”的人查不到——这是第一名特工那条特质的第二个用处。
@@ -182,7 +182,7 @@
 
 **这轮改完变差的**：机器人通关从 1 小时出头降到 37 分钟。节奏匀了，但离“至少 15 小时”更远——量要靠内容补（更多的案子类型、势力、设施、手法），不是靠把某一章拖长。
 
-**爽和聪明从哪来**：六种“手法”（规则见 [current-rules.md](current-rules.md) 13.6 末尾）。每一种都是“多想一步”的回报——先削再打、借力、抢在前面——当场多给东西，并且在档案库里占一格。没做到过的那几格是空的，看得见总数：熟了以后想把它们填满。
+**爽和聪明从哪来**：六种“手法”（规则见 [current-rules.md](../design/current-rules.md) 13.6 末尾）。每一种都是“多想一步”的回报——先削再打、借力、抢在前面——当场多给东西，并且在档案库里占一格。没做到过的那几格是空的，看得见总数：熟了以后想把它们填满。
 
 **不做成模拟的几条约束**（以后加东西都对照）：
 

@@ -1,6 +1,6 @@
 # 调研：同类游戏的开局、循环和周期压力
 
-2026-12-26。作者试玩没过关（[../playtests/2026-12-26-author.md](../playtests/2026-12-26-author.md)）后要求做的。三路网上调研（开发者访谈、复盘、攻略、评测）合成一份。标 **[回忆]** 的没有在这次读到的网页里核实。重做方案在 [../design/opening-rebuild.md](../design/opening-rebuild.md)。
+2026-12-26。作者试玩没过关（[../playtests/2026-12-26-author.md](../playtests/2026-12-26-author.md)）后要求做的。三路网上调研（开发者访谈、复盘、攻略、评测）合成一份。标 **[回忆]** 的没有在这次读到的网页里核实。重做方案在 [../archive/opening-rebuild.md](../archive/opening-rebuild.md)。
 
 ## 1. 三个卡牌堆叠游戏的前 30 分钟
 

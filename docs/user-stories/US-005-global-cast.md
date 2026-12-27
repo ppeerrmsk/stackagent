@@ -24,4 +24,4 @@
 - 英文、日文名字的母语校对。
 
 ## 备注
-怎么加公司和人名见 [../design/ops-layer.md](../design/ops-layer.md) 第 5 节。
+怎么加公司和人名见 [../archive/ops-layer.md](../archive/ops-layer.md) 第 5 节。

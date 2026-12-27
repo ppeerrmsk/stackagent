@@ -58,11 +58,11 @@ Godot 4.8，纯 GDScript，节点全部在代码里创建。规则一共八句�
 
 ## 测试
 
-三条互不依赖，可以同时跑，每条都在一分钟以内：
+三条互不依赖，可以同时跑。逻辑测试和手势自测在一两分钟以内；机器人一种打法 6 个世界要几分钟：
 
 ```
 godot --headless --path . -s tests/test_loop.gd
-godot --headless --path . -s tests/test_playthrough.gd -- --style=plain --seeds=20
+godot --headless --path . -s tests/test_playthrough.gd -- --style=plain
 godot --path . -- --autostart=single --seed=11 --selftest=input --life=60
 ```
 
@@ -84,7 +84,8 @@ godot --headless --path . -s tests/test_look.gd
 | 拿 | 把你的人（和东西、现金）叠到别人的卡上 |
 | 用 | 把人和材料叠到自己的地点上 |
 | 交答案 | 把黄色的答案卡叠到委托上 |
-| 收起组织 | 点一下组织，它的卡收进去；再点摆出来 |
+| 收起组织 | 点一下组织（别人的、你的都行），它名下的卡收进去；再点摆出来 |
+| 钉住地点 | 把专线（事务所造的）叠到你的一处地点上；收起组织时它留在桌上 |
 
 右键或中键拖动平移，滚轮缩放，空格暂停，M 换音量，H 收起操作说明。
 

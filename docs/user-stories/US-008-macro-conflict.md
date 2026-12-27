@@ -117,7 +117,7 @@
 - I2 更多的交互是随着进度一样一样展现的，不是一开始就摆一桌。
 - I3 不靠“看得见但上了锁”来预告机制。
 
-落实见 [design/revamp.md](../design/revamp.md) 第 9、10 节。
+落实见 [archive/revamp.md](../archive/revamp.md) 第 9、10 节。
 
 ## 验收
 

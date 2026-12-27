@@ -1,6 +1,6 @@
 # US-009 开局重做：先活下来，再去查
 
-状态：已实现（2026-12-26），**等作者试玩**。设计和每轮量到的数见 [../design/opening-rebuild.md](../design/opening-rebuild.md)，上一次试玩的反馈见 [../playtests/2026-12-26-author.md](../playtests/2026-12-26-author.md)。
+状态：已实现（2026-12-26），**等作者试玩**。设计和每轮量到的数见 [../archive/opening-rebuild.md](../archive/opening-rebuild.md)，上一次试玩的反馈见 [../playtests/2026-12-26-author.md](../playtests/2026-12-26-author.md)。
 
 ## 作者的话（原文）
 

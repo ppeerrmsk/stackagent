@@ -13,7 +13,7 @@
 | US-005 | 全球化的公司和人物 | 已完成（等作者试玩） | [US-005-global-cast.md](US-005-global-cast.md) |
 | US-006 | 开场：陌生男人、账户、遗物 | 已完成（等作者试玩） | [US-006-opening.md](US-006-opening.md) |
 | US-007 | 长线成长：查到的东西变成你的 | 待做（设计已写，等作者确认） | [US-007-growth-loop.md](US-007-growth-loop.md) |
-| US-008 | 宏观的冲突：破坏行动、清扫、人才 | 大部分已实现（见 design/revamp.md 进度；章节改里程碑、数值重排没做） | [US-008-macro-conflict.md](US-008-macro-conflict.md) |
+| US-008 | 宏观的冲突：破坏行动、清扫、人才 | 大部分已实现（见 archive/revamp.md 进度；章节改里程碑、数值重排没做） | [US-008-macro-conflict.md](US-008-macro-conflict.md) |
 | US-009 | 开局重做：先活下来，再去查 | 已实现，等作者试玩 | [US-009-survival-opening.md](US-009-survival-opening.md) |
 | US-010 | 三选一常驻、全灭即结束、生产和买卖堆量 | 已实现，等作者试玩 | [US-010-boons-and-breadth.md](US-010-boons-and-breadth.md) |
 | US-011 | 是特工，不是车间老板：调查死者回来、没有白来的钱、去拿别人的东西 | 已实现，等作者试玩 | [US-011-spy-not-foreman.md](US-011-spy-not-foreman.md) |

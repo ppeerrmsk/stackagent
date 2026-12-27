@@ -30,4 +30,4 @@
 - 线索板本身的改动。
 
 ## 备注
-设计和实现说明见 [../design/ops-layer.md](../design/ops-layer.md)，规则见 [../design/current-rules.md](../design/current-rules.md) 第 13 节，做决定的地方见 [../decisions.md](../decisions.md) 2026-12-25「经营层」。
+设计和实现说明见 [../archive/ops-layer.md](../archive/ops-layer.md)，规则见 [../design/current-rules.md](../design/current-rules.md) 第 13 节，做决定的地方见 [../decisions.md](../decisions.md) 2026-12-25「经营层」。
