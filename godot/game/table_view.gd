@@ -683,6 +683,8 @@ func _yarn_target(wp: Vector2) -> Array:
 	if hit.is_empty() or not card_data.has(hit.cid):
 		return []
 	# 线拉到卡上就行，不用对准哪一个「?」：翻哪一个由点数从左到右填
+	if ex.get(hit.cid, {}).get("wire", false) and hit.cid != g.get("a", -1):      # 你自己的组织、人手、地点：管它，或者拿它当缓冲
+		return [hit.cid, ""]
 	return [hit.cid, ""] if _yarn_reach(g.get("a", -1), hit.cid) > 0 else []
 
 

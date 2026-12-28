@@ -1027,6 +1027,54 @@ func _pay() -> void:
 	st.pay_left = 0.2
 	run(0.5)
 	check("manage: a bank pays ordinary cash", st.purse().size() == had + 1 - st.points(a) and not st.cards.values().any(func(x): return x.has("marked")))
+	# 缓冲：特工 → 缓冲 → 事务所。守住缓冲，线索断在那儿
+	fresh()
+	trail = true
+	a = agent()
+	org1 = st.world.orgs[1]
+	office = st.card_of[st.hub]
+	var mid := hire("force", 1)
+	st.cards[mid].staff = true
+	check("buffer: a hand or a place of yours takes a thread from an operative", st.snapshot().ex[mid].get("wire", false) and st.can_buffer(mid) and not st.can_buffer(a))
+	st.intent(1, "link", [a, mid])
+	check("buffer: the trail goes operative, buffer, office", st.buffer.get(a, -1) == mid and st.upline(a) == mid and st.upline(mid) == office
+		and st.snapshot().links.any(func(l): return l[1] == a and l[2] == mid))
+	var lone := hire("talk", 1)
+	st._kill(a)
+	a = lone
+	st.buffer[a] = mid
+	var other := hire("talk", 1)
+	st._send(org1, a)
+	for k in st.hunts:
+		st.cards[k].icons = {"force": 5}
+	run(float(Defs.HUNT[int(st.world.objs[org1].level)][1]) + 0.5)
+	check("buffer: they get the operative and come for the buffer, not the office", not st.cards.has(a) and st.cards[mid].has("hot") and not st.cards[office].has("hot")
+		and st.hunts.values().all(func(h): return h.tied == mid) and not st.hunts.is_empty())
+	st.cards[mid].icons = {"force": 50}
+	run(float(Defs.HUNT[int(st.world.objs[org1].level)][1]) + 0.5)
+	check("buffer: held, the trail ends there", st.cards.has(mid) and not st.cards[mid].has("hot") and st.hunts.is_empty() and st.result == "" and st.cards.has(other))
+	trail = false
+	# 别人的组织长回来；归你的不长
+	fresh()
+	var o2: int = st.world.orgs[1]
+	var o3: int = st.world.orgs[2]
+	var before: int = st.seats(o2).size()
+	var acc: int = st.seats(o2).filter(func(x): return Defs.ACCOUNTS.has(st.world.objs[x].sub))[0]
+	st.got[acc] = true
+	for m in st.seats(o3):
+		st.got[m] = true
+	st.got[o3] = true
+	var mine3: int = st.seats(o3).size()
+	for i in 30:
+		coin()
+	st.paydays = Defs.REGROW_EVERY - 1
+	st.pay_left = 0.2
+	run(0.5)
+	check("regrow: an organisation that lost an account opens a new one", st.seats(o2).size() == before + 1 and Defs.ACCOUNTS.has(st.world.objs[st.seats(o2)[-1]].sub) and not st.got.has(st.seats(o2)[-1]))
+	check("regrow: yours does not, and one that lost nothing does not", st.seats(o3).size() == mine3 and st.world.orgs.slice(3).all(func(x): return not st.world.objs[x].has("regrown")))
+	for i in Defs.REGROW_EVERY * 4:
+		st._payday()
+	check("regrow: slowly, and only so many", st.seats(o2).size() == before + Defs.REGROW_MAX)
 	# 动武暴不暴露看办法；警戒的卡
 	fresh()
 	a = agent()

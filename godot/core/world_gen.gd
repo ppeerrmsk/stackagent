@@ -269,6 +269,24 @@ static func might(o: Dictionary) -> int:
 	return int(band[0]) + int(hash(str(o.name)) % (int(band[1]) - int(band[0]) + 1))
 
 
+## 别人的组织长回一个位置：what = "person" 来个新的管事的，"account" 开个新账户。返回新对象。
+static func regrow(w: Dictionary, rng: RandomNumberGenerator, org: int, what: String, used_names: Dictionary) -> int:
+	var staff: Array = slot_edges(w, org, "pos").map(func(eid): return other(w.edges[eid], org)).filter(func(o): return w.objs[o].kind == "person")
+	if what == "person":
+		var sub: String = Defs.SIGNERS[rng.randi_range(0, Defs.SIGNERS.size() - 1)]
+		var pid := add_person(w, rng, sub, [], str(Defs.ORG_TYPES[w.objs[org].sub].icon), used_names)
+		_edge(w, "works", pid, org, sub)
+		return pid
+	var name_ := "账户 尾号 %04d" % rng.randi_range(1000, 9999)
+	while used_names.has(name_):
+		name_ = "账户 尾号 %04d" % rng.randi_range(1000, 9999)
+	var acc := _obj(w, "item", name_, Defs.ACCOUNTS[0])
+	_edge(w, "owns_i", org, acc, _attr(rng, "owns_i"))
+	if not staff.is_empty():
+		_edge(w, "handles", staff[rng.randi_range(0, staff.size() - 1)], acc, Defs.SIGN)
+	return acc
+
+
 ## 生成一个人，放进世界。trade = 他那一行的图标
 static func add_person(w: Dictionary, rng: RandomNumberGenerator, sub: String, home: Array, trade: String, used_names: Dictionary) -> int:
 	var who: Dictionary = Names.person(rng, used_names, home)

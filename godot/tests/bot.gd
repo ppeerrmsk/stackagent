@@ -200,6 +200,18 @@ func _cover() -> String:
 			if not free.is_empty():
 				_say("link", [free[0], oc])
 				return "manage"
+	if st.stage >= 5:      # 缓冲：摆在桌上的人手优先，没有就用一处不是安全屋的地点（地点多于两处才舍得）
+		var spare_hands: Array = st.my_staff().filter(func(c): return not st._hidden(c) and not st.cards[c].has("able") and not st.buffer.values().has(c))
+		var spots: Array = st.cards.keys().filter(func(c): return st.mine(c) and st.cards[c].type == "place" and not Defs.TRAINS.has(st.cards[c].does) and not st._hidden(c))
+		for p in st.my_people():
+			if st.buffer.has(p) or st.cards[p].has("train"):
+				continue
+			if not spare_hands.is_empty():
+				_say("link", [p, spare_hands[0]])
+				return "buffer"
+			if spots.size() > 2:
+				_say("link", [p, spots[0]])
+				return "buffer"
 	var dirty: Array = st.cards.keys().filter(func(c): return st.cards[c].has("marked") and st.mine(st.base(c)) and st.cards[st.base(c)].type == "cash")
 	if not dirty.is_empty():
 		var manned: Array = st.cards.keys().filter(func(c): return st.mine(c) and Defs.TRAINS.has(st.cards[c].does) \
@@ -299,6 +311,8 @@ func _take() -> String:
 	for t in all:
 		var hunter: bool = st.hunts.has(t)
 		var open: int = st.open_slots(t).filter(func(s): return st.slot_state(st.cards[t].obj, s) == "q").size()
+		if st.watched(t) and not st.my_people().any(func(p): return st.tied(p, t)):      # 警戒的卡：不为了翻它的问号去暴露，直接拿
+			open = 0
 		if not hunter and st.pay_left >= 0.0 and st.cards[t].type == "person" and st.purse().size() < payroll():
 			continue      # 养不起
 		if not hunter and ((style == "thorough" and open > 0) or (style in ["plain", "hermit"] and open > 1)):
@@ -420,7 +434,7 @@ func _next_probe() -> Array:
 				if not friends.is_empty():
 					who = friends
 				else:
-					v -= 1.5
+					continue
 			if v > top:
 				top = v
 				best = [c, s, who[0]]

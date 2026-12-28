@@ -41,8 +41,8 @@ func _init() -> void:
 			style, won, lost, n - won - lost, n, "-" if time.is_empty() else "%.0f–%.0f" % [time[0], time[-1]], took / float(n),
 			sum.get("inside", 0) * 100 / took, sum.get("bought", 0) * 100 / took, sum.get("red", 0) * 100 / took,
 			sum.get("ropes", 0) / float(n), sum.get("snatched", 0) / float(n), sum.get("grown", 0) / float(n), sum.get("unpaid", 0) / float(n)])
-		print("          掩护：每局暴露 %.1f 次（没付上掩护费 %.1f）　躲过风头 %.1f　守住 %.1f　组织出钱 %.1f 张　洗钱 %.1f 张" % [
-			sum.get("exposed", 0) / float(n), sum.get("unpaid", 0) / float(n), sum.get("cleaned", 0) / float(n), sum.get("repelled", 0) / float(n), sum.get("income", 0) / float(n), sum.get("washed", 0) / float(n)])
+		print("          掩护：每局暴露 %.1f 次（没付上掩护费 %.1f）　躲过风头 %.1f　守住 %.1f　组织出钱 %.1f 张　洗钱 %.1f 张　设缓冲 %.1f 次　对手长回 %.1f 个" % [
+			sum.get("exposed", 0) / float(n), sum.get("unpaid", 0) / float(n), sum.get("cleaned", 0) / float(n), sum.get("repelled", 0) / float(n), sum.get("income", 0) / float(n), sum.get("washed", 0) / float(n), sum.get("buffered", 0) / float(n), sum.get("regrown", 0) / float(n)])
 		if style == "plain" and won * 10 < n * 9:
 			bad += 1
 	print("RESULT: %s" % ("OK" if bad == 0 else "FAIL"))

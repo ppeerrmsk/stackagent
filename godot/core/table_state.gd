@@ -19,6 +19,7 @@ const SAVE_SKIP := ["rng", "cursors", "peers", "fx"]
 const EDGE_ID := 1000000      # 快照里线的编号：查明的边、对方的线，和正在查的线错开
 const HUNT_ID := 2000000
 const JOB_ID := 3000000
+const BUF_ID := 6000000       # 特工和他的缓冲之间的线
 const MAN_ID := 5000000       # 你的特工管着一家组织的那根线
 const OF_ID := 4000000        # 一张卡和它那家组织之间还没查明的那条线：桌上两张都在，就画一条直线连着，看得出它是谁家的
 
@@ -31,6 +32,7 @@ var held := {}         # 被抓走的对象 -> 在哪家手里
 var folded := {}       # 收起来的组织
 var boxed := {}        # 收在你自己的组织里的卡 -> 那家组织
 var bosses := {}       # 你的组织 -> 带着它的那个人（权限）
+var buffer := {}       # 你的特工（卡） -> 他的缓冲（你的一个人手或一处地点）：追查先走到这一站
 var manage := {}       # 你的特工（卡） -> 他管的那家组织（卡）：一根留着不收的线
 var luck := -1.0       # 测试用：不小于 0 时，掷骰子都用这个数
 var hunts := {}        # 来找你的人（卡） -> {org, tied, left, boss 派他来的那个人（对象）, hold 人已经扣在他手里}
@@ -624,6 +626,11 @@ func add_link(a: int, b: int, slot: String = "") -> void:
 		_count("managed")
 		_fx("link", card_center(a), card_center(b), "")
 		return
+	if result == "" and cards.has(a) and cards.has(b) and my_people().has(a) and can_buffer(b):      # 拉线到你的一个人手或一处地点：它是他的缓冲。再拉一次到别的卡就换
+		buffer[a] = b
+		_count("buffered")
+		_fx("link", card_center(a), card_center(b), "")
+		return
 	if result != "" or a == b or not cards.has(b) or not can_go(a) or cards[b].own or _hidden(b):
 		return
 	var open := open_slots(b).filter(func(s): return (slot_state(cards[b].obj, s) == "q" or can_open(a, b)) \
@@ -1167,6 +1174,12 @@ func _roll() -> float:
 func _expose(who: int, org: int) -> void:
 	if not cards.has(who) or not cards[who].own:
 		return
+	if boxed.has(who):      # 收在事务所里的人手被查到：他得出来
+		var from: int = boxed[who]
+		boxed.erase(who)
+		_to(cards[who].stack, _desk_spot())
+		if card_of.has(from):
+			_fx_cards("out", [who], card_center(card_of[from]))
 	cards[who].hot = true
 	_count("exposed")
 	if org == -1 or owned(org):
@@ -1187,11 +1200,21 @@ func _expose(who: int, org: int) -> void:
 	_send(org, who)
 
 
-## 追查顺着你的线走到的下一站：特工 → 事务所；你的地点 → 它那家（归你的）组织；你的组织 → 管它的特工。没有下一站是 -1
+## 能当缓冲的卡：你的人手（没收进事务所的也行），或者你的一处地点
+func can_buffer(cid: int) -> bool:
+	var c: Dictionary = cards[cid]
+	return c.own and ((c.type == "person" and c.has("staff") and not c.has("captive")) or c.type == "place")
+
+
+## 追查顺着你的线走到的下一站：特工 → 他的缓冲 → 事务所；你的地点 → 它那家（归你的）组织；你的组织 → 管它的特工。没有下一站是 -1
 func upline(cid: int) -> int:
 	var c: Dictionary = cards[cid]
 	var office: int = card_of[hub] if hub != -1 and card_of.has(hub) and cards[card_of[hub]].own else -1
+	if buffer.values().has(cid):
+		return office
 	if c.type == "person":
+		if my_people().has(cid) and buffer.has(cid) and cards.has(buffer[cid]) and can_buffer(buffer[cid]):
+			return buffer[cid]
 		return office if my_people().has(cid) else -1
 	if c.type == "place":
 		var o := org_of(c.obj)
@@ -1328,12 +1351,15 @@ func _strike(h: int) -> void:
 		_count("repelled")
 		_fx("hit", card_center(h), card_center(h), "")      # 守住了：来的人死在这儿
 		_call_off(h)
-		if cards[who].type != "person" and not hunts.values().any(func(x): return x.tied == who):      # 地方和组织守住了，线索就断了；人身上的要去安全屋躲掉
+		if not my_people().has(who) and not hunts.values().any(func(x): return x.tied == who):      # 地方、组织、人手守住了，线索就断了；特工身上的要去安全屋躲掉
 			cards[who].erase("hot")
 		return
 	_count("snatched")
 	_fx("hit", card_center(who), card_center(who), "")
 	var next := upline(who)
+	for a in buffer.keys():      # 缓冲没守住：这一站没了
+		if buffer[a] == who:
+			buffer.erase(a)
 	if cards[who].type == "org":
 		_call_off(h)
 		if cards[who].obj == hub:      # 查到事务所：你的老巢暴露了
@@ -1446,6 +1472,25 @@ func _payday() -> void:
 		else:
 			_give_marked(1, card_center(oc))
 		_count("income")
+	if paydays % Defs.REGROW_EVERY == 0:      # 别人的组织长回来：账户被拿走了开个新的，人没了来个新的。归你的组织不长
+		var names := {}
+		for o in world.objs.values():
+			names[o.name] = true
+		for org in world.orgs:
+			if got.has(org) or int(world.objs[org].get("regrown", 0)) >= Defs.REGROW_MAX:
+				continue
+			var lost: Array = seats(org).filter(func(o): return got.has(o) or gone.has(o))
+			var accounts: Array = lost.filter(func(o): return Defs.ACCOUNTS.has(world.objs[o].sub))
+			var folk: Array = lost.filter(func(o): return world.objs[o].kind == "person")
+			if accounts.is_empty() and folk.is_empty():
+				continue
+			var what := "account" if not accounts.is_empty() and (folk.is_empty() or int(world.objs[org].get("regrown", 0)) % 2 == 0) else "person"
+			Gen.regrow(world, rng, org, what, names)
+			world.objs[org].regrown = int(world.objs[org].get("regrown", 0)) + 1
+			_count("regrown")
+			if card_of.has(org) and not _hidden(card_of[org]):
+				say(Loc.msg("log.regrow", [world.objs[org].name]))
+				_fx("hit", card_center(card_of[org]), card_center(card_of[org]), "")
 	if not job.is_empty() and jobs_done > 0 and paydays - job.day >= 2:      # 过了两次清查还没办成：换一件
 		_remove_card(job.card)
 		job = {}
@@ -1784,6 +1829,10 @@ func _lines(cid: int) -> String:
 		out.append("@note.watch")
 	if c.own and c.type == "org" and c.obj != hub and not manage.values().has(cid):
 		out.append("@note.unmanaged")
+	if c.own and buffer.values().has(cid):
+		out.append("@note.buffer")
+	if c.own and c.type == "person" and buffer.has(cid) and cards.has(buffer[cid]):
+		out.append(Loc.msg("note.buffered", [cards[buffer[cid]].name]))
 	if c.own and c.type == "person" and manage.has(cid) and cards.has(manage[cid]):
 		out.append(Loc.msg("note.manages", [cards[manage[cid]].name]))
 	if c.own and c.type == "person" and my_people().has(cid) and pay_left >= 0.0:
@@ -1916,6 +1965,8 @@ func snapshot() -> Dictionary:
 				x.pinned = true
 			if c.has("marked"):
 				x.marked = true
+			if (c.own and c.type == "org" and c.obj != hub and c.obj != world.faction) or can_buffer(cid):
+				x.wire = true      # 你的特工可以拉线到这张卡上：管这家，或者拿它当缓冲
 			if (c.own and c.has("hot")) or watched(cid):
 				x.watch = true      # 警告条纹：别人的是警戒的卡，你的是暴露了
 			if c.has("pick"):
@@ -1963,6 +2014,13 @@ func snapshot() -> Dictionary:
 			var m: int = Gen.other(world.edges[eid], cards[oc].obj)
 			if not seen.has(eid) and card_of.has(m) and not _hidden(card_of[m]) and not cards[card_of[m]].own:
 				ls.append([OF_ID + eid, oc, card_of[m], -1.0, "tie", ""])
+	for a in buffer:      # 特工和他的缓冲
+		if cards.has(a) and cards.has(buffer[a]) and not _hidden(a):
+			var bc: int = buffer[a]
+			if boxed.has(bc) and card_of.has(boxed[bc]):
+				bc = card_of[boxed[bc]]
+			if not _hidden(bc) and bc != a:
+				ls.append([BUF_ID + a, a, bc, -1.0, "tie", "@tag.buffer"])
 	for a in manage:      # 你的特工管着哪家：一根留着的人脉线
 		if cards.has(a) and cards.has(manage[a]) and not _hidden(a) and not _hidden(manage[a]):
 			ls.append([MAN_ID + a, a, manage[a], -1.0, "tie", ""])
@@ -1998,6 +2056,8 @@ func chart() -> Array:
 		var k: String = cards[a].icons.keys()[0] if not cards[a].icons.is_empty() else ""
 		var what := "chart.trainee" if cards[a].has("train") else ("chart.agent_hot" if cards[a].has("hot") else "chart.agent")
 		rows.append([1, cards[a].name, Loc.msg(what, ["@icon." + k, points(a)]), cards[a].has("hot")])
+		if buffer.has(a) and cards.has(buffer[a]):
+			rows.append([2, cards[buffer[a]].name, "@chart.buffer", cards[buffer[a]].has("hot")])
 		if manage.has(a) and cards.has(manage[a]):
 			var oc: int = manage[a]
 			rows.append([2, cards[oc].name, "@chart.clean" if Defs.CLEAN_INCOME.has(cards[oc].sub) else "@chart.traced", cards[oc].has("hot")])
