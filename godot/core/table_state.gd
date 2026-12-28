@@ -149,6 +149,8 @@ func _give(type: String, n: int, near: Vector2, icon := "") -> void:
 	if sid == -1:
 		sid = _new_stack(_own_spot(type, maxi(n, 2)))
 	var fresh: Array = []
+	if type != "cash":
+		_count("+goods" if type == "goods" else "+item", n)
 	for k in n:
 		fresh.append(_make(type, icon))
 		_add_to_stack(fresh[-1], sid)
@@ -173,7 +175,7 @@ func method_for(target: int, crew: Array) -> int:
 		if not cards.has(m) or not cards[m].has("method") or not cards[m].own:
 			continue
 		var d: Dictionary = Defs.METHODS[cards[m].method]
-		if d.own != cards[target].own or not d.on.has(cards[target].type):
+		if d.own != cards[target].own or not d.on.has(cards[target].type) or (cards[target].has("foe") and d.result != "gone"):
 			continue
 		if crew.any(func(p): return p != target and cards[p].own and cards[p].type == "person" and not cards[p].has("staff") and not cards[p].has("train") and not cards[p].has("captive")) \
 				and (d.icon == "" or crew.any(func(k): return k != target and cards[k].own and int(carries(k).get(d.icon, 0)) > 0)):
@@ -224,7 +226,7 @@ func _own_spot(type: String, n := 1) -> Vector2:
 	for sid in stacks:
 		var s: Dictionary = stacks[sid]
 		var b: Dictionary = cards[s.cards[0]]
-		if b.own and b.type == type and not (b.does == "market" or Defs.TRAINS.has(b.does)) and s.holder == 0 and s.x > Defs.BOARD.end.x and not picks.has(sid) and sid > best:
+		if b.own and b.type == type and not (b.does == "market" or b.does == "order" or Defs.TRAINS.has(b.does)) and s.holder == 0 and s.x > Defs.BOARD.end.x and not picks.has(sid) and sid > best:
 			best = sid
 	return _desk_near(Vector2(stacks[best].x, stacks[best].y), n) if best != -1 else _desk_spot(n)
 
@@ -286,6 +288,8 @@ func _put(obj: int, near: Vector2) -> int:
 		cards[cid].staff = true      # 说服过来的人都先是职员：在组织里干活，不是特工
 		if o.get("able", false):
 			cards[cid].able = true      # 有当特工的底子：摸透了才看得出来，再说服一次才能送去受训
+		if o.get("foe", false):
+			cards[cid].foe = true      # 敌对：认得你，拉拢不了
 	var home := org_of(obj)
 	if home != -1:
 		folded.erase(home)
@@ -307,6 +311,14 @@ func mine(cid: int) -> bool:
 
 
 ## 你的特工（受训中的也算）。普通职员不在里面：他们不领你的薪水，不替你出手，只在组织里干活
+## 这个人的替身是哪张卡；没有就是 -1
+func double_of(who: int) -> int:
+	for c in cards:
+		if cards[c].own and int(cards[c].get("double", -1)) == who:
+			return c
+	return -1
+
+
 func my_people() -> Array:
 	return cards.keys().filter(func(id): return cards[id].own and cards[id].type == "person" and not cards[id].has("staff") and not cards[id].has("captive"))
 
@@ -333,6 +345,8 @@ func points(cid: int) -> int:
 
 ## 这个对象归哪家组织：抓走它的那家，或者它本来的那家。没有就是 -1
 func org_of(obj: int) -> int:
+	if obj == -1 or not world.objs.has(obj):      # 不在真相图里的卡（黑市的货、买来的设施）
+		return -1
 	if held.has(obj):
 		return held[obj]
 	if world.objs[obj].kind == "org":
@@ -427,11 +441,11 @@ func carries(cid: int) -> Dictionary:
 ## 有来历的 = 它那家的级别 + LOOT_EXTRA；没来历的（酬劳、工坊做的）= THING_PTS。
 func worth(cid: int) -> int:
 	var obj: int = cards[cid].obj
+	if cards[cid].has("worth"):
+		return int(cards[cid].worth)
 	if obj == -1:
 		return Defs.THING_PTS
 	var org := org_of(obj) if not held.has(obj) else -1
-	if cards[cid].has("worth"):
-		return int(cards[cid].worth)
 	return (int(world.objs[org].level) if org != -1 else 1) + Defs.LOOT_EXTRA
 
 
@@ -447,7 +461,7 @@ func wields(cid: int, crew: Array) -> bool:
 
 ## 用完会回来的卡：人，和装着人的组织（第 4 句）
 func stays(cid: int) -> bool:
-	return cards[cid].type == "person" or cards[cid].type == "org" or cards[cid].has("method")
+	return cards[cid].type == "person" or cards[cid].type == "org" or cards[cid].has("method") or cards[cid].has("fame")      # 名声不消耗；氛围是东西，用了就没
 
 
 ## 一张卡要什么。别人的卡：{"any": 认的那几样, "n": 价}，认的里面随便凑够 n。
@@ -455,7 +469,7 @@ func stays(cid: int) -> bool:
 func wants(cid: int) -> Dictionary:
 	var c: Dictionary = cards[cid]
 	if takeable(cid):
-		return {"any": Defs.accepts(c.type, c.sub), "n": price(cid)}
+		return {"any": ["cash"] if c.has("offer") else accepts(cid, stacks[c.stack].cards.slice(1)), "n": price(cid)}
 	if c.own and Defs.WORKS.has(c.does):      # 你的地点，和你的事务所：要什么、出什么
 		return {"all": Defs.WORKS[c.does].needs}
 	return {}
@@ -473,9 +487,28 @@ func carried(crew: Array, what: String) -> int:
 ## 带的东西里，目标认的才算点；一摞里有个和目标有线相连的人，四种图标就都认。
 ## **只认同一种属性**（作者 2026-12-27：“需求是 6 点，应该用同一个属性凑 6 点，而不是 4 点武力、2 点谋略”）：
 ## 干净的那一列只算这一摞里凑得最多的那一种；红边（武力）另算一列，两列不相加。现金是资源，哪一列都能补。
+## 不法行业的人
+func outlaw(cid: int) -> bool:
+	var c: Dictionary = cards[cid]
+	if c.type != "person" or c.own or c.obj == -1 or stage < Defs.OUTLAW_STAGE:      # 和警戒的卡一样，第四段以后才算数
+		return false
+	var org := int(hunts[cid].org) if hunts.has(cid) else org_of(c.obj)
+	return org != -1 and Defs.OUTLAW.has(world.objs[org].sub)
+
+
+## 这张卡认哪几样。不法行业的人：这一摞里没带着冷酷，声望就不算
+func accepts(target: int, crew: Array) -> Array:
+	var out: Array = Defs.accepts(cards[target].type, cards[target].sub)
+	if outlaw(target) and not crew.any(func(c): return cards.has(c) and cards[c].get("fame", "") == Defs.OUTLAW_FAME):
+		out = out.filter(func(k): return k != Defs.OUTLAW_ICON)
+	return out
+
+
 func tally(target: int, crew: Array) -> Array:
-	var ok: Array = Defs.accepts(cards[target].type, cards[target].sub)
-	var inside := crew.any(func(c): return cards[c].own and cards[c].type == "person" and tied(c, target))
+	var foe: bool = cards[target].has("foe")      # 敌对的人：什么都不认，只剩动武
+	var shop: bool = cards[target].has("offer")      # 黑市的货：只认现金
+	var ok: Array = ["cash"] if shop else accepts(target, crew) if not foe else []
+	var inside := not foe and not shop and crew.any(func(c): return cards[c].own and cards[c].type == "person" and tied(c, target))
 	var no_red: bool = Defs.ACCOUNTS.has(cards[target].sub) or (cards[target].type == "person" and method_for(target, crew) == -1)      # 对人动武要带一种方法：绑架、暗杀……
 	var has_of := {}
 	var sums := {}
@@ -498,7 +531,7 @@ func tally(target: int, crew: Array) -> Array:
 				row[3] = k
 			elif k == "cash" and ok.has(k):
 				row[1] += has[k]
-			elif Defs.ICONS.has(k) and Defs.ICONS[k].get("red", false) and (ok.has(k) or inside) and not no_red:
+			elif Defs.ICONS.has(k) and Defs.ICONS[k].get("red", false) and (ok.has(k) or inside or foe) and not no_red:
 				row[2] += has[k]
 				if row[3] == "":
 					row[3] = k
@@ -520,7 +553,13 @@ func power(target: int, crew: Array) -> Array:
 func helps(target: int, cid: int, crew: Array) -> bool:
 	if not wields(cid, crew):
 		return false
-	var ok: Array = Defs.accepts(cards[target].type, cards[target].sub)
+	if cards[target].has("offer"):      # 黑市的货：只有现金带得上去；要名声的，那一种名声也带得上去
+		return carries(cid).has("cash") or (cards[cid].get("fame", "") != "" and cards[cid].fame == cards[target].get("fame", "-"))
+	if cards[target].has("foe"):      # 敌对的人：只有武力带得上去
+		return carries(cid).keys().any(func(k): return Defs.ICONS.has(k) and Defs.ICONS[k].get("red", false))
+	var ok: Array = accepts(target, crew)
+	if cards[cid].get("fame", "") == Defs.OUTLAW_FAME and outlaw(target):      # 冷酷带得到不法的人身上
+		return true
 	var inside := crew.any(func(c): return cards[c].own and cards[c].type == "person" and tied(c, target))
 	return carries(cid).keys().any(func(k): return ok.has(k) or (inside and Defs.ICONS.has(k) and not (Defs.ICONS[k].get("red", false) and Defs.ACCOUNTS.has(cards[target].sub))))
 
@@ -744,7 +783,7 @@ func _dropped(sid: int, target: int) -> void:
 			_fx("link", card_center(b), card_center(b), "")
 			say(Loc.msg("log.merged", [cards[b].name, int(cards[b].rank)]))
 			return
-		if s.cards.size() == 1 and cards[top].has("line") and cards[b].own and cards[b].type == "place" and cards[b].does != "market":
+		if s.cards.size() == 1 and cards[top].has("line") and cards[b].own and cards[b].type == "place" and not ["market", "order"].has(cards[b].does):
 			if cards[b].has("pin"):      # 已经钉着：不浪费
 				_to(sid, _desk_near(Vector2(s.x, s.y)))
 				return
@@ -769,7 +808,14 @@ func _dropped(sid: int, target: int) -> void:
 				_drop_card(top)
 			else:
 				_to(sid, _board_spot(Defs.BOARD.get_center()))
+			_count("$ransom", back)
 			_give("cash", back, at)
+			return
+		if s.cards.size() == 1 and cards[top].own and int(cards[top].get("double", 0)) == -1 and my_people().has(b) and double_of(b) == -1:      # 没主的替身叠到你的特工身上：从此连着他
+			cards[top].double = b
+			cards[top].name = Loc.msg("double.name", [cards[b].name])
+			_count("doubles")
+			_fx("link", card_center(b), card_center(top), "")
 			return
 		if cards[b].type == "org" and cards[b].own and cards[b].obj == hub and s.cards.all(func(c): return cards[c].own and cards[c].has("staff")):
 			for c in s.cards:      # 把职员拖到事务所上：收进去
@@ -820,13 +866,17 @@ func fits(moved: Array, target: int) -> bool:
 		if Defs.TRAINS.has(cards[b].does):      # 安全屋和训练场只做一件事，受训：一个新人、一名带教的特工、学费
 			return hands.filter(func(c): return cards[c].has("train")).size() <= 1 and hands.filter(func(c): return not cards[c].has("train")).size() <= 1 \
 				and hands.all(func(c): return cards[c].has("train") or not (cards[c].has("staff") or busy(c))) \
-				and all.all(func(c): return cards[c].type in ["person", "cash"])
+				and all.all(func(c): return cards[c].type in ["person", "cash"] or cards[c].has("mood") or cards[c].get("method", "") == "feynman")
 		if hands.any(func(c): return cards[c].has("train") or cards[c].has("captive")):
 			return false
 		if hands.size() > 1 or hands.any(func(c): return busy(c)):
 			return false
+		if cards[b].has("asks"):      # 收购单：只收它写着的那一样
+			return all.all(func(c): return cards[c].type == "item" and cards[c].sub == cards[b].asks)
+		if Defs.CLINICS.has(cards[b].does) and moved.size() == 1 and Defs.CLINIC_TAKES.has(cards[moved[0]].sub):
+			return true      # 医院、实验室收血浆、器官
 		var needs: Dictionary = wants(b).get("all", {})      # 地点要的东西才叠得上
-		return all.all(func(c): return needs.has(cards[c].type) or int(carries(c).get("force", 0)) > 0 \
+		return all.all(func(c): return (needs.has(cards[c].type) and not cards[c].has("marked")) or int(carries(c).get("force", 0)) > 0 \
 			or (cards[c].has("marked") and Defs.WASHERS.has(cards[b].does)) \
 			or (cards[c].has("method") and Defs.METHODS[cards[c].method].own))      # 带武力的东西也放得上：守着这里。对自己的卡用的方法也放得上
 	return true
@@ -858,6 +908,8 @@ func _step(dt: float) -> void:
 					_purge(stacks[sid].cards[0], Defs.METHODS[cards[mcard].method].result == "sold")
 			elif _learning(sid, dt):      # 在设施里学一种方法
 				pass
+			elif _clinic(sid, dt):      # 医院、实验室收血浆、器官
+				pass
 			elif recruit_price(stacks[sid].cards[0]) > 0:      # 你的职员里有底子的：再说服一次
 				_try_recruit(sid, dt)
 			else:
@@ -866,15 +918,29 @@ func _step(dt: float) -> void:
 		var who := training(sid) if stacks.has(sid) else -1
 		if who == -1:
 			continue
-		cards[who].train -= dt
+		var feynman: bool = stacks[sid].cards.any(func(c): return cards[c].get("method", "") == "feynman")
+		cards[who].train -= dt / (Defs.FEYNMAN_SLOW if feynman else 1.0)
 		if cards[who].train <= 0.0:
 			var at := card_center(stacks[sid].cards[0])
 			var crew: Array = stacks[sid].cards.filter(func(c): return cards[c].type == "person")
+			var fames_: Array = stacks[sid].cards.filter(func(c): return cards[c].has("mood"))
+			if not fames_.is_empty() and cards[fames_[0]].icon != best_icon(who):      # 受训时放着一张氛围或名声：他以后长出来的第二样就是它带的那一样
+				cards[who].second = cards[fames_[0]].icon
+				if cards[fames_[0]].has("left"):      # 氛围用了就没；名声留着
+					_use([fames_[0]], at)
+			if feynman:      # 费曼学习法：带教的人得经验
+				for m in crew:
+					if m != who and my_people().has(m):
+						_xp(m, points(who) * Defs.XP_STEP)
+						break
 			_use(stacks[sid].cards.filter(func(c): return cards[c].type == "cash" and not cards[c].has("marked")).slice(0, points(who)), at)
 			cards[who].erase("train")
 			cards[who].erase("captive")      # 绑来的人训完，也是你的特工了
 			_count("trained")
 			say(Loc.msg("log.trained", [cards[who].name]))
+			if int(tale.get("trained", 0)) == Defs.FEYNMAN_AT and not cards.values().any(func(c): return c.get("method", "") == "feynman"):
+				_give_method("feynman", at)
+				say(Loc.msg("log.learned", ["@method.feynman.name"]))
 			_fx("link", at, at, "")
 			_home(crew)
 	for sid in stacks.keys():      # 安全屋的另外两个用处：暴露的特工蛰伏；一个人洗被追踪的现金
@@ -931,6 +997,7 @@ func _step(dt: float) -> void:
 		if pay_left <= 0.0:
 			_payday()
 	_job_step(dt)
+	_moods(dt)
 	_next_stage()
 
 
@@ -990,6 +1057,10 @@ func job_at(sid: int) -> String:
 	var needs: Dictionary = wants(s[0]).get("all", {})
 	if needs.is_empty() or needs.keys().any(func(k): return carried(s.slice(1), k) < int(needs[k])):
 		return ""
+	if hunts.values().any(func(x): return x.tied == s[0]):
+		return ""      # 被人盯上的地点瘫痪：查完之前不干活
+	if Defs.WORKS[b.does].out == "point" and s.slice(1).any(func(c): return cards[c].type == "person" and points(c) >= Defs.DRILL_MAX):
+		return ""      # 练到头了
 	return b.does
 
 
@@ -1018,6 +1089,7 @@ func _learning(sid: int, dt: float) -> bool:
 		_home(who)
 		_give_method(row.method, at)
 		_count("learned")
+		_deed("learn", at)
 		say(Loc.msg("log.learned", ["@method.%s.name" % row.method]))
 	return true
 
@@ -1039,12 +1111,25 @@ func _work(sid: int, dt: float) -> void:
 	var worth := 1      # 卖掉的东西值几张（Defs.WORTH）
 	for k in needs:
 		if k != "person":
-			var spent: Array = s.cards.filter(func(c): return cards[c].type == k).slice(0, int(needs[k]))
+			var spent: Array = s.cards.filter(func(c): return cards[c].type == k and not cards[c].has("marked")).slice(0, int(needs[k]))
 			for c in spent:
 				worth = maxi(worth, int(Defs.WORTH.get(cards[c].sub, 1)))
 			_use(spent, at)
+	var base: int = s.cards[0]
+	if ["market", "order"].has(does) and worth > 1:      # 在黑市卖了一件违禁品
+		_vice(at)
+	if cards[base].has("asks"):
+		worth = int(cards[base].pays)
 	var out: String = Defs.WORKS[does].out
-	if out == "line":      # 专线：一件没有图标的东西，只对你的地点有用
+	if out == "point":      # 练出来的是他身上的一点
+		if who != -1:
+			cards[who].icons[best_icon(who)] += 1
+			_count("drilled")
+			_fx("link", card_center(who), card_center(who), "")
+	elif out == "marked":      # 印出来的钱：被追踪的现金
+		_give_marked(int(Defs.WORKS[does].get("n", 1)), at)
+		_count(does)
+	elif out == "line":      # 专线：一件没有图标的东西，只对你的地点有用
 		var lc := _make("item")
 		cards[lc].name = "@line.name"
 		cards[lc].sub = "@line.sub"
@@ -1054,15 +1139,22 @@ func _work(sid: int, dt: float) -> void:
 	else:
 		var row: Dictionary = Defs.WORKS[does]
 		var had := cards.keys()
+		if out == "cash":
+			_count("$sale", int(row.get("n", 1)) + worth - 1)
 		_give(out, int(row.get("n", 1)) + (worth - 1 if out == "cash" else 0), at, str(row.get("icon", best_icon(who) if who != -1 else "")) if out == "item" else "")
 		if out == "cash" and worth > 1:
 			_count("sold_dear")
+		if out == "item":
+			_deed("make", at)
 		if row.has("made"):      # 这处设施出的东西有自己的名字
 			for c in cards:
 				if not had.has(c):
 					cards[c].name = "@made." + does
 					cards[c].sub = row.made
 	_count(does)
+	if cards.has(base) and cards[base].has("asks"):      # 收到了：单子撤掉
+		_home(stacks[sid].cards.slice(1))
+		_remove_card(base)
 	if stacks.has(sid):
 		stacks[sid].progress = 0.0
 
@@ -1079,6 +1171,9 @@ func best_icon(who: int) -> String:
 func _use(cids: Array, at: Vector2) -> void:
 	_fx_cards("in", cids, at)
 	for cid in cids:
+		var u: Dictionary = cards[cid]      # 流量的账：每种卡用掉多少（只给统计看）
+		if u.own and u.obj == -1 and not u.has("method"):
+			_count(("$washed" if u.has("marked") else "$out") if u.type == "cash" else "-goods" if u.type == "goods" else "-item" if u.type == "item" else "-other")
 		_drop_card(cid)
 
 
@@ -1103,11 +1198,17 @@ func _try_take(sid: int, dt: float) -> void:
 	var rows := tally(target, s.cards.slice(1))
 	var pw := power(target, s.cards.slice(1))
 	var clean: int = pw[0]
+	if cards[target].has("fame") and not s.cards.slice(1).any(func(c): return cards[c].get("fame", "") == cards[target].fame):
+		s.progress = 0.0      # 要名声的货：没带着那一种名声，谈不成
+		return
 	if maxi(pw[0], pw[1]) < need:      # 叠是接触：点数不够，什么都不发生。要查，从远处拉线
 		s.progress = 0.0
 		return
 	s.progress += dt / Defs.TAKE_TIME
 	if s.progress < 1.0:
+		return
+	if cards[target].has("offer"):      # 黑市的货：付够了就是买下
+		_buy(sid)
 		return
 	var red_ok := clean < need      # 干净的够就不动红边
 	# 人先出力，东西和现金补到够为止
@@ -1159,10 +1260,7 @@ func _win(target: int, need: int, used: Array) -> void:
 	# 5 拿下比自己强的，带头的人（最先叠上去的）就长一点
 	for u in used:
 		if cards[u[0]].type == "person":
-			if points(u[0]) < need:
-				cards[u[0]].icons[u[1]] += 1
-				_count("grown")
-				_fx("link", card_center(u[0]), card_center(u[0]), "")
+			_xp(u[0], need)
 			break
 	# 6 红边用到外面，留一根线
 	var red: Array = used.filter(func(u): return u[2])
@@ -1190,6 +1288,7 @@ func _win(target: int, need: int, used: Array) -> void:
 		if int(cards[mc].rank) < Defs.METHOD_MAX and need >= int(cards[mc].rank) * Defs.METHOD_GROW:      # 办成一件比它强的事，方法也长一级
 			cards[mc].rank += 1
 			_count("method_grown")
+			_deed("refine", at)
 			_fx("link", card_center(mc), card_center(mc), "")
 	# 4 东西和现金用掉，人回去
 	_use(used.filter(func(u): return not stays(u[0])).map(func(u): return u[0]), at)
@@ -1199,6 +1298,10 @@ func _win(target: int, need: int, used: Array) -> void:
 	got[c.obj] = true
 	held.erase(c.obj)
 	say(Loc.msg("log.took." + how, [c.name]))
+	if hunter and mc == -1 and red.is_empty():      # 来查你的人，没动武就收服了
+		_deed("spare", at)
+	if freed != -1:      # 被扣走的自己人带回来了
+		_deed("rescue", at)
 	if freed != -1 and cards.has(freed):
 		_free(freed)
 	_home(crew.filter(func(id): return cards.has(id)))
@@ -1213,6 +1316,7 @@ func _win(target: int, need: int, used: Array) -> void:
 			_learn(eid)
 		var cash := worth(target)
 		_drop_card(target)
+		_count("$account", cash)
 		_give("cash", cash, at)
 	else:
 		_to(c.stack, _own_spot(c.type))
@@ -1288,11 +1392,15 @@ func loud(mc: int) -> float:
 
 
 ## 清洗：你自己的一个人或一处地点没了，查到它的线断在这儿。不暴露：这本身就是代价
-func _purge(target: int, sold := false) -> void:
+func _purge(target: int, sold := false, quiet := false) -> void:
 	var at := card_center(target)
-	_count("offloaded" if sold else "purged")
-	say(Loc.msg("log.offloaded" if sold else "log.purged", [cards[target].name]))
+	if not quiet and not sold and cards[target].own and ["person", "place"].has(cards[target].type):      # 除掉自己人、毁掉自己的地方：冷酷
+		_deed("purge", at)
+	if not quiet:
+		_count("offloaded" if sold else "purged")
+		say(Loc.msg("log.offloaded" if sold else "log.purged", [cards[target].name]))
 	if sold:      # 脱手：换回现金
+		_count("$offload", int(cards[target].get("level", 1)) + Defs.OFFLOAD_CASH)
 		_give("cash", int(cards[target].get("level", 1)) + Defs.OFFLOAD_CASH, at)
 	_home(stacks[cards[target].stack].cards.filter(func(id): return id != target))
 	for h in hunts.keys():
@@ -1398,6 +1506,15 @@ func _clean(who: int) -> void:
 ## 那家派一个人来查 who（你的人或你的地方）。查完就动手（_strike）。
 ## 他带什么本事，就是来干什么的：带武力的来杀人、来夺地方；带权谋的来绑人。本事几点 = 那家的级别。
 func _send(org: int, who: int) -> void:
+	if stage >= Defs.FOE_STAGE:      # 他们派人来了：那家有一个人从此认得你
+		var know: Array = seats(org).filter(func(o): return world.objs[o].kind == "person" and not got.has(o) and not gone.has(o) and not world.objs[o].get("foe", false))
+		if not know.is_empty():
+			var f: int = know[rng.randi_range(0, know.size() - 1)]
+			world.objs[f].foe = true
+			_count("foes")
+			if card_of.has(f):
+				cards[card_of[f]].foe = true
+				_fx("hit", card_center(card_of[f]), card_center(card_of[f]), "")
 	var plan: Array = Defs.HUNT[int(world.objs[org].level)]
 	var also: Array = cards.keys().filter(func(c): return c != who and mine(c) and cards[c].obj != -1 and cards[c].type in ["person", "place"] \
 		and org_of(cards[c].obj) == org and not cards[c].has("captive") and not hunts.values().any(func(h): return h.tied == c))
@@ -1410,9 +1527,15 @@ func _send_one(org: int, who: int, time: float) -> void:
 	var names := {}
 	for o in world.objs.values():
 		names[o.name] = true
-	var obj := Gen.add_person(world, rng, Defs.HUNTER, [], "", names)
+	var kind: String = str(Defs.ORG_TYPES[world.objs[org].sub].icon) if cards[who].type == "person" and Defs.ORG_TYPES.has(world.objs[org].sub) else "force"
+	var role: String = Defs.HUNTERS[kind]
+	if Defs.ORG_TYPES.has(world.objs[org].sub) and Defs.ORG_TYPES[world.objs[org].sub].icon == "force":
+		if cards[who].type == "place":
+			role = Defs.BOMBER
+		elif cards[who].type == "person" and int(world.objs[org].level) >= Defs.SNIPER_LEVEL:
+			role = Defs.SNIPER
+	var obj := Gen.add_person(world, rng, role, [], "", names)
 	gone[obj] = true
-	var kind := "plot" if cards[who].type == "person" and rng.randf() < Defs.SNATCH else "force"
 	world.objs[obj].icons = {kind: int(world.objs[org].level)}
 	var boss := -1
 	var contacts := seats(org).filter(func(o): return world.objs[o].kind == "person" and not got.has(o))
@@ -1448,7 +1571,8 @@ func _hunt(dt: float) -> void:
 		if not mine(hunts[h].tied):
 			_call_off(h)
 			continue
-		hunts[h].left -= dt
+		var hid: bool = cards[h].sub == Defs.SNIPER and cards[base(hunts[h].tied)].own and cards[base(hunts[h].tied)].type == "place"
+		hunts[h].left -= dt * (Defs.SNIPER_HIDE if hid else 1.0)
 		if hunts[h].left <= 0.0:
 			_strike(h)
 
@@ -1496,13 +1620,34 @@ func _strike(h: int) -> void:
 	var sid: int = cards[who].stack
 	stacks[sid].holder = 0
 	var name_: String = cards[who].name
-	if carried(stacks[sid].cards.filter(func(c): return cards[c].own), "force") >= points(h):
+	if cards[h].sub != Defs.SNIPER and carried(stacks[sid].cards.filter(func(c): return cards[c].own), "force") >= points(h):
 		say(Loc.msg("log.repelled", [name_, world.objs[org].name]))
 		_count("repelled")
 		_fx("hit", card_center(h), card_center(h), "")      # 守住了：来的人死在这儿
 		_call_off(h)
 		if not my_people().has(who) and not hunts.values().any(func(x): return x.tied == who):      # 地方、组织、人手守住了，线索就断了；特工身上的要去安全屋躲掉
 			cards[who].erase("hot")
+		return
+	var bait := -1      # 反制的卡：他带的本事认哪一样，你手里又有，他拿走的就是它
+	if cards[who].type == "person":
+		for k in Defs.DECOYS:
+			if cards[h].icons.has(k):
+				for c in cards.keys():
+					if c != who and cards[c].own and cards[c].sub == Defs.DECOYS[k] and not cards[c].has("captive") \
+							and (not cards[c].has("double") or int(cards[c].double) == who):      # 替身只顶他连着的那个人
+						bait = c
+						break
+	if bait != -1:
+		say(Loc.msg("log.decoy", [world.objs[org].name, cards[bait].name]))
+		_count("decoyed")
+		var sender: int = int(hunts[h].boss)
+		_call_off(h)
+		_purge(bait, false, true)
+		if result == "" and sender != -1 and not got.has(sender) and not gone.has(sender):      # 反过来查明了：派他来的人是谁、连着什么
+			if not card_of.has(sender):
+				_put(sender, Defs.BOARD.get_center())
+			for eid in world.adj[sender].duplicate():
+				_learn(eid)
 		return
 	_count("snatched")
 	_fx("hit", card_center(who), card_center(who), "")
@@ -1527,6 +1672,11 @@ func _strike(h: int) -> void:
 			if boxed.has(lost):
 				boxed.erase(lost)
 			_retake(lost, cards[who].obj)
+	elif cards[who].type == "place" and cards[h].sub == Defs.BOMBER:      # 爆破：地方没了
+		say(Loc.msg("log.blasted", [world.objs[org].name, name_]))
+		_count("blasted")
+		_call_off(h)
+		_purge(who, false, true)
 	elif cards[who].type == "place":
 		say(Loc.msg("log.retaken", [world.objs[org].name, name_]))
 		_call_off(h)
@@ -1535,6 +1685,34 @@ func _strike(h: int) -> void:
 		say(Loc.msg("log.killed", [world.objs[org].name, name_]))
 		_call_off(h)
 		_kill(who)
+	elif cards[h].icons.has("tech"):      # 查账的：不动人，冻结你的现金（变成被追踪的，要洗过才能花）
+		var frozen: Array = purse().slice(0, points(h))
+		say(Loc.msg("log.frozen", [world.objs[org].name, frozen.size()]))
+		_count("frozen", frozen.size())
+		_call_off(h)
+		_use(frozen, card_center(who))
+		if not frozen.is_empty():
+			_give_marked(frozen.size(), card_center(who))
+	elif cards[h].icons.has("talk") and cards[who].obj != -1:      # 说客：他不再是你的人，回到线索板上
+		say(Loc.msg("log.turned", [world.objs[org].name, name_]))
+		_count("turned")
+		_call_off(h)
+		for lid in links.keys():
+			if links[lid].a == who:
+				links.erase(lid)
+		if stacks[sid].cards.size() > 1:
+			stacks[sid].cards.erase(who)
+			_touch(sid)
+			_add_to_stack(who, _new_stack(card_pos(who)))
+		for k in ["hot", "staff", "train", "able"]:
+			cards[who].erase(k)
+		buffer.erase(who)
+		manage.erase(who)
+		cards[who].level = int(cards[who].level) + Defs.PERSON_EXTRA + 1
+		_retake(who, org)
+		if my_people().is_empty():
+			result = "lose"
+			links.clear()
 	else:
 		say(Loc.msg("log.snatched", [world.objs[org].name, name_]))
 		for lid in links.keys():
@@ -1607,6 +1785,7 @@ func _payday() -> void:
 			short += 1
 			_expose(who, -1)
 		else:
+			_count("$cover", cost)
 			_use(money.slice(money.size() - cost), card_center(who))
 	_count("unpaid", short)
 	for c in cards.keys():      # 还暴露着、眼下没人在查的：他们再派人来
@@ -1618,10 +1797,12 @@ func _payday() -> void:
 			manage.erase(a)
 			continue
 		if Defs.CLEAN_INCOME.has(cards[oc].sub):
+			_count("$income")
 			_give("cash", 1, card_center(oc))
 		else:
 			_give_marked(1, card_center(oc))
 		_count("income")
+	_stock()      # 黑市换一批货
 	if paydays % Defs.REGROW_EVERY == 0:      # 别人的组织长回来：账户被拿走了开个新的，人没了来个新的。归你的组织不长
 		var names := {}
 		for o in world.objs.values():
@@ -1661,6 +1842,7 @@ func _give_marked(n: int, near: Vector2) -> void:
 	var fresh: Array = []
 	for k in n:
 		var cid := _make("cash")
+		_count("$marked")
 		cards[cid].name = "@card.marked"
 		cards[cid].marked = true
 		_add_to_stack(cid, sid)
@@ -1795,19 +1977,22 @@ func _answer(sid: int) -> void:
 	if job.get("case", false):      # 第一个案子：查出他是事务所的人，找到他留下的定金。不算一件委托
 		job = {}
 		say("@log.case")
+		_count("$case", Defs.CASE_CASH)
 		_give("cash", Defs.CASE_CASH, at)
 		return
 	job = {}
 	jobs_done += 1
 	job_t = Defs.JOB_GAP if jobs_out < Defs.JOBS_FRESH else Defs.JOB_GAP_LATE
 	say("@log.job")
-	var pool: Array = [Defs.PAY[0]] + Gen._shuffled(rng, Defs.PAY.slice(1)).slice(0, 2)      # 总有一样是现金：再穷也有路走
+	var late: Array = Defs.PAY_LATE.filter(func(r): return stage >= int(r.from) and not (r.what == "double" and my_people().all(func(p): return double_of(p) != -1)))
+	var base: Array = Gen._shuffled(rng, Defs.PAY_BASE)
+	var pool: Array = [Defs.PAY[0], base[0], base[1] if late.is_empty() else late[rng.randi_range(0, late.size() - 1)]]      # 总有一样是现金：再穷也有路走
 	pool = Gen._shuffled(rng, pool)
 	for k in 3:
 		var nsid := _new_stack(Defs.PICK_POS + Vector2(k * Defs.DESK_STEP.x, 0))
-		for i in pool[k][1] * twice:
-			var icon: String = pool[k][0] if Defs.ICONS.has(pool[k][0]) else ""
-			var c := _make("item" if icon != "" else pool[k][0], icon)
+		var row: Dictionary = pool[k]
+		for i in (int(row.n) + (1 if row.get("grow", false) and stage >= Defs.PAY_GROW else 0)) * (1 if row.get("one", false) else twice):
+			var c := _pay_card(row)
 			cards[c].own = false
 			cards[c].pick = true
 			_add_to_stack(c, nsid)
@@ -1817,11 +2002,256 @@ func _answer(sid: int) -> void:
 		result = "lose"
 
 
+## 一张氛围卡：带 1 点那一样，过一阵消退
+func _give_mood(key: String, near: Vector2) -> int:
+	var cid := _make("item", str(Defs.MOODS[key].icon))
+	cards[cid].name = "@mood." + key
+	cards[cid].sub = Defs.MOOD_SUB
+	cards[cid].mood = key
+	cards[cid].worth = 1
+	cards[cid].left = Defs.MOOD_LIFE
+	_add_to_stack(cid, _new_stack(_own_spot("item")))
+	_fx_cards("out", [cid], near)
+	_count("mood_" + key)
+	say(Loc.msg("log.mood", ["@mood." + key]))
+	return cid
+
+
+## 做了一件算路线的事（Defs.DEEDS）：那条路线攒够分，来一张它的氛围
+func _deed(key: String, near: Vector2) -> void:
+	var row: Array = Defs.DEEDS[key]
+	_count("deed_" + key)
+	var k := "path_" + str(row[0])
+	tale[k] = int(tale.get(k, 0)) + int(row[1])
+	if rng.randf() < Defs.mood_odds(int(tale[k])):      # 不是攒够就给：攒得越多越可能来
+		tale[k] = 0
+		_give_mood(str(row[0]), near)
+
+
+## 升一级要多少经验
+func xp_need(who: int) -> int:
+	return maxi(1, points(who)) * Defs.XP_STEP
+
+
+## 得了经验；攒够就升级
+func _xp(who: int, n: int) -> void:
+	cards[who].xp = int(cards[who].get("xp", 0)) + n
+	while int(cards[who].xp) >= xp_need(who):
+		cards[who].xp = int(cards[who].xp) - xp_need(who)
+		_level(who)
+
+
+## 升一级：长哪一样
+func _level(who: int) -> void:
+	var icons: Dictionary = cards[who].icons
+	var mine: Array = icons.keys().filter(func(k): return int(icons[k]) > 0)
+	var k := best_icon(who)
+	if k == "" or int(icons[k]) >= Defs.SECOND_AT:
+		var pool: Array = mine
+		if mine.size() < Defs.SKILLS_MAX:      # 擅长的到头了：长出另一样。受训时定过的，就是那一样
+			pool = Defs.ICONS.keys().filter(func(x): return not mine.has(x))
+			if pool.has(cards[who].get("second", "")):
+				pool = [cards[who].second]
+		k = pool[rng.randi_range(0, pool.size() - 1)]
+	icons[k] = int(icons.get(k, 0)) + 1
+	_count("grown")
+	_fx("level", card_center(who), card_center(who), "")
+	say(Loc.msg("log.levelup", [cards[who].name, "@icon." + k, int(icons[k])]))
+
+
+func _vice(near: Vector2) -> void:
+	_deed("vice", near)
+
+
+## 氛围消退；同一种凑够了并成名声
+func _moods(dt: float) -> void:
+	var by := {}
+	for c in cards.keys():
+		if not cards.has(c) or not cards[c].has("left"):
+			continue
+		cards[c].left -= dt
+		if cards[c].left <= 0.0 and stacks[cards[c].stack].cards.size() == 1:      # 正带着用的，用完再退
+			_fx("hit", card_center(c), card_center(c), "")
+			_remove_card(c)
+			continue
+		if stacks[cards[c].stack].cards.size() == 1 and stacks[cards[c].stack].holder == 0:
+			by[cards[c].mood] = by.get(cards[c].mood, []) + [c]
+	for key in by:
+		if by[key].size() < Defs.MOOD_MERGE:
+			continue
+		var at := card_center(by[key][0])
+		var spot := Vector2(stacks[cards[by[key][0]].stack].x, stacks[cards[by[key][0]].stack].y)
+		for c in by[key].slice(0, Defs.MOOD_MERGE):
+			_fx_cards("out", [c], at)
+			_remove_card(c)
+		var into: String = Defs.MOODS[key].into
+		var f := _make("item", str(Defs.MOODS[key].fame))
+		cards[f].name = "@fame." + into
+		cards[f].sub = Defs.FAME_SUB
+		cards[f].mood = key
+		cards[f].fame = key
+		cards[f].worth = 1
+		_add_to_stack(f, _new_stack(spot))
+		_fx("link", at, at, "")
+		_count("fame_" + key)
+		say(Loc.msg("log.fame", ["@fame." + into]))
+
+
+## 你的医院、实验室收血浆、器官：不用人，钱比黑市少，不算黑市买卖
+func _clinic(sid: int, dt: float) -> bool:
+	var s: Dictionary = stacks[sid]
+	var b: Dictionary = cards[s.cards[0]]
+	if not (b.own and b.type == "place" and Defs.CLINICS.has(b.does)):
+		return false
+	var got_: Array = s.cards.slice(1).filter(func(c): return cards[c].type == "item" and Defs.CLINIC_TAKES.has(cards[c].sub))
+	if got_.is_empty():
+		return false
+	s.progress += dt / 5.0
+	if s.progress >= 1.0:
+		s.progress = 0.0
+		var at := card_center(s.cards[0])
+		var n: int = maxi(1, int(Defs.WORTH[cards[got_[0]].sub]) - Defs.CLINIC_LESS)
+		_use([got_[0]], at)
+		_give("cash", n, at)
+		_count("$sale", n)
+		_count("clinic")
+		_deed("lab" if b.does == "lab" else "heal", at)
+	return true
+
+
+## 黑市换一批货：没人在谈的旧货收走，按格子摆新的。你有几处能进货的设施，就多摆几件
+func _stock() -> void:
+	if stage < Defs.OFFER_STAGE:
+		return
+	for c in cards.keys():
+		if cards.has(c) and cards[c].has("offer") and stacks[cards[c].stack].cards.size() == 1:
+			_remove_card(c)
+	var n: int = mini(Defs.OFFER_MAX, Defs.OFFER_BASE + cards.values().filter(func(c): return c.own and c.type == "place" and Defs.OFFER_MORE.has(c.does)).size())
+	var rows: Array = Gen._shuffled(rng, Defs.OFFERS.filter(func(r): return stage >= int(r.from) \
+		and not (r.what == "method" and cards.values().any(func(c): return c.get("method", "") == r.method))))
+	n -= cards.values().filter(func(c): return c.has("offer")).size()      # 还有人在谈的那几件留着
+	for slot in Defs.OFFER_SLOTS + range(Defs.OFFER_MAX).map(func(_i): return null):      # 黑市周围摆不下，就摆到你这边的空位上
+		var pos: Vector2 = Defs.MARKET_POS + slot * Defs.DESK_STEP if slot != null else _desk_spot()
+		if rows.is_empty() or n <= 0:
+			break
+		if slot != null and _blocked(pos):
+			continue      # 这一格有卡
+		n -= 1
+		var row: Dictionary = rows.pop_back()
+		var c := _pay_card(row)
+		cards[c].own = false
+		cards[c].offer = true
+		if row.has("fame"):
+			cards[c].fame = row.fame
+		cards[c].level = int(row.price) - 1
+		_add_to_stack(c, _new_stack(pos))
+		_fx_cards("out", [c], Defs.MARKET_POS)
+	_orders([])
+
+
+## 黑市旁边挂收购单：没人理的旧单撤掉，再挂新的。收的是值钱的东西（WORTH）里，桌上见得到的那几样
+func _orders(skip: Array) -> void:
+	for c in cards.keys():
+		if cards.has(c) and cards[c].has("asks") and stacks[cards[c].stack].cards.size() == 1:
+			_remove_card(c)
+	var seen_subs: Array = Defs.WORTH.keys().filter(func(k): return cards.values().any(func(c): return c.type == "item" and c.sub == k and (c.own or c.has("offer"))))
+	var subs: Array = Gen._shuffled(rng, seen_subs if not seen_subs.is_empty() else Defs.WORTH.keys())
+	var n: int = Defs.ORDERS - cards.values().filter(func(c): return c.has("asks")).size()
+	for slot in Defs.OFFER_SLOTS + range(Defs.ORDERS).map(func(_i): return null):
+		var pos: Vector2 = Defs.MARKET_POS + slot * Defs.DESK_STEP if slot != null else _desk_spot()
+		if n <= 0 or subs.is_empty():
+			break
+		if slot != null and (_blocked(pos) or skip.has(pos)):
+			continue
+		n -= 1
+		var sub: String = subs.pop_back()
+		var c := _new_card("place", Loc.msg("order.name", [sub]))
+		cards[c].merge({"own": true, "does": "order", "asks": sub, "pays": int(Defs.WORTH[sub]) + Defs.ORDER_MORE}, true)
+		_add_to_stack(c, _new_stack(pos))
+		_fx_cards("out", [c], Defs.MARKET_POS)
+
+
+## 买下黑市的一件货：现金用掉，卡归你
+func _buy(sid: int) -> void:
+	var s: Dictionary = stacks[sid]
+	var target: int = s.cards[0]
+	var at := card_center(target)
+	var need := price(target)
+	_use(s.cards.slice(1).filter(func(c): return cards[c].type == "cash" and not cards[c].has("marked")).slice(0, need), at)
+	if Defs.WORTH.has(cards[target].sub):
+		_vice(at)
+	_count("shopped")
+	_count("$shop", need)
+	say(Loc.msg("log.bought", [cards[target].name]))
+	_home(stacks[sid].cards.slice(1))
+	var c: Dictionary = cards[target]
+	c.own = true
+	c.level = 0
+	c.erase("offer")
+	c.erase("fame")
+	if c.obj != -1:
+		got[c.obj] = true
+	stacks[sid].progress = 0.0
+	_to(c.stack, _own_spot(c.type))
+	_fx("link", at, at, "")
+
+
+## 酬劳里的一张卡（PAY 的一行）
+func _pay_card(row: Dictionary) -> int:
+	var c := -1
+	match str(row.what):
+		"marked":
+			c = _make("cash")
+			cards[c].name = "@card.marked"
+			cards[c].marked = true
+		"made":
+			var w: Dictionary = Defs.WORKS[row.does]
+			c = _make("item", str(w.icon))
+			cards[c].name = "@made." + str(row.does)
+			cards[c].sub = w.made
+		"thing":
+			c = _make("item")      # 没有图标：不出点数，拿去卖
+			cards[c].name = "@thing." + str(row.key)
+			cards[c].sub = row.sub
+		"place":
+			c = _new_card("place", "@site." + str(row.does))
+			cards[c].does = row.does
+			cards[c].sub = row.sub
+		"method":
+			c = _new_card("item", "@method.%s.name" % row.method)
+			cards[c].sub = Defs.METHOD_SUB
+			cards[c].method = row.method
+			cards[c].rank = 1
+		"talent":
+			var names := {}
+			for o in world.objs.values():
+				names[o.name] = true
+			var obj := Gen.add_person(world, rng, Defs.TALENT_SUB, [], "", names)
+			world.objs[obj].icons = {Defs.ICONS.keys()[rng.randi_range(0, Defs.ICONS.size() - 1)]: int(row.get("pts", 2))}
+			world.objs[obj].able = true
+			gone[obj] = true      # 不在真相图里：委托不会问到他
+			c = _new_card("person", world.objs[obj].name, obj)
+			cards[c].sub = Defs.TALENT_SUB
+			cards[c].icons = world.objs[obj].icons.duplicate()
+			cards[c].staff = true
+			cards[c].able = true
+		"double":
+			c = _new_card("person", "@double.unbound")
+			cards[c].staff = true      # 不是特工：不付掩护费
+			cards[c].sub = Defs.DECOYS.force
+			cards[c].double = -1      # 还没连着谁
+		_:
+			var icon: String = str(row.what) if Defs.ICONS.has(row.what) else ""
+			c = _make("item" if icon != "" else str(row.what), icon)
+	return c
+
+
 ## 三样里拿起哪一样，另外两样就没了
 func _choose(sid: int) -> void:
 	for id in picks:
 		for c in stacks[id].cards.duplicate():
 			if id == sid:
+				_count("$marked" if cards[c].has("marked") else "$job" if cards[c].type == "cash" else "+goods" if cards[c].type == "goods" else "+item")
 				cards[c].own = true
 				cards[c].erase("pick")
 			else:
@@ -1848,6 +2278,7 @@ func _next_stage() -> void:
 		2:
 			if tale.get("taken", 0) >= 2 or (tale.get("grown", 0) >= 1 and tale.get("taken", 0) >= 1):
 				stage = 3
+				_stock()
 				for key in Defs.STAGE_METHODS.get(3, []):      # 开始有地点了：脱手
 					_give_method(key, Defs.JOB_POS)
 				pay_left = Defs.FIRST_PAYDAY
@@ -1910,6 +2341,7 @@ func _begin() -> void:
 		_use([job.card], card_center(job.card))
 		job = {}
 		_give("cash", Defs.CASE_CASH, Defs.DESK)
+	_count("$case", Defs.START_CASH)
 	_give("cash", Defs.START_CASH, Defs.DESK)
 	job_t = 0.0
 	_next_job()
@@ -2001,6 +2433,12 @@ func _lines(cid: int) -> String:
 		out.append("@note.captive_able" if c.has("train") else "@note.captive")
 	elif c.has("train"):
 		out.append("@note.train")
+	elif c.has("foe") and not c.own:
+		out.append("@note.foe")
+	if outlaw(cid) and not c.has("foe"):
+		out.append(Loc.msg("note.outlaw", ["@fame." + str(Defs.MOODS[Defs.OUTLAW_FAME].into)]))
+	elif c.has("double"):
+		out.append("@note.double" if int(c.double) != -1 else "@note.double_free")
 	elif c.type == "person" and not vetted(cid):
 		out.append("@note.unvetted")
 	elif recruit_price(cid) > 0:
@@ -2009,10 +2447,16 @@ func _lines(cid: int) -> String:
 		out.append("@note.able")
 	elif c.type == "person" and c.has("staff") and not hunts.has(cid):
 		out.append("@note.staff")
+	if c.own and c.type == "person" and my_people().has(cid):
+		out.append(Loc.msg("note.xp", [int(c.get("xp", 0)), xp_need(cid)]))
+		if c.has("second") and c.icons.size() < Defs.SKILLS_MAX:
+			out.append(Loc.msg("note.second", ["@icon." + str(c.second)]))
 	if c.own and c.has("hot"):
 		out.append("@note.hot_person" if c.type == "person" else "@note.hot")
 	if watched(cid):
 		out.append("@note.watch")
+	if c.has("offer") and c.has("fame"):
+		out.append(Loc.msg("note.fame_need", ["@fame." + str(Defs.MOODS[c.fame].into)]))
 	if c.own and c.type == "org" and c.obj != hub and not manage.values().has(cid):
 		out.append("@note.unmanaged")
 	if c.own and buffer.values().has(cid):
@@ -2063,7 +2507,7 @@ func _face(cid: int) -> Array:
 		line.append(["arrow", ""])
 		match w.out:
 			"goods": line.append(["supplies", int(w.get("n", 1))])
-			"cash": line.append(["cash", int(w.get("n", 1))])
+			"cash": line.append(["cash", int(c.get("pays", w.get("n", 1)))])
 			"item": line.append([Defs.ICONS[w.icon].pic if w.has("icon") else "item", ""])
 		rows = [line]
 	elif Defs.TRAINS.has(c.does):
@@ -2095,9 +2539,30 @@ func _face(cid: int) -> Array:
 		sub = "@job.bring" if job.bring else "@job.find"
 	elif c.does == "market":
 		sub = "@market.sub"
+	elif c.does == "order":
+		sub = "@order.sub"
 	elif c.does == "house":
 		sub = "@house.sub"
 	return [c.type, sub, rows]
+
+
+## 稀有的卡（只影响画法，只分稀有和不稀有）：比同一类的基础卡厉害才算（作者 2026-12-28）。
+## 人：有特工资质（基础是普通人）。地点：招牌设施（基础是货场、工坊）。东西：比工坊做的一件值得多、卖得贵、或者动武不暴露。
+## 方法：升过级（基础是 1 级）。组织：级别到了 RARE_ORG。现金、物资、委托没有稀有的。
+func rare(cid: int) -> bool:
+	var c: Dictionary = cards[cid]
+	match c.type:
+		"person":
+			return c.has("able") and vetted(cid)
+		"place":
+			return Defs.ORG_TYPES.values().any(func(o): return o.sign[1] == c.does)
+		"item":
+			if c.has("method"):
+				return int(c.rank) > 1
+			return Defs.WORTH.has(c.sub) or (c.icon != "" and (worth(cid) >= Defs.RARE_THING or Defs.QUIET.has(c.sub)))
+		"org":
+			return c.obj != -1 and c.sub != "faction" and c.sub != "office" and int(world.objs[c.obj].get("level", 0)) >= Defs.RARE_ORG
+	return false
 
 
 func _rows(cid: int) -> Array:
@@ -2129,6 +2594,12 @@ func snapshot() -> Dictionary:
 				mark = 1
 			cs.append([cid, c.type, 0, 0, [], _lines(cid), c.name, [], mark, _face(cid)])      # 卡底不再摆带字的「?」：没翻开的就是价里那几个空心点
 			var x := {}
+			if c.type == "org" and c.sub == "faction":
+				x.cause = true      # 主张：画法和组织不同
+			if c.has("foe") and not c.own:
+				x.hunter = true      # 敌对的人和来找你的人一样画：色条是红的
+			if rare(cid):
+				x.rare = true      # 稀有：色条渐变，卡身上半染一层
 			if can_go(cid):
 				x.go = true      # 右上角有图钉：能从他这儿拉线出去查
 			if not c.own and not open_slots(cid).is_empty():
@@ -2149,6 +2620,10 @@ func snapshot() -> Dictionary:
 			if c.has("method"):
 				x.method = c.method
 				x.rank = int(c.rank)
+			if c.has("mood"):
+				x.mood = c.mood
+				if c.has("left"):
+					x.left = int(ceil(float(c.left)))
 			if c.has("marked"):
 				x.marked = true
 			if (c.own and c.type == "org" and c.obj != hub and c.obj != world.faction) or can_buffer(cid):

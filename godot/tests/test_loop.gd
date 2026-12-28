@@ -217,6 +217,50 @@ func _methods() -> void:
 	check("offload: a place of yours is sold for cash, whoever was after it is called off, the method stays", not st.cards.has(spare_place) and st.hunts.is_empty()
 		and st.purse().size() == purse0 + 2 + Defs.OFFLOAD_CASH and st.cards.has(off) and st.tale.get("offloaded", 0) == 1)
 	check("offload: it does nothing to a person", st.method_for(hire("talk", 1), [agent(), off]) == -1)
+	# 印刷间、暗港、暗室
+	for c in st.cards.keys().filter(func(c): return st.cards[c].has("marked")):
+		st._remove_card(c)
+	var press: int = ex
+	st.cards[press].does = "press"
+	onto(agent(), press)
+	for i in Defs.CRAFT_GOODS:
+		st._give("goods", 1, Defs.DESK)
+		onto(st.cards.keys().filter(func(c): return st.cards[c].type == "goods" and st.base(c) != press)[0], press)
+	purse0 = st.purse().size()
+	run(Defs.WORK_TIME + 0.5)
+	var printed: Array = st.cards.keys().filter(func(c): return st.cards[c].has("marked"))
+	check("press: a person and supplies print traced cash, which is not money yet", printed.size() == int(Defs.WORKS.press.n) and st.purse().size() == purse0)
+	var port: int = ex
+	st._home(st.stacks[st.cards[ex].stack].cards.slice(1))
+	st.cards[port].does = "port"
+	check("port: traced cash buys nothing there", not printed.is_empty() and not st.fits([printed[0]], st.cards[port].stack))
+	var arms0: int = st.cards.values().filter(func(c): return c.own and c.type == "item" and c.icon == "force" and not c.has("method")).size()
+	for i in int(Defs.WORKS.port.needs.cash):
+		onto(coin(), port)
+	run(6.0)
+	check("port: cash on a back harbour buys a weapon, nobody needed",
+		st.cards.values().filter(func(c): return c.own and c.type == "item" and c.icon == "force" and not c.has("method")).size() == arms0 + 1)
+	st.cards[ex].does = "barracks"
+	var rookie: int = agent()
+	st.cards[rookie].icons = {"force": Defs.DRILL_MAX - 1}
+	onto(rookie, ex)
+	for i in int(Defs.WORKS.barracks.needs.cash) * 2:
+		onto(coin(), ex)
+	purse0 = st.purse().size()
+	run(float(Defs.WORKS.barracks.time) * 2.0 + 1.0)
+	check("drill: cash on a barracks buys a point, once, then it stops at the cap",
+		st.points(rookie) == Defs.DRILL_MAX and st.purse().size() == purse0 - int(Defs.WORKS.barracks.needs.cash))
+	st._home(st.stacks[st.cards[ex].stack].cards.slice(1))
+	var den: int = ex
+	st.cards[den].does = "den"
+	var teacher: int = agent()
+	st.cards[teacher].icons = {"force": 2}
+	onto(teacher, den)
+	for i in int(Defs.LEARN.den.cash):
+		onto(coin(), den)
+	run(float(Defs.LEARN.den.time) + 0.5)
+	var lures: Array = st.cards.keys().filter(func(c): return st.cards[c].own and st.cards[c].get("method", "") == "lure")
+	check("learn: a back room teaches Lure: holds a person, exposes nobody", lures.size() == 1 and is_zero_approx(st.loud(lures[0])) and Defs.METHODS.lure.result == "hold")
 	fresh()
 	st.stage = 2
 	st.tale.taken = 2
@@ -818,6 +862,58 @@ func _talent() -> void:
 	run(all_ * 0.5 + 0.5)
 	check("train: done: the fee is spent, both come off the place, the recruit can be sent out", not st.cards[star].has("train") and st.can_go(star) and st.can_go(mentor)
 		and st.base(star) != house and st.base(mentor) != house and st.tale.get("trained", 0) == 1)
+	# 费曼学习法和名声定副属性
+	st.tale["trained"] = Defs.FEYNMAN_AT - 1
+	var star2 := hire("talk", 1)
+	st.cards[star2].train = Defs.TRAIN_TIME
+	var fam: int = st._make("item", "tech")
+	st.cards[fam].merge({"name": "@fame.progress", "sub": Defs.FAME_SUB, "mood": "calm", "fame": "calm", "worth": 1}, true)
+	st._add_to_stack(fam, st._new_stack(st._own_spot("item")))
+	var fey: int = st._give_method("feynman", Defs.DESK)
+	st.cards[mentor].xp = 0
+	var lvl: int = st.points(mentor)
+	onto(star2, house)
+	onto(mentor, house)
+	st._give("cash", 2, Defs.DESK)
+	onto(st.purse().filter(func(c): return st.base(c) != house)[-1], house)
+	check("feynman: the method and a repute go onto the training", onto(fey, house) and onto(fam, house))
+	run(Defs.TRAIN_TIME + 1.0)
+	check("feynman: with it, training takes twice as long", st.cards[star2].has("train"))
+	run(Defs.TRAIN_TIME + 1.0)
+	check("feynman: the trainer gains experience", not st.cards[star2].has("train") and (int(st.cards[mentor].get("xp", 0)) > 0 or st.points(mentor) > lvl))
+	check("feynman: the method and the repute are kept", st.cards.has(fey) and st.cards.has(fam))
+	check("repute: trained beside one, the recruit's second skill is set", st.cards[star2].get("second", "") == "tech")
+	st.cards[star2].icons = {"talk": Defs.SECOND_AT}
+	st._level(star2)
+	check("repute: and that is what grows at three", st.cards[star2].icons.get("tech", 0) == 1)
+	var all_four := {}
+	for key in Defs.MOODS:
+		all_four[Defs.MOODS[key].icon] = true
+		all_four[Defs.MOODS[key].fame] = true
+	check("second: between moods and reputes, all four skills can be chosen", Defs.ICONS.keys().all(func(k): return all_four.has(k)))
+	st._home(st.stacks[st.cards[house].stack].cards.slice(1))
+	var star3 := hire("talk", 1)
+	st.cards[star3].train = 0.01
+	var md: int = st._give_mood("cold", Defs.DESK)
+	onto(star3, house)
+	onto(mentor, house)
+	st._give("cash", 2, Defs.DESK)
+	onto(st.purse().filter(func(c): return st.base(c) != house)[-1], house)
+	check("second: a mood goes onto the training too", onto(md, house))
+	run(1.0)
+	check("second: it sets the second skill to what it carries, and is spent", st.cards[star3].get("second", "") == "force" and not st.cards.has(md))
+	st._home(st.stacks[st.cards[house].stack].cards.slice(1))
+	st.tale["trained"] = Defs.FEYNMAN_AT - 1
+	st._remove_card(fey)
+	st.cards[star2].train = 0.01
+	onto(star2, house)
+	onto(mentor, house)
+	st._give("cash", 6, Defs.DESK)
+	for cz2 in st.purse().filter(func(c): return st.base(c) != house).slice(0, 5):
+		onto(cz2, house)
+	run(1.0)
+	check("feynman: it is given when the second operative is trained", st.cards.values().any(func(c): return c.get("method", "") == "feynman"))
+	st._home(st.stacks[st.cards[house].stack].cards.slice(1))
 
 
 func _dig() -> void:
@@ -1042,6 +1138,346 @@ func _red() -> void:
 	check("7 strike: one who carries force kills", not st.cards.has(b) and st.tale.get("killed", 0) == 1)
 	for k in st.hunts.keys():
 		st._call_off(k)
+	# 来策反的、来查账的
+	var tz1 := hire("talk", 1)
+	var oz1: int = st.world.orgs[1]
+	if st.cards[tz1].obj != -1:
+		st._send(oz1, tz1)
+		var hz1: int = st.hunts.keys()[0]
+		st.cards[hz1].icons = {"talk": 2}
+		run(float(Defs.HUNT[int(st.world.objs[oz1].level)][1]) + 0.5)
+		check("7 turn: one who carries standing turns them: yours no more, back on the board, still there", st.cards.has(tz1) and not st.cards[tz1].own and not st.cards[tz1].has("hostage") and st.tale.get("turned", 0) == 1)
+		for k in st.hunts.keys():
+			st._call_off(k)
+	var tz2 := hire("plot", 1)
+	for i in 3:
+		coin()
+	var cleanz: int = st.purse().size()
+	st._send(oz1, tz2)
+	var hz2: int = st.hunts.keys()[0]
+	st.cards[hz2].icons = {"tech": 2}
+	run(float(Defs.HUNT[int(st.world.objs[oz1].level)][1]) + 0.5)
+	check("7 freeze: one who carries tech touches nobody; your cash turns traced", st.cards.has(tz2) and st.cards[tz2].own and st.purse().size() == cleanz - 2
+		and st.cards.values().filter(func(x): return x.has("marked")).size() >= 2)
+	for k in st.hunts.keys():
+		st._call_off(k)
+	for x in st.cards.keys().filter(func(x): return st.cards[x].has("marked")):
+		st._remove_card(x)
+	# 反制的卡、爆破、狙击、敌对
+	var tz3 := hire("plot", 1)
+	var fake: int = st._make("item", "plot")
+	st.cards[fake].sub = Defs.DECOYS.tech
+	st._add_to_stack(fake, st._new_stack(Defs.DESK))
+	var cleanz3: int = st.purse().size()
+	st._send(oz1, tz3)
+	var hz3: int = st.hunts.keys()[0]
+	st.cards[hz3].icons = {"tech": 2}
+	run(float(Defs.HUNT[int(st.world.objs[oz1].level)][1]) + 0.5)
+	check("decoy: an auditor takes the decoy account and leaves your cash alone", not st.cards.has(fake) and st.purse().size() == cleanz3 and st.tale.get("decoyed", 0) == 1)
+	st.cards[tz3].erase("staff")
+	var other := hire("tech", 1)
+	st.cards[other].erase("staff")
+	var dbl: int = st._pay_card({"what": "double", "n": 1})
+	st.cards[dbl].own = true
+	st._add_to_stack(dbl, st._new_stack(Defs.DESK))
+	check("double: fresh from the reward it is tied to nobody", st.double_of(tz3) == -1 and not st.my_people().has(dbl))
+	onto(dbl, tz3)
+	check("double: stacked onto an operative of yours it is tied to them; it draws no cover fee", st.double_of(tz3) == dbl and not st.my_people().has(dbl) and st.cards[dbl].stack != st.cards[tz3].stack)
+	var dbl2: int = st._pay_card({"what": "double", "n": 1})
+	st.cards[dbl2].own = true
+	st._add_to_stack(dbl2, st._new_stack(Defs.DESK))
+	onto(dbl2, tz3)
+	check("double: one each", int(st.cards[dbl2].double) == -1)
+	st._remove_card(dbl2)
+	st.stage = 4
+	var seen_pay := {}
+	for i in 40:
+		for k in Defs.PAY_LATE:
+			if st.stage >= int(k.from):
+				var pc: int = st._pay_card(k)
+				seen_pay[str(k.what) + str(k.get("does", k.get("key", k.get("method", ""))))] = st.cards.has(pc)
+				if st.cards[pc].stack == 0 and st.cards[pc].sub == "假账户":
+					st._add_to_stack(pc, st._new_stack(st._desk_spot()))
+					st._remove_card(pc)
+	check("pay: the later rewards are a traced pile, dear goods, quiet arms, a decoy account and a double", seen_pay.size() >= 8)
+	for x in st.cards.keys().filter(func(x): return not st.cards[x].own and st.cards[x].stack == 0 if st.cards[x].has("stack") else false):
+		st._remove_card(x)
+	st._send(oz1, other)
+	var hz7: int = st.hunts.keys()[0]
+	st.cards[hz7].icons = {"force": 9}
+	run(float(Defs.HUNT[int(st.world.objs[oz1].level)][1]) + 0.5)
+	check("double: it stands in only for its own principal", not st.cards.has(other) and st.cards.has(dbl))
+	for k in st.hunts.keys():
+		st._call_off(k)
+	st._send(oz1, tz3)
+	var hz4: int = st.hunts.keys()[0]
+	st.cards[hz4].icons = {"force": 9}
+	run(float(Defs.HUNT[int(st.world.objs[oz1].level)][1]) + 0.5)
+	check("double: a killer kills the double, not the one he came for", st.cards.has(tz3) and not st.cards.has(dbl))
+	for k in st.hunts.keys():
+		st._call_off(k)
+	var bombed := outside("place", 1)
+	if bombed != -1:
+		st.cards[bombed].own = true
+		st.cards[bombed].does = "yard"
+		st.got[st.cards[bombed].obj] = true
+		st._to(st.cards[bombed].stack, st._desk_spot())
+		var wk := hire("tech", 1)
+		st.cards[wk].erase("staff")
+		onto(wk, bombed)
+		check("idle: a place works while nobody is after it", st.job_at(st.cards[bombed].stack) == "yard")
+		st._send(oz1, bombed)
+		var hz5: int = st.hunts.keys().filter(func(k): return st.hunts[k].tied == bombed)[0]
+		check("idle: a place somebody is after stops working", st.job_at(st.cards[bombed].stack) == "")
+		st.cards[hz5].sub = Defs.BOMBER
+		st.cards[hz5].icons = {"force": 9}
+		run(float(Defs.HUNT[int(st.world.objs[oz1].level)][1]) + 0.5)
+		check("bomb: a bomber does not take the place back, it is gone; the person in it lives", not st.cards.has(bombed) and st.cards.has(wk))
+		for k in st.hunts.keys():
+			st._call_off(k)
+	var hideout := outside("place", 1)
+	var tz6 := hire("plot", 1)
+	st.cards[tz6].icons = {"force": 50}
+	st._send(oz1, tz6)
+	var hz6: int = st.hunts.keys()[0]
+	st.cards[hz6].sub = Defs.SNIPER
+	st.cards[hz6].icons = {"force": 1}
+	var t0: float = st.hunts[hz6].left
+	run(4.0)
+	var open_air: float = t0 - st.hunts[hz6].left
+	if hideout != -1:
+		st.cards[hideout].own = true
+		st.cards[hideout].does = "yard"
+		st.got[st.cards[hideout].obj] = true
+		st._to(st.cards[hideout].stack, st._desk_spot())
+		st.cards[tz6].erase("staff")
+		onto(tz6, hideout)
+		t0 = st.hunts[hz6].left
+		run(4.0)
+		check("sniper: hidden in a place of yours, his clock runs slow", st.base(tz6) == hideout and t0 - st.hunts[hz6].left < open_air * 0.5)
+		st._home([tz6])
+	run(st.hunts[hz6].left + 0.5)
+	check("sniper: force does not hold him off", not st.cards.has(tz6))
+	for k in st.hunts.keys():
+		st._call_off(k)
+	var foe := hire("plot", 1)
+	st.cards[foe].own = false
+	st.cards[foe].foe = true
+	var fa := hire("talk", 1)
+	st.cards[fa].erase("staff")
+	st.cards[fa].icons = {"talk": 50}
+	check("foe: nothing you say reaches a hostile person", st.power(foe, [fa])[0] == 0 and st.power(foe, [fa, coin()])[0] == 0)
+	var ab: int = st._give_method("abduct", Vector2.ZERO)
+	var kl: int = st._give_method("kill", Vector2.ZERO)
+	st.cards[fa].icons = {"force": 50}
+	check("foe: they cannot be held, only removed", st.method_for(foe, [fa, ab]) == -1 and st.method_for(foe, [fa, kl]) == kl and st.power(foe, [fa, kl])[1] >= 50)
+	st._remove_card(ab)
+	st._remove_card(kl)
+	# 黑市的货
+	st.stage = 4
+	st._stock()
+	var shelf := func() -> Array: return st.cards.keys().filter(func(x): return st.cards[x].has("offer"))
+	check("shop: the black market lays out goods for cash", shelf.call().size() == Defs.OFFER_BASE and shelf.call().all(func(x): return not st.cards[x].own and st.wants(x).any == ["cash"]))
+	var good: int = shelf.call()[0]
+	var buyer := hire("talk", 1)
+	st.cards[buyer].erase("staff")
+	st.cards[buyer].icons = {"talk": 50}
+	onto(buyer, good)
+	run(Defs.TAKE_TIME + 0.5)
+	check("shop: skill buys nothing there", not st.cards[good].own)
+	st._home([buyer])
+	var cost: int = st.price(good)
+	var before: int = st.purse().size() + cost
+	onto(buyer, good)
+	for i in cost:
+		onto(coin(), good)
+	run(Defs.TAKE_TIME + 0.5)
+	check("shop: an operative with the price in cash buys it; it is yours", st.cards.has(good) and st.cards[good].own and not st.cards[good].has("offer") and st.tale.get("shopped", 0) == 1 and st.base(buyer) != good)
+	var wing := outside("place", -1)
+	if wing != -1:
+		st.cards[wing].own = true
+		st.cards[wing].does = Defs.OFFER_MORE[0]
+	st._stock()
+	check("shop: a new lot every sweep; a place that brings goods in makes the shelf longer", shelf.call().size() == Defs.OFFER_BASE + (1 if wing != -1 else 0) and not shelf.call().has(good))
+	var kinds := {}
+	for r in Defs.OFFERS:
+		var oc: int = st._pay_card(r)
+		kinds[r.what] = true
+		if r.what != "place":
+			st._add_to_stack(oc, st._new_stack(st._desk_spot()))
+			st._remove_card(oc)
+		if r.what == "place":
+			st.cards[oc].own = true
+			st._add_to_stack(oc, st._new_stack(st._own_spot("place")))
+			var w2 := hire("tech", 1)
+			st.cards[w2].erase("staff")
+			if r.does == "yard":
+				onto(w2, oc)
+				check("shop: a place bought there works like any other", st.job_at(st.cards[oc].stack) == "yard")
+				st._home([w2])
+	check("shop: places, methods, prospects, arms and contraband are all on the list", ["place", "method", "talent", "thing", "made", "force"].all(func(k): return kinds.has(k)))
+	var blood: int = st._pay_card({"what": "thing", "key": "plasma", "sub": "血浆"})
+	st._add_to_stack(blood, st._new_stack(st._own_spot("item")))
+	var mkz: int = st.cards.keys().filter(func(x): return st.cards[x].does == "market")[0]
+	var purse_b: int = st.purse().size()
+	check("plasma: it carries no skill at all", not Defs.ICONS.keys().any(func(k): return st.carries(blood).has(k)))
+	onto(blood, mkz)
+	run(6.0)
+	check("plasma: it is there to be sold, for what it is worth", not st.cards.has(blood) and st.purse().size() == purse_b + int(Defs.WORTH["血浆"]))
+	for row2 in [{"what": "thing", "key": "organ", "sub": "器官", "price": 2}, {"what": "force", "n": 1, "price": 2}]:
+		var g2: int = st._pay_card(row2)
+		st.cards[g2].own = false
+		st.cards[g2].offer = true
+		st.cards[g2].level = 1
+		st._add_to_stack(g2, st._new_stack(st._desk_spot()))
+		var b2 := hire("talk", 1)
+		st.cards[b2].erase("staff")
+		var red2: bool = st.watched(g2)
+		var had_hunts: Array = st.hunts.keys()
+		onto(b2, g2)
+		onto(coin(), g2)
+		onto(coin(), g2)
+		run(Defs.TAKE_TIME + 0.5)
+		check("illicit: buying %s off the shelf exposes nobody" % row2.what, st.cards[g2].own and not red2 and not st.cards[b2].has("hot"))
+		st.cards[b2].erase("hot")
+		for hz in st.hunts.keys():
+			if not had_hunts.has(hz):
+				st._call_off(hz)
+				st.hunts.erase(hz)
+	# 经验和升级
+	var ag := hire("talk", 1)
+	st.cards[ag].erase("staff")
+	st.cards[ag].icons = {"talk": 2}
+	st.cards[ag].xp = 0
+	st._xp(ag, 3)
+	check("xp: experience piles up; not enough, no level", st.cards[ag].icons == {"talk": 2} and int(st.cards[ag].xp) == 3 and st.xp_need(ag) == 2 * Defs.XP_STEP)
+	st._xp(ag, 1)
+	check("xp: enough, and the one thing they do goes up", st.cards[ag].icons == {"talk": 3} and int(st.cards[ag].xp) == 0)
+	st._xp(ag, st.xp_need(ag))
+	check("xp: at three, the next level is a second skill", st.cards[ag].icons.size() == 2 and int(st.cards[ag].icons.talk) == 3 and st.points(ag) == 4)
+	for i in 6:
+		st._xp(ag, st.xp_need(ag))
+	check("xp: never more than two skills", st.cards[ag].icons.size() == Defs.SKILLS_MAX and st.points(ag) == 10)
+	check("xp: it is written on the card's detail", str(st._lines(ag)).contains("note.xp"))
+	st._drop_card(ag)
+	# 氛围和名声
+	for x in st.cards.keys().filter(func(k): return st.cards[k].has("mood")):
+		st._remove_card(x)
+	for pk in ["path_cold", "path_calm", "path_charm"]:
+		st.tale[pk] = 0
+	var moods := func(key: String) -> Array: return st.cards.keys().filter(func(k): return st.cards[k].get("mood", "") == key and st.cards[k].has("left"))
+	var fames := func(key: String) -> Array: return st.cards.keys().filter(func(k): return st.cards[k].get("fame", "") == key and st.cards[k].own)
+	st.tale["path_cold"] = 3
+	st._vice(Vector2.ZERO)
+	check("mood: enough contraband through the black market leaves one Coldness, worth one force", moods.call("cold").size() == 1 and int(st.carries(moods.call("cold")[0]).get("force", 0)) == 1 and not st.stays(moods.call("cold")[0]))
+	run(Defs.MOOD_LIFE + 1.0)
+	check("mood: it fades with time", moods.call("cold").is_empty())
+	var mate := hire("talk", 1)
+	st.tale["path_cold"] = 1
+	st._purge(mate)
+	check("mood: doing away with one of your own leaves Coldness too", moods.call("cold").size() == 1)
+	st._give_mood("cold", Vector2.ZERO)
+	st._give_mood("cold", Vector2.ZERO)
+	run(0.5)
+	check("mood: three of a kind fuse into Infamy: one point of talk, never spent", moods.call("cold").is_empty() and fames.call("cold").size() == 1 and int(st.carries(fames.call("cold")[0]).get("talk", 0)) == 1 and st.stays(fames.call("cold")[0]))
+	run(Defs.MOOD_LIFE + 1.0)
+	check("mood: Infamy does not fade", fames.call("cold").size() == 1)
+	for key in Defs.MOODS:
+		var mc2: int = st._give_mood(key, Vector2.ZERO)
+		check("mood: %s carries one %s" % [key, Defs.MOODS[key].icon], int(st.carries(mc2).get(Defs.MOODS[key].icon, 0)) == 1)
+		st._give_mood(key, Vector2.ZERO)
+		st._give_mood(key, Vector2.ZERO)
+		run(0.5)
+		var fz: Array = st.cards.keys().filter(func(k): return st.cards[k].get("fame", "") == key and st.cards[k].name == "@fame." + str(Defs.MOODS[key].into))
+		check("mood: three %s make %s, one %s" % [key, Defs.MOODS[key].into, Defs.MOODS[key].fame], fz.size() >= 1 and int(st.carries(fz[0]).get(Defs.MOODS[key].fame, 0)) == 1)
+		if key != "cold":
+			st._remove_card(fz[0])
+	for x in st.cards.keys().filter(func(k): return st.cards[k].has("mood")):
+		st._remove_card(x)
+	for pk in ["path_cold", "path_calm", "path_charm"]:
+		st.tale[pk] = 0
+	st.tale["path_calm"] = 1
+	st._deed("learn", Vector2.ZERO)
+	check("path: learning a method leaves Detachment", moods.call("calm").size() == 1 and moods.call("charm").is_empty())
+	check("path: it is a chance that grows with what has piled up, never a fixed count", Defs.mood_odds(0) == 0.0 and Defs.mood_odds(1) < Defs.mood_odds(3) and Defs.mood_odds(3) < 1.0 and Defs.mood_odds(4) == 1.0)
+	st.tale["path_charm"] = 1
+	st._deed("rescue", Vector2.ZERO)
+	check("path: bringing back one of your own leaves Allure", moods.call("charm").size() == 1)
+	for x in st.cards.keys().filter(func(k): return st.cards[k].has("left")):
+		st._remove_card(x)
+	st._give_mood("cold", Vector2.ZERO)
+	st._give_mood("cold", Vector2.ZERO)
+	st._give_mood("cold", Vector2.ZERO)
+	run(0.5)
+	var den2: int = st._pay_card({"what": "place", "does": "cook", "sub": "制毒间"})
+	st.cards[den2].own = false
+	st.cards[den2].offer = true
+	st.cards[den2].fame = "cold"
+	st.cards[den2].level = 1
+	st._add_to_stack(den2, st._new_stack(st._desk_spot()))
+	var b3 := hire("talk", 1)
+	st.cards[b3].erase("staff")
+	onto(b3, den2)
+	onto(coin(), den2)
+	onto(coin(), den2)
+	run(Defs.TAKE_TIME + 0.5)
+	check("mood: an outlaw place cannot be bought without Infamy", not st.cards[den2].own)
+	check("mood: Infamy goes onto the deal", onto(fames.call("cold")[0], den2))
+	run(Defs.TAKE_TIME + 0.5)
+	check("mood: with Infamy it is bought, and Infamy is kept", st.cards[den2].own and fames.call("cold").size() >= 1)
+	# 不法的人：说服要带冷酷
+	var crook := outside("person")
+	var crook_org: int = st.org_of(st.cards[crook].obj)
+	var was_sub: String = st.world.objs[crook_org].sub
+	st.world.objs[crook_org].sub = Defs.OUTLAW[0]
+	var talker := hire("talk", 1)
+	st.cards[talker].erase("staff")
+	st.cards[talker].icons = {"talk": 30}
+	check("outlaw: persuasion alone does not count on an outlaw", st.outlaw(crook) and not st.accepts(crook, [talker]).has("talk") and st.power(crook, [talker])[0] == 0)
+	check("outlaw: with Coldness carried, it does", st.accepts(crook, [talker, fames.call("cold")[0]]).has("talk") and st.power(crook, [talker, fames.call("cold")[0]])[0] >= 30 and st.helps(crook, fames.call("cold")[0], [talker]))
+	st.world.objs[crook_org].sub = "bank"
+	check("outlaw: anyone else is persuaded as before", not st.outlaw(crook) and st.accepts(crook, [talker]).has("talk"))
+	st.world.objs[crook_org].sub = was_sub
+	check("repute: Progress and Prestige each open a kind of goods", Defs.OFFERS.any(func(r): return r.get("fame", "") == "calm") and Defs.OFFERS.any(func(r): return r.get("fame", "") == "charm"))
+	st._drop_card(talker)
+	# 医院收货
+	st.cards[den2].does = "pharmacy"
+	var blood3: int = st._pay_card({"what": "thing", "key": "plasma", "sub": "血浆"})
+	st.cards[blood3].own = true
+	st._add_to_stack(blood3, st._new_stack(st._own_spot("item")))
+	var purse_c: int = st.purse().size()
+	var vice_c: int = int(st.tale.get("deed_vice", 0))
+	onto(blood3, den2)
+	run(6.0)
+	check("clinic: your pharmacy takes plasma for less than the market, and it is no black-market deal", not st.cards.has(blood3) and st.purse().size() == purse_c + int(Defs.WORTH["血浆"]) - Defs.CLINIC_LESS and int(st.tale.get("deed_vice", 0)) == vice_c and int(st.tale.get("deed_heal", 0)) >= 1)
+	for fq in fames.call("cold"):
+		st._remove_card(fq)
+	var blood2: int = st._pay_card({"what": "thing", "key": "plasma", "sub": "血浆"})
+	st._add_to_stack(blood2, st._new_stack(st._own_spot("item")))
+	st.cards[blood2].own = true
+	for x in st.cards.keys().filter(func(k): return st.cards[k].has("asks")):
+		st._remove_card(x)
+	for x in st.cards.keys().filter(func(k): return st.cards[k].type == "item" and Defs.WORTH.has(st.cards[k].sub) and k != blood2):
+		st._remove_card(x)
+	st._orders([])
+	var slips: Array = st.cards.keys().filter(func(k): return st.cards[k].has("asks"))
+	check("order: a buy order hangs by the black market, for a thing on the table", slips.size() == Defs.ORDERS and st.cards[slips[0]].asks == "血浆")
+	var gunx: int = st._pay_card({"what": "force", "n": 1})
+	st.cards[gunx].own = true
+	st._add_to_stack(gunx, st._new_stack(st._own_spot("item")))
+	check("order: it takes only what it names", not st.fits([gunx], st.cards[slips[0]].stack) and st.fits([blood2], st.cards[slips[0]].stack))
+	var purse_o: int = st.purse().size()
+	onto(blood2, slips[0])
+	run(6.0)
+	check("order: it pays more than the market, then it is gone", not st.cards.has(blood2) and not st.cards.has(slips[0]) and st.purse().size() == purse_o + int(Defs.WORTH["血浆"]) + Defs.ORDER_MORE)
+	st._remove_card(gunx)
+	for x in shelf.call():
+		st._remove_card(x)
+	for hq9 in st.hunts.keys():
+		st._call_off(hq9)
+		st.hunts.erase(hq9)
+	for cq9 in st.cards.keys():
+		st.cards[cq9].erase("hot")
 	# 来绑的
 	var c := hire("talk", 1)
 	st._send(org1, c)

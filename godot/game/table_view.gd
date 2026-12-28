@@ -121,7 +121,8 @@ func _def(type: String) -> Dictionary:
 
 ## 这张卡照哪一类画：方法卡是东西，但有自己的颜色
 func _def_card(c: Array) -> Dictionary:
-	return Defs.METHOD_LOOK if ex.get(c[0], {}).has("method") else Defs.CARDS[c[1]]
+	var e: Dictionary = ex.get(c[0], {})
+	return Defs.MOOD_LOOK if e.has("mood") else Defs.METHOD_LOOK if e.has("method") else Defs.CAUSE_LOOK if e.has("cause") else Defs.CARDS[c[1]]
 
 
 func _t(s: String) -> String:
@@ -1203,6 +1204,9 @@ func _draw() -> void:
 				if s.i == a.a:
 					var r := _shown_rect(s, mini(a.b, s.c.size() - 1))
 					UI.ring(self, r, Color(UI.WHITE, snappedf(1.0 - k, 0.05)), roundf(10.0 * k), 3.0)
+		elif a.kind == "level":      # 升级：两圈黄框散开
+			UI.ring(self, Rect2(a.a - CARD * 0.5, CARD), Color(UI.YELLOW, snappedf(1.0 - k, 0.05)), roundf(28.0 * k), 4.0)
+			UI.ring(self, Rect2(a.a - CARD * 0.5, CARD), Color(UI.YELLOW, snappedf(1.0 - k, 0.05)), roundf(12.0 * k), 3.0)
 		elif a.kind == "hit" or a.kind == "link" or a.kind == "knock":
 			UI.ring(self, Rect2(a.a - CARD * 0.5, CARD), Color(UI.WHITE, snappedf(1.0 - k, 0.05)), roundf(16.0 * k), 3.0)
 
@@ -1427,7 +1431,14 @@ func _draw_card(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void:
 	var hue := UI.kind("event" if ex.get(c[0], {}).has("hunter") else def.kind)      # 来找你的人：色条是红的
 	if ex.get(c[0], {}).get("marked", false):      # 被追踪的现金：浅绿
 		hue = UI.TRACED
-	UI.cap(self, Rect2(r.position, Vector2(wide, Defs.STRIP)), hue)
+	var glow := UI.rare(def.kind) if ex.get(c[0], {}).get("rare", false) and not ex.get(c[0], {}).has("hunter") else hue      # 只有稀有的卡有渐变
+	if glow != hue and paper != UI.YELLOW and wide >= r.size.x - 0.5 and last:      # 颜色从色条往下淡开；黄卡不染，黄色只有一个意思
+		UI.fade(self, Rect2(r.position.x, r.position.y + Defs.STRIP, r.size.x, minf(UI.TINT_H, r.size.y - Defs.STRIP - UI.R_CARD)),
+			Color(hue, UI.TINT[paper == UI.TILE]), Color(glow, UI.TINT[paper == UI.TILE]), true)
+	if glow == hue:
+		UI.cap(self, Rect2(r.position, Vector2(wide, Defs.STRIP)), hue)
+	else:
+		UI.cap_fade(self, Rect2(r.position, Vector2(wide, Defs.STRIP)), hue, glow, r.size.x)
 	var turned := UI.ease_out(_since("m%d" % c[0]) / UI.T_FLASH)
 	if turned < 0.99 and not flips.has(c[0]):
 		var body := Rect2(r.position + Vector2(0, Defs.STRIP), r.size - Vector2(0, Defs.STRIP))

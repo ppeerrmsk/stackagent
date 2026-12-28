@@ -51,7 +51,7 @@ const LOUD := {"weapon": 0.5, "bare": 0.3}      # 动武以后出手的人暴露
 const QUIET := ["药剂", "消音武器", "狙击枪"]    # 用这几样动武不暴露
 const LAY_TIME := 30.0         # 暴露的特工在安全屋躲多久，出来换个名字
 const WASH_TIME := 10.0        # 安全屋里一个人洗一张被追踪的现金要多久
-const CLEAN_INCOME := ["bank", "fund", "crypto", "cartel", "arms", "hawala"]      # 管着的组织每次清查出 1 张现金：这几行出普通的，其余出被追踪的
+const CLEAN_INCOME := ["bank", "fund", "crypto", "cartel", "arms", "hawala", "smuggle", "merc"]      # 管着的组织每次清查出 1 张现金：这几行出普通的，其余出被追踪的
 const WATCH := {1: 0.0, 2: 0.25, 3: 0.35, 4: 0.45, 5: 0.55}      # 一家组织的账户有多大机会是警戒的（按级别）；地点和东西减半；人没有
 # ---- 方法卡（docs/design/methods.md）：一摞 = 人 + 方法 + 目标。方法留在手里不消耗；加一种方法就是加一行 ----
 ## icon 摞里要有这一样（会的人、带着的东西都算；"" = 不要）；on 认哪种卡；own 对自己的卡用还是对别人的；result 办成以后目标怎么样（hold 扣着 / gone 没了）；loud 带的人暴露的机会
@@ -60,19 +60,64 @@ const METHODS := {
 	"kill": {"icon": "force", "on": ["person"], "own": false, "result": "gone", "loud": 0.5},
 	"snipe": {"icon": "force", "on": ["person"], "own": false, "result": "gone", "loud": 0.0},
 	"purge": {"icon": "", "on": ["person", "place"], "own": true, "result": "gone", "loud": 0.0},
+	"lure": {"icon": "force", "on": ["person"], "own": false, "result": "hold", "loud": 0.0},      # 诱捕：扣着，不暴露。只能学
 	"offload": {"icon": "", "on": ["place"], "own": true, "result": "sold", "loud": 0.0},      # 脱手：你的一处地点卖掉，换现金；追它的人扑空
+	"feynman": {"icon": "", "on": [], "own": true, "result": "teach", "loud": 0.0},          # 费曼学习法：不对哪张卡用，受训时一起叠上。带教的人得经验，训练慢一倍
 }
+const DRILL_MAX := 4           # 花钱练，最多练到几点；再往上只能靠办成比自己强的事
+const RARE_ORG := 5            # 组织到了这个级别算稀有（只影响画法）
+const RARE_THING := 4          # 一件东西顶到这么多点算稀有（工坊做的基础款是 THING_PTS）
 const METHOD_SUB := "方法"
+## 氛围和名声（作者 2026-12-28，参考密教模拟器的影响卡）：是东西，带 1 点那一样。三条路线。
+## 氛围：用了就没，过一阵自己消退；同一种凑够 MOOD_MERGE 张自己并成名声（into）。名声：不消退，带着用不消耗，带 1 点 fame 那一样。
+const MOODS := {
+	"cold": {"icon": "force", "into": "infamy", "fame": "talk"},        # 恶名（1 武力）-> 冷酷（1 声望）。键名是旧的：cold 是氛围“恶名”，infamy 是名声“冷酷”（作者把两个名字对调了）
+	"calm": {"icon": "plot", "into": "progress", "fame": "tech"},       # 达观（1 权谋）-> 进步（1 技术）
+	"charm": {"icon": "talk", "into": "prestige", "fame": "talk"},      # 感召（1 声望）-> 威望（1 声望）
+}
+const MOOD_SUB := "氛围"
+const FAME_SUB := "名声"
+const MOOD_LOOK := {"kind": "intel"}      # 只是画法：氛围和名声是东西，色条用粉，不和别的东西混
+const MOOD_LIFE := 180.0       # 氛围多久消退
+const MOOD_MERGE := 3
+## 特工的经验：带头拿下一张卡，得它的价那么多经验；攒够 点数 × XP_STEP 就升一级。
+## 擅长的那一样不到 SECOND_AT 点，长它；到了，下一级一定长出另一样（随机）；之后在这两样里随机长。最多 SKILLS_MAX 样。
+const XP_STEP := 2
+const OUTLAW := ["cartel", "arms", "hawala", "forgery", "smuggle", "merc"]      # 不法的行业：它们的人，不带着冷酷说不动（声望不算）
+const OUTLAW_FAME := "cold"
+const OUTLAW_STAGE := 4
+const OUTLAW_ICON := "talk"
+const FEYNMAN_AT := 2          # 训出第几名特工时，送费曼学习法
+const FEYNMAN_SLOW := 2.0      # 带着它训练，时间是几倍
+const SECOND_AT := 3
+const SKILLS_MAX := 2
+## 什么事算哪条路线：[氛围, 算几分]。每做一件，按这条路线攒着的分掷一次（mood_odds）；出了一张氛围，分清零。
+const MOOD_ODDS := 0.25        # 每攒 1 分，多这么大的机会
+const DEEDS := {
+	"vice": ["cold", 1],        # 在黑市买卖一件违禁品（WORTH 里有的）
+	"purge": ["cold", 3],       # 除掉自己的人、毁掉自己的地点
+	"make": ["calm", 1],        # 设施做出一件东西
+	"lab": ["calm", 1],         # 血浆、器官交给实验室
+	"learn": ["calm", 3],       # 学会一种方法
+	"refine": ["calm", 3],      # 一种方法升了一级
+	"heal": ["charm", 1],       # 血浆、器官交给药房
+	"spare": ["charm", 3],      # 来查你的人，没动武、没用方法就收服了
+	"rescue": ["charm", 3],     # 把被扣走的自己人带回来
+}
+const CLINICS := ["pharmacy", "lab"]      # 这几种你的设施也收血浆、器官：不用人，钱比黑市少 CLINIC_LESS 张，不算黑市买卖
+const CLINIC_TAKES := ["血浆", "器官"]
+const CLINIC_LESS := 2
+const CAUSE_LOOK := {"kind": "cause", "solo": true, "open": true}      # 只是画法：主张不是一家组织，色条不和组织同色（作者 2026-12-28）
 const METHOD_LOOK := {"kind": "practice"}      # 只是画法：方法卡是东西，色条用「实践」的品红，不和别的东西混；不是新的种类
 const METHOD_MAX := 3          # 方法最高几级。每高一级暴露的机会降一档，到顶不暴露
 const METHOD_GROW := 3         # 用它办成一件价不低于 级别 × 这个数 的事，它长一级
 const STAGE_METHODS := {3: ["offload"], 4: ["abduct", "kill"]}      # 到了哪一段，哪几种方法出现在你手里
 const OFFLOAD_CASH := 2        # 脱手一处地点：它的级别 + 这么多张现金
 const DEATH_METHOD := "purge"                  # 查出陌生男人是怎么死的，得到这一种
-const LEARN := {"camp": {"method": "snipe", "cash": 8, "time": 60.0}}      # 在哪处设施能学哪一种：一名会这一样的特工 + 学费
+const LEARN := {"camp": {"method": "snipe", "cash": 8, "time": 60.0}, "den": {"method": "lure", "cash": 8, "time": 60.0}}      # 在哪处设施能学哪一种：一名会这一样的特工 + 学费
 const METHOD_HELD := 0.5       # 3 级以上的组织，多大机会手里有一张方法卡
 # ---- 值钱的东西：卖的时候多出几张现金（按东西的种类，不按哪一张）。没写的都是 1 ----
-const WORTH := {"虚拟货币": 3, "冷钱包": 4, "毒品": 3, "货包": 4}
+const WORTH := {"血浆": 4, "器官": 6, "藏品": 3, "虚拟货币": 3, "冷钱包": 4, "毒品": 3, "货包": 4}
 const WASHERS := ["exchange"]       # 这种设施自己洗钱：被追踪的现金叠上去，不用人，每 WASH_TIME 洗一张
 const REGROW_EVERY := 2        # 别人的组织每隔几次清查长回一个位置（被拿走的账户、没了的人）
 const REGROW_MAX := 2          # 一家最多长回几个
@@ -111,16 +156,20 @@ const WORKS := {
 	"yard": {"time": WORK_TIME, "needs": {"person": 1}, "out": "goods"},                          # 一个人 -> 1 物资，一直出
 	"shop": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item"},      # 一个人 + 2 物资 -> 一件他那一行的东西
 	"market": {"time": 5.0, "needs": {"item": 1}, "out": "cash"},
+	"order": {"time": 5.0, "needs": {"item": 1}, "out": "cash"},      # 收购单：只收它写着的那一样，价比黑市高 ORDER_MORE 张；收到就撤
 	# 招牌设施。n = 一次出几个；icon = 不管谁来做，出的都是这一样；made = 那件东西叫什么
 	"dock": {"time": WORK_TIME, "needs": {"person": 1}, "out": "goods", "n": 2},                                      # 码头：一个人 -> 2 物资
 	"depot": {"time": 5.0, "needs": {"item": 1}, "out": "cash", "n": 2},                                              # 货栈：东西卖 2 张现金
 	"lab": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "tech"},          # 实验室：出设备
 	"club": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "talk"},         # 会所：出礼物
-	"vault": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "plot"},        # 金库：出把柄
+	"vault": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "plot", "made": "假账户"},        # 金库：出假账户（查账的先拿它，见 DECOYS）
 	"pharmacy": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "force", "made": "药剂"},   # 药房：出药剂（红边，和武器一样用）
 	"rig": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "tech", "made": "虚拟货币"},   # 机房：出虚拟货币（卖得贵，见 WORTH）
 	"cook": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "talk", "made": "毒品"},          # 制毒间：出毒品（卖得贵）
 	"armory": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "force", "made": "消音武器"},   # 军械铺：出消音武器（带着动武不暴露，见 QUIET）
+	"press": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "marked", "n": 3},      # 印刷间：出 3 张被追踪的现金，洗过才能花
+	"barracks": {"time": 20.0, "needs": {"person": 1, "cash": 3}, "out": "point"},                           # 兵营：一个人 + 3 张现金 -> 他的本事加 1 点（到 DRILL_MAX 为止）
+	"port": {"time": 5.0, "needs": {"cash": 2}, "out": "item", "icon": "force"},                              # 暗港：2 张现金买一件武器
 	"exchange": {"time": 5.0, "needs": {"item": 1}, "out": "cash", "n": 2},                                                            # 兑换点：东西卖 2 张现金；还自己洗钱（见 WASHERS）
 	"office": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "line"},   # 事务所：一名特工 + 2 物资 -> 一条专线。专线叠到你的一处地点上用掉，那处地点从此钉住（收起组织时留在桌上）                    # 一个人 + 东西 -> 每件 1 现金
 }
@@ -182,8 +231,58 @@ const TEMPLATES := {
 const FIRST_JOB := "handler"     # 第一件委托：陌生男人留下的那个账户，谁在经手
 const BRING_EVERY := 3           # 每几件委托里有一件是「带来」：答案要归你，交出去就没了
 const BRING_CREW := 4            # 你至少有几个人，才会有人来要人
-## 酬劳三选一从这里抽，第一样每次都有。n = 几张；「带来」的翻倍
-const PAY := [["cash", 2], ["goods", 3], ["talk", 1], ["plot", 1], ["tech", 1], ["force", 1]]
+## 酬劳三选一。第一样每次都有（现金：再穷也有路走）；另外两样，一样从 PAY_BASE 抽，一样从到了段数的 PAY_LATE 抽（还没有就都从 PAY_BASE 抽）。
+## n = 几张（「带来」的翻倍；one = 不翻倍）；grow = 到了 PAY_GROW 段多 1 张；from = 从第几段起；
+## what：cash 现金 / goods 物资 / 四种本事 = 一件那样的东西 / marked 被追踪的现金 / made = 某处招牌设施出的那样东西（does）/ double 替身
+const PAY := [{"what": "cash", "n": 2, "grow": true}]
+const PAY_BASE := [{"what": "goods", "n": 3, "grow": true}, {"what": "talk", "n": 1}, {"what": "plot", "n": 1}, {"what": "tech", "n": 1}, {"what": "force", "n": 1}]
+## 黑市的货：别人的卡，只认现金，价写在卡上（第 3 句：点数够了就归你）。每次清查换一批。
+## 一行和 PAY 一样的写法，多一个 price。place = 一处设施（does 干什么、sub 叫什么）；method = 一张方法卡；talent = 一个有特工资质的人；thing = 一件有名字的东西：没有图标，不出点数，只拿来卖（值多少见 WORTH）
+const OFFER_STAGE := 3         # 从第几段起有货
+const OFFER_BASE := 2          # 一次摆几件
+const OFFER_MAX := 6
+const OFFER_MORE := ["depot", "port", "exchange"]      # 你每有一处这样的设施，货多摆一件
+const OFFER_SLOTS := [Vector2(-1, 0), Vector2(0, 1), Vector2(-1, 1), Vector2(-2, 0), Vector2(-2, 1), Vector2(1, 1), Vector2(0, 2), Vector2(-1, 2), Vector2(-3, 0), Vector2(-2, 2), Vector2(1, 2), Vector2(-3, 1)]      # 货摆在黑市周围第几格（由近到远），占着的跳过
+const OFFERS := [
+	{"what": "force", "n": 1, "price": 3, "from": 3},
+	{"what": "thing", "key": "plasma", "sub": "血浆", "price": 4, "from": 3},
+	{"what": "made", "does": "cook", "price": 4, "from": 3},
+	{"what": "talent", "price": 6, "from": 3},
+	{"what": "place", "does": "yard", "sub": "仓库", "price": 6, "from": 3},
+	{"what": "place", "does": "shop", "sub": "车间", "price": 8, "from": 3},
+	{"what": "made", "does": "pharmacy", "price": 5, "from": 4},
+	{"what": "made", "does": "armory", "price": 5, "from": 4},
+	{"what": "made", "does": "vault", "price": 4, "from": 4},
+	{"what": "thing", "key": "organ", "sub": "器官", "price": 6, "from": 4},
+	{"what": "place", "does": "depot", "sub": "货栈", "price": 10, "from": 4},
+	{"what": "place", "does": "camp", "sub": "训练场", "price": 12, "from": 4},
+	{"what": "place", "does": "rig", "sub": "机房", "price": 12, "from": 4},
+	{"what": "method", "method": "snipe", "price": 10, "from": 4},
+	{"what": "method", "method": "lure", "price": 10, "from": 4},
+	{"what": "place", "does": "cook", "sub": "制毒间", "price": 8, "from": 4, "fame": "cold"},      # fame = 要带着这一种名声（冷酷）才买得下
+	{"what": "place", "does": "press", "sub": "印刷间", "price": 8, "from": 4, "fame": "cold"},
+	{"what": "place", "does": "lab", "sub": "实验室", "price": 10, "from": 4, "fame": "calm"},      # 要带着进步
+	{"what": "talent", "pts": 3, "price": 8, "from": 4, "fame": "charm"},                         # 3 点的人才：要带着威望
+]
+const TALENT_SUB := "人才"
+const ORDERS := 1              # 每次清查，黑市旁边挂几张收购单
+const ORDER_MORE := 3          # 收购单比黑市多给几张
+const PAY_LATE := [
+	{"what": "made", "does": "cook", "n": 1, "from": 3},           # 毒品：卖得贵
+	{"what": "thing", "key": "plasma", "sub": "血浆", "n": 1, "from": 3},
+	{"what": "talent", "n": 1, "one": true, "from": 3},            # 一个有特工资质的人
+	{"what": "place", "does": "yard", "sub": "仓库", "n": 1, "one": true, "from": 4},
+	{"what": "thing", "key": "organ", "sub": "器官", "n": 1, "from": 4},
+	{"what": "method", "method": "lure", "n": 1, "one": true, "from": 5},
+	{"what": "method", "method": "snipe", "n": 1, "one": true, "from": 5},
+	{"what": "marked", "n": 5, "from": 3},                         # 多，但要洗
+	{"what": "made", "does": "rig", "n": 1, "from": 3},            # 虚拟货币：卖得贵
+	{"what": "made", "does": "vault", "n": 1, "from": 4},          # 假账户：挡查账的
+	{"what": "made", "does": "pharmacy", "n": 1, "from": 4},       # 药剂：动武不暴露
+	{"what": "made", "does": "armory", "n": 1, "from": 4},         # 消音武器：动武不暴露
+	{"what": "double", "n": 1, "one": true, "from": 4},            # 替身：叠到你的一名特工身上，从此连着他
+]
+const PAY_GROW := 4
 const JOB_DEPTH := 4             # 委托的答案最多离桌上已有的卡几轮
 
 ## 四段教学。每段只多一样；left 栏的文字是 stage.N.title / stage.N.text.K
@@ -203,14 +302,19 @@ const ORG_TYPES := {
 	"cartel": {"label": "贩毒集团", "places": ["晾晒场", "分装间"], "sign": ["制毒间", "cook"], "things": ["货包", "暗账"], "icon": "force"},
 	"arms": {"label": "军火商", "places": ["集装箱场", "改装间"], "sign": ["军械铺", "armory"], "things": ["枪箱", "订货单"], "icon": "force"},
 	"hawala": {"label": "地下钱庄", "places": ["柜台", "账房"], "sign": ["兑换点", "exchange"], "things": ["汇票", "密码本"], "icon": "plot"},
+	"forgery": {"label": "造假团伙", "places": ["纸库", "制版间"], "sign": ["印刷间", "press"], "things": ["假证件", "印版"], "icon": "plot"},
+	"smuggle": {"label": "走私团伙", "places": ["泊位", "暗舱"], "sign": ["暗港", "port"], "things": ["私货", "航线图"], "icon": "talk"},
+	"merc": {"label": "佣兵团", "places": ["营房", "靶场"], "sign": ["兵营", "barracks"], "things": ["军牌", "雇佣合同"], "icon": "force"},
+	"detect": {"label": "侦探社", "places": ["接待室", "资料室"], "sign": ["暗室", "den"], "things": ["卷宗", "窃听器"], "icon": "plot"},
 	"bank": {"label": "银行", "places": ["票据间", "营业部"], "sign": ["金库", "vault"], "things": ["保险箱", "凭证"], "icon": "plot"},
 }
 ## sign = 这一行的招牌设施（名字、它干什么）：每家组织都有一处。拿到那处设施就能用，不用拿下整家（作者 2026-12-28）。
 ## 它们都是 WORKS 里的一行，还是那一句“把要的东西叠到你的地点上，它出东西”，只是数不一样。
-const TRAINS := ["house", "camp"]      # 能带新人受训的地点：事务所的安全屋，和安保的训练场
+const TRAINS := ["house", "camp", "den"]      # 能带新人受训的地点：事务所的安全屋，和安保的训练场
 const DOES := ["yard", "shop"]
 ## 东西带什么图标。账户没有图标：拿下来是一摞现金
-const THING_ICON := {"冷钱包": "tech", "矿机": "tech", "货包": "talk", "暗账": "plot", "枪箱": "force", "订货单": "talk", "汇票": "plot", "密码本": "tech",
+const THING_ICON := {"军牌": "force", "雇佣合同": "talk", "假证件": "plot", "印版": "tech", "私货": "talk", "航线图": "plot", "卷宗": "plot", "窃听器": "tech",
+	"冷钱包": "tech", "矿机": "tech", "货包": "talk", "暗账": "plot", "枪箱": "force", "订货单": "talk", "汇票": "plot", "密码本": "tech",
 	"样本": "tech", "配方": "tech", "合同": "talk", "账册": "plot", "货柜": "plot", "提单": "plot",
 	"武器箱": "force", "名单": "plot", "藏品": "talk", "货样": "talk", "病历": "talk", "药品": "tech", "保险箱": "plot", "凭证": "plot"}
 const ACCOUNTS := ["账户", "私人账户"]
@@ -220,6 +324,16 @@ const SIGNERS := ["负责人", "财务主管"]
 const KEY_POSITIONS := ["幕后出资人", "法律顾问", "技术负责人"]
 const FREE_ROLES := ["掮客", "中间人", "调查记者", "退休警长"]
 const HUNTER := "打手"
+## 来找你的人按他那家的行业带一样本事，查完做的事跟着本事走：武力杀人，权谋绑人，声望策反（人回到他们那边），技术冻结现金（变成被追踪的）。来找地方的都带武力
+const HUNTERS := {"force": "打手", "plot": "绑匪", "talk": "说客", "tech": "查账人"}
+const BOMBER := "爆破手"        # 带武力的行业派来找地方的：没守住，地方炸掉（别的行业是把地方夺回去）
+const SNIPER := "狙击手"        # 带武力的行业到了 SNIPER_LEVEL 级派来找人的：武力守不住他；目标躲进你的地点，他查得慢
+const SNIPER_LEVEL := 4
+const SNIPER_HIDE := 0.25      # 目标躲在你的地点里，狙击手的倒计时走多快
+## 反制的卡：来人没守住时，你手里有这一样，他拿走（或者杀掉）的是它；派他来的人也就查明了。按来人带的本事认
+const DECOYS := {"tech": "假账户", "force": "替身"}
+## 替身：三选一里给的。叠到你的一名特工身上，从此连着他。是你的人，不付掩护费，没有本事；来杀他的人杀的是替身。一人一个
+const FOE_STAGE := 5           # 到了这一段（你动过武以后），哪家派人来找你，那家就有一个人认得你了：敌对。敌对的人拉拢不了，只能除掉
 const FACTION := {"label": "主张"}
 const CREEDS := 8              # 每种主张的名字（文字里的 creed.0 到 creed.7），每个世界挑一个    # 终点：一种主张，下面套着世界里的每一家组织。它的每一家都归你，才算赢
 const CLERK := "职员"          # 事务所里留守的那个人
@@ -232,9 +346,8 @@ const RECRUIT_EXTRA := 2       # 第二次说服（招他当特工）的价：�
 const RANSOM_EXTRA := 1         # 把绑来的人拿到黑市换赎金：他的点数 + 这个数，几张现金
 const TRAIN_TIME := 20.0       # 受训：他每一点本事要这么久。新人、一名带教的特工、学费（他几点就几张现金）一起叠在事务所的安全屋上，才开始算
 const STRANGER := "陌生男人"    # 开场那张卡：不在真相图里，接上头他就死了
-const SNATCH := 0.5            # 来找人的，多大可能是来绑的（带权谋）；不然就是来杀的（带武力）。来找地方的都带武力
 const ROLE_ICON := {"负责人": "plot", "财务主管": "tech", "幕后出资人": "talk", "法律顾问": "talk", "技术负责人": "tech",
-	"掮客": "talk", "中间人": "plot", "调查记者": "talk", "退休警长": "force", "打手": "force"}
+	"掮客": "talk", "中间人": "plot", "调查记者": "talk", "退休警长": "force", "人才": "talk", "打手": "force", "爆破手": "force", "狙击手": "force", "替身": "talk", "绑匪": "plot", "说客": "talk", "查账人": "tech"}
 const TRADE_ICON := 0.4       # 每个人只有一种本事（作者 2026-12-27：人人有专精，不要万能的人）：多半是职位那一样，有这么大机会是他那一行的
 const AGENT := "特工"
 const AGENTS := [["特工 甲", "talk"], ["特工 乙", "plot"]]      # 每位玩家一名，固定的（作者 2026-12-27：开局不要随机特工）
@@ -267,6 +380,10 @@ static func kind(type: String) -> String:
 
 
 ## 这种卡认什么：四种图标里写着它的，加上现金。全游戏只有这一张“认什么”的表。
+static func mood_odds(pts: int) -> float:
+	return clampf(pts * MOOD_ODDS, 0.0, 1.0)
+
+
 static func accepts(type: String, sub := "") -> Array:
 	if type == "org":      # 组织不能拿，只能查：谁去问都行
 		return ICONS.keys()

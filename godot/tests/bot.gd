@@ -70,9 +70,9 @@ func _method(target: int, g: Array) -> int:
 		if not st.cards[c].has("method") or not st.mine(c) or st.stacks[st.cards[c].stack].cards.size() != 1:
 			continue
 		var d: Dictionary = Defs.METHODS[st.cards[c].method]
-		if d.own or not d.on.has(st.cards[target].type):
+		if d.own or not d.on.has(st.cards[target].type) or (st.cards[target].has("foe") and d.result != "gone"):
 			continue
-		if best == -1 or (d.result == "gone") == st.hunts.has(target):
+		if best == -1 or (d.result == "gone") == (st.hunts.has(target) or st.cards[target].has("foe")):
 			best = c
 	return best
 
@@ -83,7 +83,7 @@ func orgs() -> Array:
 
 
 func visible_targets() -> Array:
-	return st.cards.keys().filter(func(c): return st.takeable(c) and not st._hidden(c) and st.stacks[st.cards[c].stack].cards.slice(1).all(func(k): return st.cards[k].has("hostage")))
+	return st.cards.keys().filter(func(c): return st.takeable(c) and not st.cards[c].has("offer") and not st._hidden(c) and st.stacks[st.cards[c].stack].cards.slice(1).all(func(k): return st.cards[k].has("hostage")))
 
 
 ## 手上的现金里，留出发薪的，还能花几张
@@ -187,6 +187,9 @@ func step() -> String:
 	if did != "":
 		return did
 	did = _train()
+	if did != "":
+		return did
+	did = _shop()
 	if did != "":
 		return did
 	did = _work()
@@ -313,10 +316,73 @@ func _train() -> String:
 			if not idle().is_empty() and _onto(idle()[0], at):
 				return "train"
 			continue
+		var tone: Array = things().filter(func(i): return st.cards[i].has("mood") and st.cards[st.base(i)].type == "item" and st.cards[i].icon != st.best_icon(n))
+		if not st.cards[n].has("second") and not s.any(func(c): return st.cards[c].has("mood")) and not tone.is_empty():      # 手里有氛围或名声：放上去，定他的副属性
+			tone.sort_custom(func(x, y): return int(st.cards[x].has("left")) > int(st.cards[y].has("left")))
+			if _onto(tone[0], at):
+				return "train"
 		var loose: Array = st.purse().filter(func(c): return st.base(c) != at)
 		if s.filter(func(c): return st.cards[c].type == "cash").size() < cost and not loose.is_empty():
 			if _onto(loose[-1], at):
 				return "train"
+	return ""
+
+
+## 黑市：手里有收购单要的东西就交单；别的违禁品卖掉；余钱够就买货
+func _shop() -> String:
+	if st.pay_left < 0.0:
+		return ""
+	var orders: Array = st.cards.keys().filter(func(c): return st.cards[c].has("asks") and st.stacks[st.cards[c].stack].cards.size() == 1)
+	var asked: Array = orders.map(func(c): return st.cards[c].asks)
+	var loose: Array = things().filter(func(c): return Defs.WORTH.has(st.cards[c].sub) and st.cards[st.base(c)].type != "place" and st.cards[st.base(c)].type != "person")
+	for o in orders:
+		for c in loose:
+			if st.cards[c].sub == st.cards[o].asks and _onto(c, o):
+				return "order"
+	var market: Array = st.cards.keys().filter(func(m): return st.cards[m].does == "market")
+	for c in loose:      # 没有单子收的违禁品：卖给黑市
+		if not asked.has(st.cards[c].sub) and not market.is_empty() and _onto(c, market[0]):
+			return "fence"
+	var free := idle()
+	if free.size() < 2:      # 留一个人干正事
+		return ""
+	var coins: Array = st.purse().filter(func(c): return st.cards[st.base(c)].type == "cash")
+	var budget: int = coins.size() - payroll() - 2      # 留够下一次清查的掩护费
+	var mine_does: Array = st.cards.values().filter(func(c): return c.own and c.type == "place").map(func(c): return c.does)
+	var arms: int = things().filter(func(i): return int(st.carries(i).get("force", 0)) > 0).size()
+	for g in st.cards.keys():
+		if not st.cards.has(g) or not st.cards[g].has("offer") or st.stacks[st.cards[g].stack].cards.size() > 1:
+			continue
+		var c: Dictionary = st.cards[g]
+		var price: int = st.price(g)
+		if price > budget:
+			continue
+		var fame := -1
+		if c.has("fame"):      # 要名声的货：手里得有那一种
+			var have: Array = things().filter(func(i): return st.cards[i].get("fame", "") == c.fame and st.cards[st.base(i)].type == "item")
+			if have.is_empty():
+				continue
+			fame = have[0]
+		var want := false
+		if c.type == "item" and asked.has(c.sub):      # 有单子收它：买来交单
+			want = true
+		elif c.type == "item" and c.has("method"):
+			want = style == "force" or budget >= price + 6
+		elif c.type == "item" and int(st.carries(g).get("force", 0)) > 0:
+			want = arms < (2 if style == "force" else 1)
+		elif c.type == "person":
+			want = st.my_people().size() < 5
+		elif c.type == "place":
+			want = not mine_does.has(c.does)
+		if not want:
+			continue
+		if not _onto(free[-1], g):
+			continue
+		if fame != -1:
+			_onto(fame, g)
+		for coin in coins.slice(0, price):
+			_onto(coin, g)
+		return "buy"
 	return ""
 
 
@@ -329,6 +395,8 @@ func _pick() -> String:
 	for sid in st.picks:
 		var c: Dictionary = st.cards[st.stacks[sid].cards[0]]
 		var r: int = want.find(c.icon if c.icon != "" else c.type)
+		if r == -1 or c.has("marked") or c.type == "person":      # 新花样机器人不认：排最后
+			r = 50
 		if r < rank:
 			rank = r
 			best = st.stacks[sid].cards[0]
@@ -343,7 +411,7 @@ func _take() -> String:
 	var last: int = st.world.orgs[-1]
 	all.sort_custom(func(a, b): return _worth(a, last) > _worth(b, last))
 	for t in all:
-		var hunter: bool = st.hunts.has(t)
+		var hunter: bool = st.hunts.has(t) or st.cards[t].has("foe")      # 敌对的人和来人一样对付：动武
 		var open: int = st.open_slots(t).filter(func(s): return st.slot_state(st.cards[t].obj, s) == "q").size()
 		if st.watched(t) and not st.my_people().any(func(p): return st.tied(p, t)):      # 警戒的卡：不为了翻它的问号去暴露，直接拿
 			open = 0
@@ -352,7 +420,8 @@ func _take() -> String:
 		if not hunter and ((style == "thorough" and open > 0) or (style in ["plain", "hermit"] and open > 1)):
 			continue
 		var red: bool = (style == "force" and not (hunter and st.tale.get("ropes", 0) > 6)) or hunter and style != "force" or (st.org_of(st.cards[t].obj) == last and open == 0 and st.hunts.is_empty())
-		var crew := crew_for(t, st.purse().size() if hunter else spare(), red)
+		var foe: bool = st.cards[t].has("foe")      # 敌对的人：现金没用，只能动武
+		var crew := crew_for(t, 0 if foe else st.purse().size() if hunter else spare(), red or foe)
 		if not crew.is_empty():
 			take_down(t, crew)
 			return "take"
@@ -387,11 +456,11 @@ func _work() -> String:
 				return _recall(hand[0])
 			continue
 		var goods: Array = st.cards.keys().filter(func(c): return st.cards[c].type == "goods" and st.mine(c) and st.mine(st.base(c)) and st.cards[st.base(c)].type != "place")
-		var sell := things().filter(func(c): return st.cards[st.base(c)].type != "place" and (need == "" or st.cards[c].icon != need) and not (style == "force" and st.cards[c].icon == "force"))
+		var sell := things().filter(func(c): return st.cards[st.base(c)].type != "place" and (need == "" or st.cards[c].icon != need) and not (style == "force" and st.cards[c].icon == "force") and not st.cards[c].has("mood") and not Defs.WORTH.has(st.cards[c].sub))
 		if sell.size() <= 2 and not poor:
 			sell = []
 		var row: Dictionary = Defs.WORKS.get(st.cards[p].does, {})      # 招牌设施照它出什么来用：出物资的当货场，出东西的当工坊，收东西的当黑市
-		match {"goods": "yard", "item": "shop", "cash": "market"}.get(row.get("out", ""), ""):
+		match {"goods": "yard", "item": "shop", "cash": "market"}.get(row.get("out", "") if not row.get("needs", {}).has("cash") else "", ""):      # 要现金的设施（暗港、兵营）机器人不会用
 			"shop":
 				if not hand.is_empty() and st.job_at(st.cards[p].stack) == "" and goods.size() < Defs.CRAFT_GOODS:
 					return _recall(hand[0])

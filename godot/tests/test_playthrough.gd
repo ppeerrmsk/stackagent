@@ -45,6 +45,14 @@ func _init() -> void:
 			sum.get("exposed", 0) / float(n), sum.get("unpaid", 0) / float(n), sum.get("cleaned", 0) / float(n), sum.get("repelled", 0) / float(n), sum.get("income", 0) / float(n), sum.get("washed", 0) / float(n), sum.get("buffered", 0) / float(n), sum.get("regrown", 0) / float(n),
 			sum.get("method_abduct", 0) / float(n), sum.get("method_kill", 0) / float(n), sum.get("method_snipe", 0) / float(n), sum.get("purged", 0) / float(n), sum.get("learned", 0) / float(n), sum.get("method_grown", 0) / float(n), sum.get("death_known", 0), n,
 			sum.get("rig", 0) / float(n), sum.get("cook", 0) / float(n), sum.get("armory", 0) / float(n), sum.get("sold_dear", 0) / float(n), sum.get("offloaded", 0) / float(n)])
+		var g := func(k: String) -> float: return sum.get(k, 0) / float(n)
+		var cin: float = g.call("$job") + g.call("$account") + g.call("$sale") + g.call("$ransom") + g.call("$offload") + g.call("$income") + g.call("$case") + g.call("$washed")
+		print("          资金：每局进 %.1f 张（委托 %.1f　账户 %.1f　卖东西 %.1f　赎金 %.1f　脱手 %.1f　组织 %.1f　开局 %.1f　洗出 %.1f）　出 %.1f 张（掩护费 %.1f　其余 %.1f）　被追踪的进 %.1f　局末剩 %.1f\n          资源：物资 进 %.1f 用 %.1f　东西 进 %.1f 用 %.1f　每局 %.1f 分钟，清查 %.1f 次，局末 %.1f 人" % [
+			cin, g.call("$job"), g.call("$account"), g.call("$sale"), g.call("$ransom"), g.call("$offload"), g.call("$income"), g.call("$case"), g.call("$washed"),
+			g.call("$out"), g.call("$cover"), g.call("$out") - g.call("$cover"), g.call("$marked"), g.call("_cash"),
+			g.call("+goods"), g.call("-goods"), g.call("+item"), g.call("-item"), g.call("_mins"), g.call("_paydays"), g.call("_people")])
+		print("          黑市：每局买货 %.1f 件花 %.1f 张　交单 %.1f　药房实验室收 %.1f　氛围 恶名 %.1f 达观 %.1f 感召 %.1f　名声 冷酷 %.1f 进步 %.1f 威望 %.1f　费曼得到 %d/%d" % [
+			g.call("shopped"), g.call("$shop"), g.call("order"), g.call("clinic"), g.call("mood_cold"), g.call("mood_calm"), g.call("mood_charm"), g.call("fame_cold"), g.call("fame_calm"), g.call("fame_charm"), sum.get("_feynman", 0), n])
 		if style == "plain" and won * 10 < n * 9:
 			bad += 1
 	print("RESULT: %s" % ("OK" if bad == 0 else "FAIL"))
@@ -74,10 +82,13 @@ func _play(seed_value: int, style: String) -> Dictionary:
 				acts = {}
 		for i in 16:
 			st.tick(PACE / 16.0)
+	st.tale["_people"] = st.my_people().size()
+	st.tale["_mins"] = st.elapsed / 60.0
+	st.tale["_paydays"] = st.paydays
+	st.tale["_cash"] = st.purse().size()
+	st.tale["_feynman"] = 1 if st.cards.values().any(func(c): return c.get("method", "") == "feynman") else 0
 	if st.result == "":      # 卡住了：说清楚卡在什么样子
-		st.tale["_people"] = st.my_people().size()
 		st.tale["_owed"] = st.my_people().filter(func(c): return st.cards[c].has("hot")).size()
-		st.tale["_cash"] = st.purse().size()
 		st.tale["_orgs"] = st.world.orgs.filter(func(o): return st.owned(o)).size()
 		st.tale["_hunts"] = st.hunts.size()
 	return {"result": st.result, "t": st.elapsed, "tale": st.tale, "stage": st.stage}

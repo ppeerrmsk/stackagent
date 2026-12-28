@@ -27,7 +27,7 @@ const KIND := {
 const TRACED := Color("a9f0b4")     # 被追踪的现金 = 浅绿：对谁都花不了，要洗
 const WARN_W := 7.0                 # 警告条纹：一圈有多宽
 const WARN_STEP := 9.0              # 一道斜纹有多宽
-const KIND_SAME := {"place": "facility", "holding": "asset"}      # 地点是场所
+const KIND_SAME := {"place": "facility", "holding": "asset", "cause": "right"}      # 主张用棕米：它不是组织，不和组织同色      # 地点是场所
 const KIND_NONE := Color("8c8c93")                                  # 扣着的牌：还不知道是哪一类
 const RARE := {      # 稀有卡的渐变变到哪个颜色：和类的颜色反差大、都偏冷，离荧光黄远
 	"resource": Color("3fd8f0"), "equipment": Color("c084ff"), "facility": Color("ff6fc8"), "asset": Color("8f94ff"),
