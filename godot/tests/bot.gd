@@ -54,6 +54,11 @@ func idle() -> Array:
 	return st.my_people().filter(func(c): return st.can_go(c))
 
 
+## 一次清查要付的掩护费：每名特工几点就几张
+func payroll() -> int:
+	return st.my_people().reduce(func(n, p): return n + st.points(p), 0)
+
+
 func things() -> Array:
 	return st.cards.keys().filter(func(c): return st.cards[c].type == "item" and st.mine(c) and st.mine(st.base(c)))
 
@@ -69,7 +74,9 @@ func visible_targets() -> Array:
 
 ## 手上的现金里，留出发薪的，还能花几张
 func spare() -> int:
-	var keep: int = st.my_people().size() if st.pay_left >= 0.0 else 0
+	var keep: int = payroll() if st.pay_left >= 0.0 else 0
+	if st.purse().size() < keep and st.paydays >= 2:      # 反正盖不住所有人：不攒了，钱拿去办事（攒着只会每次清查被吃掉）
+		return st.purse().size()
 	return maxi(0, st.purse().size() - keep)
 
 
@@ -78,7 +85,7 @@ func crew_for(target: int, cash: int, red: bool) -> Array:
 	var need: int = st.price(target)
 	var best: Array = []
 	var best_cost := 999.0
-	var hands := idle().filter(func(c): return not st.cards[c].owed)
+	var hands := idle()
 	var groups: Array = []
 	for a in hands.size():
 		groups.append([hands[a]])
@@ -154,15 +161,14 @@ func step() -> String:
 		if not ans.is_empty() and (not st.job.bring or st.my_people().size() > 2):
 			_onto(ans[0], st.job.card)
 			return "answer"
-	for p in st.my_people():
-		if st.cards[p].owed and not st.purse().is_empty():
-			_onto(st.purse()[-1], p)
-			return "pay"
 	for p in st.my_people():      # 叠在别人的卡上却什么也没在进行（查完了、点数不够）：叫回来
 		var b: int = st.base(p)
 		if b != p and not st.cards[b].own and st.cards[b].type != "job" and st.stacks[st.cards[b].stack].progress == 0.0 and st.stacks[st.cards[b].stack].holder == 0:
 			return _recall(p)
-	var did := _take()
+	var did := _cover()
+	if did != "":
+		return did
+	did = _take()
 	if did != "":
 		return did
 	did = _train()
@@ -174,11 +180,48 @@ func step() -> String:
 	return _probe()
 
 
+## 掩护：暴露的人去安全屋躲；没人管的组织拉一根线；被追踪的现金拿去洗
+func _cover() -> String:
+	var dens: Array = st.cards.keys().filter(func(c): return st.mine(c) and Defs.TRAINS.has(st.cards[c].does) \
+		and not st.stacks[st.cards[c].stack].cards.slice(1).any(func(k): return st.cards[k].type == "person"))
+	for p in st.my_people():      # 暴露了：手上在查的先放下，去安全屋躲
+		if not st.cards[p].has("hot") or st.cards[p].has("train") or dens.is_empty() or (st.mine(st.base(p)) and st.cards[st.base(p)].type == "place"):
+			continue
+		for lid in st.links.keys():
+			if st.links[lid].a == p:
+				_say("unlink", lid)
+		if st.base(p) != p:
+			_recall(p)
+		if _onto(p, dens[0]):
+			return "hide"
+	for oc in st.cards.keys():
+		if st.mine(oc) and st.cards[oc].type == "org" and st.cards[oc].obj != st.hub and st.cards[oc].obj != st.world.faction and not st.manage.values().has(oc):
+			var free: Array = st.my_people().filter(func(p): return not st.manage.has(p) and not st.cards[p].has("train"))
+			if not free.is_empty():
+				_say("link", [free[0], oc])
+				return "manage"
+	var dirty: Array = st.cards.keys().filter(func(c): return st.cards[c].has("marked") and st.mine(st.base(c)) and st.cards[st.base(c)].type == "cash")
+	if not dirty.is_empty():
+		var manned: Array = st.cards.keys().filter(func(c): return st.mine(c) and Defs.TRAINS.has(st.cards[c].does) \
+			and st.stacks[st.cards[c].stack].cards.slice(1).any(func(k): return st.cards[k].type == "person" and not st.cards[k].has("train")) \
+			and not st.stacks[st.cards[c].stack].cards.slice(1).any(func(k): return st.cards[k].has("train")))
+		var hands: Array = idle().filter(func(p): return st.base(p) == p)
+		if manned.is_empty() and not dens.is_empty() and hands.size() >= 2 and dirty.size() >= 2:
+			_onto(hands[-1], dens[0])
+			manned = [dens[0]]
+		if not manned.is_empty():
+			for d in dirty:
+				if st.cards.has(d) and st.stacks[st.cards[manned[0]].stack].cards.size() < Defs.STACK_MAX:
+					_onto(d, manned[0])
+			return "wash"
+	return ""
+
+
 ## 劝过来的人要受训：新人、一名带教的特工、学费，一起叠到自己的一处地点上
 func _train() -> String:
 	for c in st.cards.keys():      # 绑来的普通人：留着，位置才算拿掉（每一家都要拿下）；只有一张现金都没有了才拿去换赎金
 		if st.cards.has(c) and st.cards[c].has("captive") and not st.cards[c].has("train") and st.mine(c) and st.purse().is_empty() \
-				and st.stacks[st.cards[c].stack].cards.size() == 1 and st.purse().size() < st.my_people().size() * 2:
+				and st.stacks[st.cards[c].stack].cards.size() == 1 and st.purse().size() < payroll() * 2:
 			var market: Array = st.cards.keys().filter(func(m): return st.cards[m].does == "market")
 			if not market.is_empty():
 				_onto(c, market[0])
@@ -195,7 +238,7 @@ func _train() -> String:
 		var loose: Array = st.purse().filter(func(m): return st.base(m) != c)
 		if not on.slice(1).any(func(x): return st.cards[x].type == "person"):
 			var talkers: Array = idle().filter(func(p): return st.power(c, [p])[0] > 0)
-			if talkers.is_empty() or loose.size() < need + st.my_people().size():
+			if talkers.is_empty() or loose.size() < need + payroll() * 2:
 				continue
 			talkers.sort_custom(func(x, y): return st.power(c, [x])[0] > st.power(c, [y])[0])
 			if _onto(talkers[0], c):
@@ -211,7 +254,7 @@ func _train() -> String:
 		if st.cards[at].does != "house":      # 还没送去：找一处自己的地点，把上面的人先叫回来
 			var places: Array = st.cards.keys().filter(func(c): return st.cards[c].does == "house" \
 				and not st.stacks[st.cards[c].stack].cards.any(func(x): return st.cards[x].has("train")))
-			if places.is_empty() or st.purse().size() < cost + st.my_people().size() or idle().is_empty():
+			if places.is_empty() or st.purse().size() < cost + payroll() or idle().is_empty():
 				continue
 			var hand: Array = st.stacks[st.cards[places[0]].stack].cards.filter(func(c): return st.cards[c].type == "person")
 			if not hand.is_empty():
@@ -256,7 +299,7 @@ func _take() -> String:
 	for t in all:
 		var hunter: bool = st.hunts.has(t)
 		var open: int = st.open_slots(t).filter(func(s): return st.slot_state(st.cards[t].obj, s) == "q").size()
-		if not hunter and st.pay_left >= 0.0 and st.cards[t].type == "person" and st.purse().size() < st.my_people().size():
+		if not hunter and st.pay_left >= 0.0 and st.cards[t].type == "person" and st.purse().size() < payroll():
 			continue      # 养不起
 		if not hunter and ((style == "thorough" and open > 0) or (style in ["plain", "hermit"] and open > 1)):
 			continue
@@ -281,8 +324,8 @@ func _work() -> String:
 	if st.pay_left < 0.0:
 		return ""
 	var need := _lacking()
-	var poor: bool = st.purse().size() < st.my_people().size() * 1.5
-	var rich: bool = need == "" and st.purse().size() >= st.my_people().size() * 2 + 2
+	var poor: bool = st.purse().size() < payroll() * 1.5
+	var rich: bool = need == "" and st.purse().size() >= payroll() * 2 + 2
 	var free := idle()
 	for p in st.cards.keys():
 		if not st.cards.has(p) or st.cards[p].type != "place" or not st.mine(p):
@@ -372,6 +415,12 @@ func _next_probe() -> Array:
 			if st.stage >= 4 and (st.org_of(st.cards[c].obj) == st.world.orgs[-1] or st.cards[c].obj == st.world.faction):
 				v += 2.0
 			v -= c * 0.0001
+			if st.watched(c):      # 警戒的卡：让认识它的人去；没有这样的人，就留到最后
+				var friends: Array = who.filter(func(p): return st.tied(p, c))
+				if not friends.is_empty():
+					who = friends
+				else:
+					v -= 1.5
 			if v > top:
 				top = v
 				best = [c, s, who[0]]

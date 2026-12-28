@@ -144,6 +144,8 @@ var speed_label: W.Txt
 var pause_btn: W.Btn
 var help_btn: W.Btn
 var result_tile: W.Tile
+var chart_tile: W.Tile      # 组织图：谁是特工、谁管哪家、哪家没人管、谁暴露了
+var chart_btn: W.Btn
 var result_label: W.Txt
 var result_title: W.Txt
 var shown := {}            # 每块面板现在画的是什么，变了才重排
@@ -260,11 +262,14 @@ func _build_hud() -> void:
 	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	result_tile.body.add_child(again)
 	result_tile.visible = false
+	chart_tile = _tile(center, UI.INNER * 2.0)
+	chart_tile.visible = false
 
 	# 工具栏在 main 里，这个场景的按钮排在最前面
 	pause_btn = W.Btn.new(_t("暂停"), func(): main.send("pause"))
 	help_btn = W.Btn.new(_t("操作"), _toggle_help)
-	main.add_tools([pause_btn, help_btn])
+	chart_btn = W.Btn.new(_t("组织图"), func(): _toggle(chart_tile))
+	main.add_tools([pause_btn, chart_btn, help_btn])
 
 
 ## 调试面板（F1）：改时间。只发 debug 意图，规则都在主机上。
@@ -355,6 +360,23 @@ func _update_hud() -> void:
 			log_tile.reveal(UI.T_STAGGER * 5)
 
 	_update_detail()
+
+	if _changed("chart", snap.get("chart", [])):      # 组织图：事务所在上，下面是特工和人手，再下面是各人管的组织
+		chart_tile.clear()
+		for row in snap.get("chart", []):
+			var line := Control.new()
+			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var ink: Color = UI.kind("event") if row[3] else UI.WHITE
+			var a := W.Txt.new(_t(row[1]), UI.F_HEAD if row[0] == 0 else UI.F_BODY, true, ink, CELL * 4.0)
+			var b := W.Txt.new(_t(row[2]), UI.F_NOTE, false, Color(ink, UI.DIM), CELL * 4.0)
+			a.position.x = CELL * 0.5 * row[0]
+			b.position.x = CELL * 4.0
+			line.add_child(a)
+			line.add_child(b)
+			line.custom_minimum_size = Vector2(UI.INNER * 2.0, maxf(a.custom_minimum_size.y, b.custom_minimum_size.y))
+			chart_tile.body.add_child(line)
+		if chart_tile.visible:
+			chart_tile.refresh()
 
 	if _changed("done", snap.done):
 		if snap.done:
@@ -1396,6 +1418,8 @@ func _draw_card(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void:
 	var wide := r.size.x * UI.ease_out(age)
 	UI.fill(self, Rect2(r.position.x, r.position.y + 14.0, wide, r.size.y - 14.0), paper)      # 从色条后面开始，圆角外不露边
 	var hue := UI.kind("event" if ex.get(c[0], {}).has("hunter") else def.kind)      # 来找你的人：色条是红的
+	if ex.get(c[0], {}).get("marked", false):      # 被追踪的现金：浅绿
+		hue = UI.TRACED
 	UI.cap(self, Rect2(r.position, Vector2(wide, Defs.STRIP)), hue)
 	var turned := UI.ease_out(_since("m%d" % c[0]) / UI.T_FLASH)
 	if turned < 0.99 and not flips.has(c[0]):
@@ -1446,6 +1470,8 @@ func _draw_card(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void:
 		for k in c[7].size():
 			_draw_chip(c[0], c[7][k], _chip_rect(r.position, k), paper, ink, lit)
 
+	if ex.get(c[0], {}).get("watch", false) and wide >= r.size.x - 0.5:      # 警告条纹：别人的是警戒的卡，你的是暴露了
+		UI.hazard(self, Rect2(r.position + Vector2(0, Defs.STRIP), Vector2(r.size.x, r.size.y - Defs.STRIP)) if last else Rect2(r.position + Vector2(0, Defs.STRIP - UI.WARN_W), Vector2(r.size.x, UI.WARN_W * 2.0)), UI.kind("event"), UI.BLACK)
 	if ex.get(c[0], {}).get("red", false):      # 红边：用到外面就留一根线
 		UI.ring(self, Rect2(r.position, Vector2(r.size.x, r.size.y if last else Defs.STRIP)).grow(-3.0), UI.kind("event"), 0.0, 3.0, UI.R_CARD - 3)
 	# 说明面板正在写的那张卡：白框从外面收拢过来

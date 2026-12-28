@@ -33,7 +33,7 @@ func _init() -> void:
 				time.append(r.t / 60.0)
 			for key in r.tale:
 				sum[key] = sum.get(key, 0) + r.tale[key]
-			if args.has("verbose") or r.result == "":
+			if args.has("verbose") or r.result != "win":
 				print("  %s 世界 %d：%s，%.0f 分钟，第 %d 段，%s" % [style, first + k, r.result if r.result != "" else "卡住", r.t / 60.0, r.stage, r.tale])
 		time.sort()
 		var took: int = maxi(1, sum.get("taken", 0))
@@ -41,6 +41,8 @@ func _init() -> void:
 			style, won, lost, n - won - lost, n, "-" if time.is_empty() else "%.0f–%.0f" % [time[0], time[-1]], took / float(n),
 			sum.get("inside", 0) * 100 / took, sum.get("bought", 0) * 100 / took, sum.get("red", 0) * 100 / took,
 			sum.get("ropes", 0) / float(n), sum.get("snatched", 0) / float(n), sum.get("grown", 0) / float(n), sum.get("unpaid", 0) / float(n)])
+		print("          掩护：每局暴露 %.1f 次（没付上掩护费 %.1f）　躲过风头 %.1f　守住 %.1f　组织出钱 %.1f 张　洗钱 %.1f 张" % [
+			sum.get("exposed", 0) / float(n), sum.get("unpaid", 0) / float(n), sum.get("cleaned", 0) / float(n), sum.get("repelled", 0) / float(n), sum.get("income", 0) / float(n), sum.get("washed", 0) / float(n)])
 		if style == "plain" and won * 10 < n * 9:
 			bad += 1
 	print("RESULT: %s" % ("OK" if bad == 0 else "FAIL"))
@@ -51,16 +53,28 @@ func _play(seed_value: int, style: String) -> Dictionary:
 	var st = State.new(seed_value)
 	var bot = Bot.new(st, style)
 	var armed := false
+	var mark := 0
+	var acts := {}
 	while st.result == "" and st.elapsed < LIMIT:
 		if style == "force" and st.stage >= 4 and not armed:      # 动武打法是给“来人”做的压力测试：到了红边那一段，多给它几件武器，不然它手里没东西可动武
 			armed = true
 			st._give("item", ARMS, st._desk_spot(), "force")
-		bot.step()
+		var did: String = bot.step()
+		if args.has("trace"):
+			acts[did] = acts.get(did, 0) + 1
+			var every := float(args.get("every", "300"))
+			if int(st.elapsed / every) != mark:
+				mark = int(st.elapsed / every)
+				print("    %d 秒：第 %d 段 特工 %d（掩护费 %d，暴露 %d）人手 %d 现金 %d 被追踪 %d 组织 %d 来人 %d　%s" % [int(st.elapsed), st.stage, st.my_people().size(), bot.payroll(), st.my_people().filter(func(c): return st.cards[c].has("hot")).size(),
+					st.my_staff().size(), st.purse().size(), st.cards.values().filter(func(c): return c.has("marked")).size(), st.cards.values().filter(func(c): return c.own and c.type == "org").size(), st.hunts.size(), acts])
+				for h in st.hunts:
+					print("        来人 %s（%s，价 %d）→ %s，还有 %.0f 秒%s" % [st.cards[h].name, st.cards[h].icons, st.price(h), st.cards[st.hunts[h].tied].name, st.hunts[h].left, "，扣着人" if st.hunts[h].hold else ""])
+				acts = {}
 		for i in 16:
 			st.tick(PACE / 16.0)
 	if st.result == "":      # 卡住了：说清楚卡在什么样子
 		st.tale["_people"] = st.my_people().size()
-		st.tale["_owed"] = st.my_people().filter(func(c): return st.cards[c].owed).size()
+		st.tale["_owed"] = st.my_people().filter(func(c): return st.cards[c].has("hot")).size()
 		st.tale["_cash"] = st.purse().size()
 		st.tale["_orgs"] = st.world.orgs.filter(func(o): return st.owned(o)).size()
 		st.tale["_hunts"] = st.hunts.size()

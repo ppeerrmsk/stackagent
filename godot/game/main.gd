@@ -12,6 +12,7 @@ extends Node
 ##   --lang=zh|en|ja                      这一次用哪种语言（不记住）
 ##   --resume                             配合 --autostart=single：接着存档玩
 ##   --sound                              自测、截图和 --life 默认静音，加上这个才出声
+##   --cover                              配 --play：摆出暴露的人、被追踪的现金，并打开组织图
 ##   --play=N                             机器人打到第 N 段，画面照常画；配 --shot 打完截图，--style 换打法，--focus=<卡的种类> 让说明面板写它
 
 const TableView = preload("res://game/table_view.gd")
@@ -438,6 +439,11 @@ func _play() -> void:
 			bot.step()
 			for k in 12:
 				st.tick(0.25)
+	if args.has("cover"):      # 看掩护那一套的样子：一个人暴露、几张被追踪的现金、打开组织图
+		st._expose(st.my_people()[0], -1)
+		st._give_marked(3, st._desk_spot())
+		view._toggle(view.chart_tile)
+		await get_tree().create_timer(1.5).timeout      # 等面板展开完
 	if args.has("focus"):
 		for cid in st.cards:
 			if st.cards[cid].type == args["focus"] and not st._hidden(cid):

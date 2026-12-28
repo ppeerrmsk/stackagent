@@ -245,6 +245,12 @@ static func generate(seed_value: int) -> Dictionary:
 
 	_join_up(w, rng)
 	# 终点是一个阵营，不是一家公司：世界里的每一家组织都在它下面。它和组织一样查（拉线上去，一次翻出一家），一样算（每个位置都归你才归你）
+	for oid in w.orgs:      # 警戒的卡：直接拉线去查，拉线的人就暴露
+		for eid in slot_edges(w, oid, "pos"):
+			var m: int = other(w.edges[eid], oid)
+			var odds: float = Defs.WATCH[int(w.objs[oid].level)] * (1.0 if Defs.ACCOUNTS.has(w.objs[m].sub) else 0.5)
+			if w.objs[m].kind != "person" and rng.randf() < odds:
+				w.objs[m].watch = true
 	var top := _obj(w, "org", "@creed.%d" % (absi(seed_value) % Defs.CREEDS), "faction")
 	w.objs[top].level = Defs.LEVELS[-1]
 	w.faction = top

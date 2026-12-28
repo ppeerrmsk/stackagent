@@ -51,6 +51,7 @@ func _init() -> void:
 func fresh(seed_value := 7) -> void:
 	st = State.new(seed_value)
 	st.skip_intro()      # 接头另有一段测试（_intro）
+	st.luck = 0.0      # 掷骰子固定：动武只要不是静的办法就暴露
 	st.cards[st.my_people()[0]].icons = {"talk": 1}      # 开局特工会哪一样跟着世界走；测试里固定成声望
 
 
@@ -58,8 +59,14 @@ func agent() -> int:
 	return st.my_people()[0]
 
 
+var trail := false      # 平时不让追查走到事务所（不然每段测试都以输收场）；专门测它的那一段打开
+
 func run(sec: float) -> void:
 	for i in int(sec / 0.25):
+		if not trail:
+			for k in st.hunts.keys():
+				if st.cards[st.hunts[k].tied].type == "org":
+					st._call_off(k)
 		st.tick(0.25)
 
 
@@ -938,19 +945,115 @@ func _red() -> void:
 
 func _pay() -> void:
 	fresh()
-	var b := hire("talk")
-	st._use(st.purse().slice(1), Vector2.ZERO)
+	var a := agent()
+	st.cards[a].icons = {"talk": 2}
+	var b := hire("talk", 3)
+	st._use(st.purse(), Vector2.ZERO)
+	for i in 3:
+		coin()
 	st.pay_left = 0.2
 	run(0.5)
-	var owed: Array = st.my_people().filter(func(p): return st.cards[p].owed)
-	check("8 pay: one cash each, whoever is left out is marked", st.purse().is_empty() and owed.size() == 1)
-	var t := outside("person")
-	check("8 pay: unpaid, they will not go and take", not onto(owed[0], t))
-	check("8 pay: but they still look into things", st.can_go(owed[0]))
-	var c := coin()
-	onto(c, owed[0])
-	check("8 pay: hand them the cash and all is well", not st.cards.has(c) and not st.cards[owed[0]].owed and onto(owed[0], t))
-	check("8 pay: (two people on the payroll)", st.my_people().has(b))
+	var hot: Array = st.my_people().filter(func(p): return st.cards[p].has("hot"))
+	check("8 sweep: cover costs as many cash as the operative has points; whoever cannot be covered is exposed", hot.size() == 1 and st.purse().size() == (1 if hot[0] == b else 0))
+	check("8 sweep: someone comes for the exposed one", st.hunts.size() >= 1 and st.hunts.values().all(func(h): return h.tied == hot[0]))
+	check("8 sweep: exposed, they still act", st.can_go(hot[0]) and st.snapshot().ex[hot[0]].get("watch", false))
+	# 躲风头：叠到安全屋上，过一阵换个名字出来，来的人扑空
+	var den: int = st.cards.keys().filter(func(c): return st.cards[c].own and st.cards[c].does == "house")[0]
+	var old: String = st.cards[hot[0]].name
+	check("lie low: an exposed operative goes on the safehouse", onto(hot[0], den))
+	run(Defs.LAY_TIME + 0.5)
+	check("lie low: out under a new name, no longer exposed, nobody after them", not st.cards[hot[0]].has("hot") and st.cards[hot[0]].name != old and st.hunts.is_empty() and st.base(hot[0]) == hot[0])
+	# 没付掩护费不是唯一的来源：还暴露着、没人在查的，下次清查再派人来
+	st.cards[b].hot = true
+	for i in 9:
+		coin()
+	st.pay_left = 0.2
+	run(0.5)
+	check("8 sweep: still exposed and nobody looking: they send someone again", st.hunts.values().any(func(h): return h.tied == b))
+	for k in st.hunts.keys():
+		st._call_off(k)
+	# 追查顺着线走：特工 → 事务所；查到事务所就输
+	fresh()
+	trail = true
+	a = agent()
+	var org1: int = st.world.orgs[1]
+	var office: int = st.card_of[st.hub]
+	check("trail: above an operative is the office; above the office, nothing", st.upline(a) == office and st.upline(office) == -1)
+	var c := hire("talk", 1)
+	st._send(org1, c)
+	st.cards[st.hunts.keys()[0]].icons = {"force": 5}
+	run(float(Defs.HUNT[int(st.world.objs[org1].level)][1]) + 0.5)
+	check("trail: they got the operative, and now look into the office", not st.cards.has(c) and st.hunts.values().any(func(h): return h.tied == office) and st.cards[office].has("hot") and st.result == "")
+	var guard := hire("force", 9)
+	st.cards[guard].staff = true
+	st.boxed[guard] = st.hub
+	run(float(Defs.HUNT[int(st.world.objs[org1].level)][1]) + 0.5)
+	check("trail: hands with force inside the office hold it, and the trail goes cold", st.result == "" and not st.cards[office].has("hot") and st.hunts.is_empty())
+	st.boxed.erase(guard)
+	st._send(org1, office)
+	run(float(Defs.HUNT[int(st.world.objs[org1].level)][1]) + 0.5)
+	check("trail: they reach an unguarded office and you lose", st.result == "lose")
+	trail = false
+	# 拉线管组织：线留着，清查时出钱；有的出被追踪的现金
+	fresh()
+	a = agent()
+	var o: int = st.world.orgs[0]
+	for m in st.seats(o):
+		st.got[m] = true
+	var oc: int = st._put(o, Defs.DESK)
+	st.cards[oc].own = true
+	check("manage: an organisation nobody runs says so", st._lines(oc).contains("@note.unmanaged"))
+	st.intent(1, "link", [a, oc])
+	check("manage: pull a thread from an operative to your organisation and they run it; the thread stays", st.manage.get(a, -1) == oc and st.snapshot().links.any(func(l): return l[1] == a and l[2] == oc))
+	check("trail: above your organisation is whoever runs it", st.upline(oc) == a)
+	st.cards[oc].sub = "freight"
+	for i in 9:
+		coin()
+	var had: int = st.purse().size()
+	st.pay_left = 0.2
+	run(0.5)
+	var dirty: Array = st.cards.keys().filter(func(x): return st.cards[x].has("marked"))
+	check("manage: at each sweep it pays one cash; most kinds pay traced cash", dirty.size() == 1 and st.purse().size() == had - st.points(a))
+	var t := outside("person", 1)
+	check("traced cash: cannot be spent on anyone, and does not count as cover", st.power(t, [a, dirty[0]]) == st.power(t, [a]) and not st.purse().has(dirty[0]))
+	den = st.cards.keys().filter(func(x): return st.cards[x].own and st.cards[x].does == "house")[0]
+	onto(a, den)
+	onto(dirty[0], den)
+	had = st.purse().size()
+	run(Defs.WASH_TIME + 0.5)
+	check("traced cash: a person at the safehouse washes it into ordinary cash", not st.cards.has(dirty[0]) and st.purse().size() == had + 1)
+	st.cards[oc].sub = "bank"
+	had = st.purse().size()
+	st.pay_left = 0.2
+	run(0.5)
+	check("manage: a bank pays ordinary cash", st.purse().size() == had + 1 - st.points(a) and not st.cards.values().any(func(x): return x.has("marked")))
+	# 动武暴不暴露看办法；警戒的卡
+	fresh()
+	a = agent()
+	st.cards[a].icons = {"force": 9}
+	st.luck = 0.99
+	var v := outside("person", 1)
+	onto(a, v)
+	run(Defs.TAKE_TIME + 0.5)
+	check("loud: bare hands may go unseen", st.cards[v].own and st.hunts.is_empty() and not st.cards[a].has("hot"))
+	st.luck = 0.0
+	var dose := thing("force")
+	st.cards[dose].sub = Defs.QUIET[0]
+	v = outside("person", 1)
+	onto(a, v)
+	onto(dose, v)
+	run(Defs.TAKE_TIME + 0.5)
+	check("loud: a quiet means never exposes", not st.cards.has(v) and st.hunts.is_empty() and not st.cards[a].has("hot"))
+	var w := outside("item", 1, true)
+	st.world.objs[st.cards[w].obj].watch = true
+	check("guarded: not before the stage that teaches being looked for", not st.watched(w))
+	st.stage = 4
+	for eid in st.world.adj[st.cards[w].obj]:
+		st.seen.erase(eid)
+	check("guarded: the card shows it", st.snapshot().ex[w].get("watch", false))
+	st.cards[a].icons = {"talk": 9}
+	st.intent(1, "link", [a, w])
+	check("guarded: pull a thread straight to it and whoever pulled is exposed", st.cards[a].has("hot") and st.hunts.values().any(func(h): return h.tied == a))
 
 
 # ---------------------------------------------------------------- 委托
@@ -1023,7 +1126,7 @@ func _stages() -> void:
 	run(0.5)
 	check("stage 4: a gun at the door and the bloc in sight, with a ? to turn up what is under it", st.stage == 4 and st.card_of.has(st.world.faction) and not st.open_slots(st.card_of[st.world.faction]).is_empty()
 		and st.cards.values().any(func(c): return c.own and c.icon == "force"))
-	st.tale.ropes = 1
+	st.tale.red = 1
 	run(0.5)
 	check("stage 5: nothing new", st.stage == 5)
 

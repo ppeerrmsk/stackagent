@@ -21,9 +21,12 @@ const KIND := {
 	"individual": Color("4a9dff"), "organization": Color("9c74ff"), "right": Color("cfae86"), "intel": Color("ff9ad5"),
 	"practice": Color("d34fcb"), "event": Color("ff4f4f"),      # 事态 = 不处理要出事的，只有它是红的
 	"chance": Color("ffc21a"),                                   # 机会 = 送上门的好事，不理没有代价。偏金，离荧光黄远一点
-	"fund": Color("a9f0b4"),                                     # 钱 = 浅绿，和一大片资源分开
+	"fund": Color("4a934a"),                                     # 钱 = 深绿，和一大片资源分开
 	"target": Color("20d0ff"),                                   # 可下手 = 你查出来的、能派人去动的东西。亮青，和送上门的「机会」分开
 }
+const TRACED := Color("a9f0b4")     # 被追踪的现金 = 浅绿：对谁都花不了，要洗
+const WARN_W := 7.0                 # 警告条纹：一圈有多宽
+const WARN_STEP := 9.0              # 一道斜纹有多宽
 const KIND_SAME := {"place": "facility", "holding": "asset"}      # 地点是场所
 const KIND_NONE := Color("8c8c93")                                  # 扣着的牌：还不知道是哪一类
 const RARE := {      # 稀有卡的渐变变到哪个颜色：和类的颜色反差大、都偏冷，离荧光黄远
@@ -251,6 +254,30 @@ static func ring(ci: CanvasItem, r: Rect2, color: Color, gap := 3.0, w := 2.0, r
 		sb.set_corner_radius_all(radius + roundi(gap + w))
 		_boxes[key] = sb
 	ci.draw_style_box(_boxes[key], r.grow(gap + w))
+
+
+## 警告条纹：沿着 r 的四边画一圈斜纹，a、b 两色相间。警戒的卡、暴露的卡用它：这张卡被盯着。
+static func hazard(ci: CanvasItem, r: Rect2, a: Color, b: Color) -> void:
+	var w := WARN_W
+	var bands := [Rect2(r.position, Vector2(r.size.x, w)), Rect2(r.position.x, r.end.y - w, r.size.x, w),
+		Rect2(r.position.x, r.position.y + w, w, r.size.y - w * 2.0), Rect2(r.end.x - w, r.position.y + w, w, r.size.y - w * 2.0)]
+	for i in bands.size():
+		var band: Rect2 = bands[i]
+		ci.draw_rect(band, a)
+		var flat := i < 2
+		var along := band.size.x if flat else band.size.y
+		var k := 0
+		var at := -w
+		while at < along:
+			if k % 2 == 0:
+				var pts := PackedVector2Array()
+				for q in [Vector2(at + w, 0), Vector2(at + w + WARN_STEP, 0), Vector2(at + WARN_STEP, w), Vector2(at, w)]:
+					var u := clampf(q.x, 0.0, along)
+					pts.append(band.position + (Vector2(u, q.y) if flat else Vector2(q.y, u)))
+				if absf(pts[1].x - pts[0].x) + absf(pts[1].y - pts[0].y) > 0.5 or absf(pts[2].x - pts[3].x) + absf(pts[2].y - pts[3].y) > 0.5:
+					ci.draw_colored_polygon(pts, b)
+			at += WARN_STEP
+			k += 1
 
 
 ## 黄色的框：外面包一圈黑，压在白卡上也看得清。
