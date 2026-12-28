@@ -119,6 +119,11 @@ func _def(type: String) -> Dictionary:
 	return Defs.CARDS[type]
 
 
+## 这张卡照哪一类画：方法卡是东西，但有自己的颜色
+func _def_card(c: Array) -> Dictionary:
+	return Defs.METHOD_LOOK if ex.get(c[0], {}).has("method") else Defs.CARDS[c[1]]
+
+
 func _t(s: String) -> String:
 	return Loc.tx(s)
 
@@ -412,7 +417,7 @@ func _update_detail() -> void:
 	var last: int = shown.get("detail", [-1])[0]
 	if not _changed("detail", [c[0], c[1], c[5], c[6], c[7].map(func(r): return [r[2]]), e.get("icons", {}), Loc.lang]):
 		return
-	var kind: String = _def(c[1]).kind
+	var kind: String = _def_card(c).kind
 	detail.clear()
 	_heading(detail, _kind_name(kind), _t(c[6]))
 	detail.body.get_child(0).color = UI.kind(kind)      # 类名用这一类的颜色，和卡顶上那一条对得上
@@ -683,7 +688,7 @@ func _yarn_target(wp: Vector2) -> Array:
 	if hit.is_empty() or not card_data.has(hit.cid):
 		return []
 	# 线拉到卡上就行，不用对准哪一个「?」：翻哪一个由点数从左到右填
-	if ex.get(hit.cid, {}).get("wire", false) and hit.cid != g.get("a", -1):      # 你自己的组织、人手、地点：管它，或者拿它当缓冲
+	if ex.get(hit.cid, {}).get("wire", false) and hit.cid != g.get("a", -1):      # 你自己的组织、人手、地点：管它，或者拿它当隔断
 		return [hit.cid, ""]
 	return [hit.cid, ""] if _yarn_reach(g.get("a", -1), hit.cid) > 0 else []
 
@@ -1382,7 +1387,7 @@ func _draw_ghost(d: Dictionary) -> void:
 	if shut < 0.99:
 		UI.fill(self, Rect2(r.position, Vector2(r.size.x, lerpf(r.size.y, Defs.STRIP, shut))), _paper(d.c))
 	if back < 0.99:
-		UI.fill(self, Rect2(r.position, Vector2(r.size.x * (1.0 - back), Defs.STRIP)), UI.kind(_def(d.c[1]).kind))
+		UI.fill(self, Rect2(r.position, Vector2(r.size.x * (1.0 - back), Defs.STRIP)), UI.kind(_def_card(d.c).kind))
 		_w(r.position + Vector2(CPAD, 22), _t(d.c[6]) if back <= 0.0 and UI.width(_t(d.c[6]), UI.F_HEAD, true) < r.size.x - CPAD * 2.0 else "", UI.F_HEAD, true, UI.BLACK)
 
 
@@ -1400,7 +1405,7 @@ func _pic(c: Array) -> String:
 
 ## last = 牌摞里露出整张的那一张；over = 压在别的卡上，要和下面那张隔开一条缝。
 func _draw_card(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void:
-	var def: Dictionary = _def(c[1])
+	var def: Dictionary = _def_card(c)
 	var paper := _paper(c)
 	var ink := UI.WHITE if paper == UI.TILE else UI.BLACK
 	var age := _since(c[0]) / UI.T_IN
@@ -1474,8 +1479,6 @@ func _draw_card(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void:
 
 	if ex.get(c[0], {}).get("watch", false) and wide >= r.size.x - 0.5:      # 警告条纹：别人的是警戒的卡，你的是暴露了
 		UI.hazard(self, Rect2(r.position + Vector2(0, Defs.STRIP), Vector2(r.size.x, r.size.y - Defs.STRIP)) if last else Rect2(r.position + Vector2(0, Defs.STRIP - UI.WARN_W), Vector2(r.size.x, UI.WARN_W * 2.0)), UI.kind("event"), UI.BLACK)
-	if ex.get(c[0], {}).get("red", false):      # 红边：用到外面就留一根线
-		UI.ring(self, Rect2(r.position, Vector2(r.size.x, r.size.y if last else Defs.STRIP)).grow(-3.0), UI.kind("event"), 0.0, 3.0, UI.R_CARD - 3)
 	# 说明面板正在写的那张卡：白框从外面收拢过来
 	if not focus.is_empty() and focus.cid == c[0] and not held:
 		var part_r := Rect2(r.position, Vector2(r.size.x, r.size.y if last else Defs.STRIP))

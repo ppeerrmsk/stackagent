@@ -51,8 +51,29 @@ const LOUD := {"weapon": 0.5, "bare": 0.3}      # 动武以后出手的人暴露
 const QUIET := ["药剂", "消音武器", "狙击枪"]    # 用这几样动武不暴露
 const LAY_TIME := 30.0         # 暴露的特工在安全屋躲多久，出来换个名字
 const WASH_TIME := 10.0        # 安全屋里一个人洗一张被追踪的现金要多久
-const CLEAN_INCOME := ["bank", "fund"]      # 管着的组织每次清查出 1 张现金：这几行出普通的，其余出被追踪的
+const CLEAN_INCOME := ["bank", "fund", "crypto", "cartel", "arms", "hawala"]      # 管着的组织每次清查出 1 张现金：这几行出普通的，其余出被追踪的
 const WATCH := {1: 0.0, 2: 0.25, 3: 0.35, 4: 0.45, 5: 0.55}      # 一家组织的账户有多大机会是警戒的（按级别）；地点和东西减半；人没有
+# ---- 方法卡（docs/design/methods.md）：一摞 = 人 + 方法 + 目标。方法留在手里不消耗；加一种方法就是加一行 ----
+## icon 摞里要有这一样（会的人、带着的东西都算；"" = 不要）；on 认哪种卡；own 对自己的卡用还是对别人的；result 办成以后目标怎么样（hold 扣着 / gone 没了）；loud 带的人暴露的机会
+const METHODS := {
+	"abduct": {"icon": "force", "on": ["person"], "own": false, "result": "hold", "loud": 0.3},
+	"kill": {"icon": "force", "on": ["person"], "own": false, "result": "gone", "loud": 0.5},
+	"snipe": {"icon": "force", "on": ["person"], "own": false, "result": "gone", "loud": 0.0},
+	"purge": {"icon": "", "on": ["person", "place"], "own": true, "result": "gone", "loud": 0.0},
+	"offload": {"icon": "", "on": ["place"], "own": true, "result": "sold", "loud": 0.0},      # 脱手：你的一处地点卖掉，换现金；追它的人扑空
+}
+const METHOD_SUB := "方法"
+const METHOD_LOOK := {"kind": "practice"}      # 只是画法：方法卡是东西，色条用「实践」的品红，不和别的东西混；不是新的种类
+const METHOD_MAX := 3          # 方法最高几级。每高一级暴露的机会降一档，到顶不暴露
+const METHOD_GROW := 3         # 用它办成一件价不低于 级别 × 这个数 的事，它长一级
+const STAGE_METHODS := {3: ["offload"], 4: ["abduct", "kill"]}      # 到了哪一段，哪几种方法出现在你手里
+const OFFLOAD_CASH := 2        # 脱手一处地点：它的级别 + 这么多张现金
+const DEATH_METHOD := "purge"                  # 查出陌生男人是怎么死的，得到这一种
+const LEARN := {"camp": {"method": "snipe", "cash": 8, "time": 60.0}}      # 在哪处设施能学哪一种：一名会这一样的特工 + 学费
+const METHOD_HELD := 0.5       # 3 级以上的组织，多大机会手里有一张方法卡
+# ---- 值钱的东西：卖的时候多出几张现金（按东西的种类，不按哪一张）。没写的都是 1 ----
+const WORTH := {"虚拟货币": 3, "冷钱包": 4, "毒品": 3, "货包": 4}
+const WASHERS := ["exchange"]       # 这种设施自己洗钱：被追踪的现金叠上去，不用人，每 WASH_TIME 洗一张
 const REGROW_EVERY := 2        # 别人的组织每隔几次清查长回一个位置（被拿走的账户、没了的人）
 const REGROW_MAX := 2          # 一家最多长回几个
 const HUNT_EXTRA := 2          # 来找你的人比他那家的级别多几个实心点
@@ -97,6 +118,10 @@ const WORKS := {
 	"club": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "talk"},         # 会所：出礼物
 	"vault": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "plot"},        # 金库：出把柄
 	"pharmacy": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "force", "made": "药剂"},   # 药房：出药剂（红边，和武器一样用）
+	"rig": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "tech", "made": "虚拟货币"},   # 机房：出虚拟货币（卖得贵，见 WORTH）
+	"cook": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "talk", "made": "毒品"},          # 制毒间：出毒品（卖得贵）
+	"armory": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "item", "icon": "force", "made": "消音武器"},   # 军械铺：出消音武器（带着动武不暴露，见 QUIET）
+	"exchange": {"time": 5.0, "needs": {"item": 1}, "out": "cash", "n": 2},                                                            # 兑换点：东西卖 2 张现金；还自己洗钱（见 WASHERS）
 	"office": {"time": WORK_TIME, "needs": {"person": 1, "goods": CRAFT_GOODS}, "out": "line"},   # 事务所：一名特工 + 2 物资 -> 一条专线。专线叠到你的一处地点上用掉，那处地点从此钉住（收起组织时留在桌上）                    # 一个人 + 东西 -> 每件 1 现金
 }
 
@@ -173,6 +198,11 @@ const ORG_TYPES := {
 	"guard": {"label": "安保", "places": ["值班室", "器械库"], "sign": ["训练场", "camp"], "things": ["武器箱", "名单"], "icon": "force"},
 	"trade": {"label": "贸易", "places": ["库房", "门店"], "sign": ["货栈", "depot"], "things": ["藏品", "货样"], "icon": "talk"},
 	"clinic": {"label": "医疗", "places": ["病房楼", "化验室"], "sign": ["药房", "pharmacy"], "things": ["病历", "药品"], "icon": "tech"},
+	"crypto": {"label": "交易所", "places": ["配电房", "机柜间"], "sign": ["机房", "rig"], "things": ["冷钱包", "矿机"], "icon": "tech"},
+	# 不法组织：和别的行业完全一样的写法，只是招牌设施出的是违法的东西
+	"cartel": {"label": "贩毒集团", "places": ["晾晒场", "分装间"], "sign": ["制毒间", "cook"], "things": ["货包", "暗账"], "icon": "force"},
+	"arms": {"label": "军火商", "places": ["集装箱场", "改装间"], "sign": ["军械铺", "armory"], "things": ["枪箱", "订货单"], "icon": "force"},
+	"hawala": {"label": "地下钱庄", "places": ["柜台", "账房"], "sign": ["兑换点", "exchange"], "things": ["汇票", "密码本"], "icon": "plot"},
 	"bank": {"label": "银行", "places": ["票据间", "营业部"], "sign": ["金库", "vault"], "things": ["保险箱", "凭证"], "icon": "plot"},
 }
 ## sign = 这一行的招牌设施（名字、它干什么）：每家组织都有一处。拿到那处设施就能用，不用拿下整家（作者 2026-12-28）。
@@ -180,7 +210,8 @@ const ORG_TYPES := {
 const TRAINS := ["house", "camp"]      # 能带新人受训的地点：事务所的安全屋，和安保的训练场
 const DOES := ["yard", "shop"]
 ## 东西带什么图标。账户没有图标：拿下来是一摞现金
-const THING_ICON := {"样本": "tech", "配方": "tech", "合同": "talk", "账册": "plot", "货柜": "plot", "提单": "plot",
+const THING_ICON := {"冷钱包": "tech", "矿机": "tech", "货包": "talk", "暗账": "plot", "枪箱": "force", "订货单": "talk", "汇票": "plot", "密码本": "tech",
+	"样本": "tech", "配方": "tech", "合同": "talk", "账册": "plot", "货柜": "plot", "提单": "plot",
 	"武器箱": "force", "名单": "plot", "藏品": "talk", "货样": "talk", "病历": "talk", "药品": "tech", "保险箱": "plot", "凭证": "plot"}
 const ACCOUNTS := ["账户", "私人账户"]
 const HOME_SHARE := 0.5       # 一家公司里，有影响力的人有多大机会来自公司的老家；其余来自世界各地

@@ -37,6 +37,7 @@ func _init() -> void:
 	_hands()
 	_dig()
 	_pay()
+	_methods()
 	_jobs()
 	_ends()
 	_stages()
@@ -86,6 +87,147 @@ func hire(icon: String, n := 1) -> int:
 	st.cards[cid].own = true
 	st._add_to_stack(cid, st._new_stack(st._desk_spot()))
 	return cid
+
+
+## 你手里的一张方法卡：有就用现成的，没有就给一张
+func method(key: String) -> int:
+	for c in st.cards:
+		if st.cards[c].own and st.cards[c].get("method", "") == key and st.stacks[st.cards[c].stack].cards.size() == 1:
+			return c
+	return st._give_method(key, Vector2.ZERO)
+
+
+func _methods() -> void:
+	fresh()
+	var a := agent()
+	st.cards[a].icons = {"force": 9}
+	# 级别：每高一级暴露的机会降一档；合并；办成比它强的事会长
+	var k1: int = st._give_method("kill", Vector2.ZERO)
+	var k2: int = st._give_method("kill", Vector2.ZERO)
+	check("method: the odds of exposure are written on it", is_equal_approx(st.loud(k1), Defs.METHODS.kill.loud) and st.snapshot().ex[k1].get("method", "") == "kill")
+	onto(k2, k1)
+	check("method: two of a kind merge into one, a level higher, and quieter", not st.cards.has(k2) and st.cards[k1].rank == 2 and st.loud(k1) < Defs.METHODS.kill.loud)
+	st.cards[k1].rank = Defs.METHOD_MAX
+	check("method: at the top level it never exposes", is_zero_approx(st.loud(k1)))
+	st.cards[k1].rank = 1
+	var t := outside("person", 1)
+	st.cards[t].level = 5
+	onto(a, t)
+	onto(k1, t)
+	run(Defs.TAKE_TIME + 0.5)
+	check("method: used on something stronger than itself, it grows", not st.cards.has(t) and st.cards[k1].rank == 2)
+	# 清洗：对自己的人和自己的地点；不暴露；查到它的线断在这儿
+	for k in st.hunts.keys():
+		st._call_off(k)
+	st.cards[a].erase("hot")
+	var p: int = st._give_method("purge", Vector2.ZERO)
+	var hand := hire("talk", 1)
+	st.cards[hand].staff = true
+	st._send(st.world.orgs[1], hand)
+	check("purge: it does nothing to someone else's card", st.method_for(outside("person", 1), [a, p]) == -1)
+	onto(a, hand)
+	onto(p, hand)
+	run(Defs.TAKE_TIME + 0.5)
+	check("purge: one of your own is gone, whoever was after them is called off, nobody is exposed", not st.cards.has(hand) and st.hunts.is_empty() and not st.cards[a].has("hot")
+		and st.cards.has(p) and st.base(a) == a and st.tale.get("purged", 0) == 1)
+	var b := hire("talk", 3)
+	var bill: int = st.my_people().reduce(func(n, x): return n + st.points(x), 0)
+	onto(a, b)
+	onto(p, b)
+	run(Defs.TAKE_TIME + 0.5)
+	check("purge: an operative too, and the cover bill is smaller", not st.cards.has(b) and st.my_people().reduce(func(n, x): return n + st.points(x), 0) == bill - 3)
+	var place := outside("place", 1)
+	st.cards[place].own = true
+	st.got[st.cards[place].obj] = true
+	st._to(st.cards[place].stack, st._desk_spot())
+	onto(a, place)
+	onto(p, place)
+	run(Defs.TAKE_TIME + 0.5)
+	check("purge: a place of yours too", not st.cards.has(place) and st.cards.has(p) and st.cards.has(a))
+	# 在训练场学狙击
+	var camp := outside("place", 1)
+	st.cards[camp].own = true
+	st.cards[camp].does = "camp"
+	st._to(st.cards[camp].stack, st._desk_spot())
+	onto(a, camp)
+	for i in int(Defs.LEARN.camp.cash):
+		onto(coin(), camp)
+	run(float(Defs.LEARN.camp.time) + 0.5)
+	var snipes: Array = st.cards.keys().filter(func(c): return st.cards[c].own and st.cards[c].get("method", "") == "snipe")
+	check("learn: an operative, force, and the fee on the training ground: a Snipe comes out", snipes.size() == 1 and st.base(a) == a and is_zero_approx(st.loud(snipes[0])))
+	# 第四段送两张；死因的案子给清洗
+	fresh()
+	st.stage = 3
+	st.tale.taken_place = 1
+	st.paydays = 1
+	run(0.5)
+	var mine: Array = st.cards.values().filter(func(c): return c.own and c.has("method")).map(func(c): return c.method)
+	check("stage 4: two methods arrive with the gun", st.stage == 4 and mine.has("abduct") and mine.has("kill") and mine.size() == 2)
+	if not st.job.is_empty():
+		st._remove_card(st.job.card)
+		st.job = {}
+	st._next_job()
+	check("death: after stage 4 the next case asks who did it to the stranger", st.death == 1 and st.job.get("death", false) and st.cards.has(st.stranger) and st.cards[st.job.card].type == "job")
+	for i in 20:
+		coin()
+	st.intent(1, "link", [agent(), st.stranger])
+	run(Defs.PROBE_TIME * 4 + 1.0)
+	mine = st.cards.values().filter(func(c): return c.own and c.has("method")).map(func(c): return c.method)
+	check("death: found out, the case closes by itself and Purge is yours", st.death == 2 and mine.has("purge") and not st.job.get("death", false))
+	# 值钱的东西、自己洗钱的设施、脱手
+	fresh()
+	var own_place := func(does: String) -> int:
+		var pl := outside("place", 1)
+		st.cards[pl].own = true
+		st.cards[pl].does = does
+		st.got[st.cards[pl].obj] = true
+		st._to(st.cards[pl].stack, st._desk_spot())
+		return pl
+	var rig: int = own_place.call("rig")
+	onto(agent(), rig)
+	for i in Defs.CRAFT_GOODS:
+		st._give("goods", 1, Defs.DESK)
+		onto(st.cards.keys().filter(func(c): return st.cards[c].type == "goods" and st.base(c) != rig)[0], rig)
+	run(Defs.WORK_TIME + 0.5)
+	var coins: Array = st.cards.keys().filter(func(c): return st.cards[c].sub == Defs.WORKS.rig.made and st.cards[c].own)
+	check("crypto: a person and supplies on a server farm make one lot of crypto", coins.size() == 1)
+	var market2: int = st.cards.keys().filter(func(c): return st.cards[c].does == "market")[0]
+	var purse0: int = st.purse().size()
+	if not coins.is_empty():
+		onto(coins[0], market2)
+		run(6.0)
+	check("worth: it sells for what its sort is worth, not for one", st.purse().size() == purse0 + int(Defs.WORTH[Defs.WORKS.rig.made]))
+	var ex: int = own_place.call("exchange")
+	st._give_marked(2, Defs.DESK)
+	var dirty: Array = st.cards.keys().filter(func(c): return st.cards[c].has("marked"))
+	purse0 = st.purse().size()
+	for c in dirty:
+		onto(c, ex)
+	run(Defs.WASH_TIME * 2 + 1.0)
+	check("wash: an exchange point washes traced cash by itself, nobody needed", st.cards.values().filter(func(c): return c.has("marked")).is_empty() and st.purse().size() == purse0 + 2)
+	var off: int = st._give_method("offload", Vector2.ZERO)
+	var spare_place: int = rig
+	st.cards[spare_place].level = 2
+	st.cards[spare_place].hot = true
+	st._send(st.world.orgs[1], spare_place)
+	purse0 = st.purse().size()
+	onto(agent(), spare_place)
+	onto(off, spare_place)
+	run(Defs.TAKE_TIME + 0.5)
+	check("offload: a place of yours is sold for cash, whoever was after it is called off, the method stays", not st.cards.has(spare_place) and st.hunts.is_empty()
+		and st.purse().size() == purse0 + 2 + Defs.OFFLOAD_CASH and st.cards.has(off) and st.tale.get("offloaded", 0) == 1)
+	check("offload: it does nothing to a person", st.method_for(hire("talk", 1), [agent(), off]) == -1)
+	fresh()
+	st.stage = 2
+	st.tale.taken = 2
+	run(0.5)
+	check("stage 3: Offload arrives when you start holding places", st.stage == 3 and st.cards.values().any(func(c): return c.own and c.get("method", "") == "offload"))
+	# 高级别的组织手里有时有方法卡
+	var held := 0
+	for sd in range(1, 21):
+		var w: Dictionary = Gen.generate(sd)
+		held += w.objs.values().filter(func(o): return o.has("method")).size()
+	check("world: some higher organisations hold a method card", held > 0)
 
 
 func thing(icon: String) -> int:
@@ -342,6 +484,12 @@ func _org() -> void:
 		if st.world.objs[obj].kind == "person" and not st.gone.has(obj) and not st.card_of.has(obj) and st.world.objs[obj].icons.values()[0] == 1:
 			clerk = st._put(obj, Defs.BOARD.get_center())
 			break
+	if clerk == -1:      # 这个世界的第一家里碰巧没有 1 点的人：拿一个来当
+		for obj in st.seats(st.world.orgs[0]):
+			if clerk == -1 and st.world.objs[obj].kind == "person" and not st.gone.has(obj) and not st.card_of.has(obj):
+				st.world.objs[obj].icons = {st.world.objs[obj].icons.keys()[0]: 1}
+				clerk = st._put(obj, Defs.BOARD.get_center())
+				st.cards[clerk].erase("able")
 	check("staff: someone with one point is ordinary staff", clerk != -1 and st.cards[clerk].has("staff"))
 	var icon: String = st.cards[clerk].icons.keys()[0]
 	var before: int = int(st.carries(oc).get(icon, 0))
@@ -407,8 +555,9 @@ func _hands() -> void:
 	st.cards[t].icons = {st.cards[t].icons.keys()[0]: 1}
 	var crew: int = st.my_people().size()
 	onto(gun, t)
+	onto(method("abduct"), t)
 	run(Defs.TAKE_TIME + 0.5)
-	check("hands: force with no weapon is an abduction: held by you, not one of yours", st.cards.has(t) and st.cards[t].own and st.cards[t].has("captive")
+	check("hands: force with Abduct: held by you, not one of yours", st.cards.has(t) and st.cards[t].own and st.cards[t].has("captive")
 		and st.my_people().size() == crew and not st.can_go(t) and st.got.has(obj) and st.tale.get("abducted", 0) == 1)
 	check("hands: someone you hold cannot be sent at anything", not onto(t, outside("item", 1)))
 	var market: int = st.cards.keys().filter(func(c): return st.cards[c].does == "market")[0]
@@ -420,6 +569,7 @@ func _hands() -> void:
 	var star := outside("person")
 	st.cards[star].able = true
 	onto(gun, star)
+	onto(method("abduct"), star)
 	run(Defs.TAKE_TIME + 0.5)
 	check("hands: an able captive can be turned", st.cards[star].has("captive") and st.cards[star].has("train"))
 	var house: int = st.cards.keys().filter(func(c): return st.cards[c].does == "house")[0]
@@ -433,11 +583,10 @@ func _hands() -> void:
 	# 带武器：杀
 	var v := outside("person")
 	var vobj: int = st.cards[v].obj
-	var blade := thing("force")
 	onto(gun, v)
-	onto(blade, v)
+	onto(method("kill"), v)
 	run(Defs.TAKE_TIME + 0.5)
-	check("hands: force with a weapon is a killing: the card is gone, the weapon spent, the position empty", not st.cards.has(v) and not st.cards.has(blade) and st.gone.has(vobj) and st.got.has(vobj)
+	check("hands: force with Kill: the card is gone, the position empty", not st.cards.has(v) and st.gone.has(vobj) and st.got.has(vobj)
 		and st.cards[gun].own)
 	check("hands: either way a thread is left", st.tale.get("ropes", 0) >= 1)
 
@@ -500,7 +649,7 @@ func _sign() -> void:
 				check("sign: every organisation has exactly one place only its trade has", false)
 				return
 			seen_does[kindred.sign[1]] = true
-	check("sign: every organisation has exactly one place only its trade has; all seven turn up", seen_does.size() == Defs.ORG_TYPES.size())
+	check("sign: every organisation has exactly one place only its trade has; all of them turn up", seen_does.size() == Defs.ORG_TYPES.size())
 	fresh()
 	var make := func(does: String) -> int:
 		var cid: int = st._new_card("place", does)
@@ -573,8 +722,9 @@ func _grow() -> void:
 	var h1: int = st.hunts.keys()[0]      # 对来人动武，和对别人一样：空手是绑，带武器是杀
 	st.cards[a].icons = {"force": 50}
 	onto(a, h1)
+	onto(method("abduct"), h1)
 	run(Defs.TAKE_TIME + 0.5)
-	check("grow: force on someone sent after you, empty-handed, abducts them like anyone else", st.cards.has(h1) and st.cards[h1].has("captive") and not st.hunts.has(h1))
+	check("grow: force on someone sent after you, with Abduct, holds them like anyone else", st.cards.has(h1) and st.cards[h1].has("captive") and not st.hunts.has(h1))
 	var market: int = st.cards.keys().filter(func(c): return st.cards[c].does == "market")[0]
 	var cash1: int = st.purse().size()
 	if st.cards.has(h1):
@@ -587,9 +737,9 @@ func _grow() -> void:
 	st._give("item", 1, Defs.DESK, "force")
 	var gun2: int = st.cards.keys().filter(func(c): return st.cards[c].type == "item" and st.cards[c].icon == "force" and st.cards[c].own)[0]
 	onto(a, h2)
-	onto(gun2, h2)
+	onto(method("kill"), h2)
 	run(Defs.TAKE_TIME + 0.5)
-	check("grow: with a weapon, he is killed and the weapon is spent", not st.cards.has(h2) and not st.cards.has(gun2))
+	check("grow: with Kill, he is gone; a weapon that was not needed stays", not st.cards.has(h2) and st.cards.has(gun2))
 	for sd in range(1, 25):
 		var w: Dictionary = Gen.generate(sd)
 		if w.orgs.size() != 5 or not Gen.check(w).is_empty():
@@ -851,11 +1001,19 @@ func _red() -> void:
 	st.cards[a].icons = {"talk": 1}
 	var t2 := outside("person", 1)
 	var gun: int = st.cards.keys().filter(func(c): return st.cards[c].icon == "force" and st.cards[c].own)[0]
-	check("3 one kind: standing and a weapon do not add up", st.power(t2, [a, gun]) == [1, Defs.THING_PTS])
-	check("3 one kind: cash tops up either column", st.power(t2, [a, gun, coin()]) == [2, Defs.THING_PTS + 1])
+	var boxer := hire("force", 1)
+	var mk := method("kill")
+	check("method: without one, force does nothing to a person", st.power(t2, [a, gun]) == [1, 0])
+	check("method: the stack needs force in it, a person who has it or a weapon", st.method_for(t2, [a, mk]) == -1 and st.method_for(t2, [a, gun, mk]) == mk and st.method_for(t2, [boxer, mk]) == mk
+		and st.method_for(t2, [gun, mk]) == -1)
+	check("3 one kind: standing and a weapon do not add up", st.power(t2, [a, gun, mk]) == [1, Defs.THING_PTS])
+	check("3 one kind: cash tops up either column", st.power(t2, [a, gun, mk, coin()]) == [2, Defs.THING_PTS + 1])
+	st._drop_card(boxer)
 	st.cards[a].icons = {"force": 9}
 	onto(a, t2)
+	onto(method("abduct"), t2)
 	run(Defs.TAKE_TIME + 0.5)
+	check("method: it is not used up, and goes back where it was", st.cards.has(method("abduct")) and st.stacks[st.cards[method("abduct")].stack].cards.size() == 1)
 	check("6 red: used outside, someone comes for whoever used it", st.cards[t2].own and st.hunts.size() == 1 and st.hunts.values()[0].tied == a)
 	var org1: int = st.world.orgs[1]
 	var h: int = st.hunts.keys()[0]
@@ -908,8 +1066,9 @@ func _red() -> void:
 	st.cards[h].icons = {"plot": 2}
 	run(Defs.HUNT_TIME + 0.5)
 	onto(hire("force", 20), h)
+	onto(method("abduct"), h)
 	run(Defs.TAKE_TIME + 0.5)
-	check("7 abduct: force takes them back", st.cards[c].own and st.tale.get("freed", 0) == 2)
+	check("7 abduct: force, with a method, takes them back", st.cards[c].own and st.tale.get("freed", 0) == 2)
 	for k in st.hunts.keys():
 		st._call_off(k)
 	st._send(org1, c)
@@ -957,7 +1116,7 @@ func _pay() -> void:
 	check("8 sweep: cover costs as many cash as the operative has points; whoever cannot be covered is exposed", hot.size() == 1 and st.purse().size() == (1 if hot[0] == b else 0))
 	check("8 sweep: someone comes for the exposed one", st.hunts.size() >= 1 and st.hunts.values().all(func(h): return h.tied == hot[0]))
 	check("8 sweep: exposed, they still act", st.can_go(hot[0]) and st.snapshot().ex[hot[0]].get("watch", false))
-	# 躲风头：叠到安全屋上，过一阵换个名字出来，来的人扑空
+	# 蛰伏：叠到安全屋上，过一阵换个名字出来，来的人扑空
 	var den: int = st.cards.keys().filter(func(c): return st.cards[c].own and st.cards[c].does == "house")[0]
 	var old: String = st.cards[hot[0]].name
 	check("lie low: an exposed operative goes on the safehouse", onto(hot[0], den))
@@ -1027,7 +1186,7 @@ func _pay() -> void:
 	st.pay_left = 0.2
 	run(0.5)
 	check("manage: a bank pays ordinary cash", st.purse().size() == had + 1 - st.points(a) and not st.cards.values().any(func(x): return x.has("marked")))
-	# 缓冲：特工 → 缓冲 → 事务所。守住缓冲，线索断在那儿
+	# 隔断：特工 → 隔断 → 事务所。守住隔断，线索断在那儿
 	fresh()
 	trail = true
 	a = agent()
@@ -1082,13 +1241,15 @@ func _pay() -> void:
 	st.luck = 0.99
 	var v := outside("person", 1)
 	onto(a, v)
+	onto(method("abduct"), v)
 	run(Defs.TAKE_TIME + 0.5)
-	check("loud: bare hands may go unseen", st.cards[v].own and st.hunts.is_empty() and not st.cards[a].has("hot"))
+	check("loud: a method may go unseen", st.cards[v].own and st.hunts.is_empty() and not st.cards[a].has("hot"))
 	st.luck = 0.0
 	var dose := thing("force")
 	st.cards[dose].sub = Defs.QUIET[0]
 	v = outside("person", 1)
 	onto(a, v)
+	onto(method("kill"), v)
 	onto(dose, v)
 	run(Defs.TAKE_TIME + 0.5)
 	check("loud: a quiet means never exposes", not st.cards.has(v) and st.hunts.is_empty() and not st.cards[a].has("hot"))

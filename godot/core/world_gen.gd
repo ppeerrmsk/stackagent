@@ -251,6 +251,13 @@ static func generate(seed_value: int) -> Dictionary:
 			var odds: float = Defs.WATCH[int(w.objs[oid].level)] * (1.0 if Defs.ACCOUNTS.has(w.objs[m].sub) else 0.5)
 			if w.objs[m].kind != "person" and rng.randf() < odds:
 				w.objs[m].watch = true
+	for oid in w.orgs:      # 高级别的组织手里可能有一张方法卡：是东西，拿下来就是你的
+		if int(w.objs[oid].level) >= 3 and rng.randf() < Defs.METHOD_HELD:
+			var keys: Array = Defs.METHODS.keys().filter(func(k): return not Defs.METHODS[k].own)
+			var key: String = keys[rng.randi_range(0, keys.size() - 1)]
+			var mid := _obj(w, "item", "@method.%s.name" % key, Defs.METHOD_SUB)
+			w.objs[mid].method = key
+			_edge(w, "owns_i", oid, mid, _attr(rng, "owns_i"))
 	var top := _obj(w, "org", "@creed.%d" % (absi(seed_value) % Defs.CREEDS), "faction")
 	w.objs[top].level = Defs.LEVELS[-1]
 	w.faction = top
@@ -455,7 +462,7 @@ static func check(w: Dictionary) -> Array:
 		bad.append("有走不到的对象")
 	for id in w.objs:
 		var o: Dictionary = w.objs[id]
-		if names.has(o.name):
+		if names.has(o.name) and not o.has("method"):
 			bad.append("重名：" + o.name)
 		names[o.name] = true
 		for slot in Defs.SLOTS[o.kind]:
@@ -465,7 +472,7 @@ static func check(w: Dictionary) -> Array:
 			bad.append("什么都不会：" + o.name)
 		if o.kind == "place" and not (Defs.WORKS.has(o.does) or Defs.TRAINS.has(o.does)):
 			bad.append("没有用处的地点：" + o.name)
-		if o.kind == "item" and not o.has("icon") and not Defs.ACCOUNTS.has(o.sub):
+		if o.kind == "item" and not o.has("icon") and not o.has("method") and not Defs.ACCOUNTS.has(o.sub):
 			bad.append("没有图标的东西：" + o.name)
 	for d in Defs.DOES:
 		if not w.objs.values().any(func(o): return o.get("does", "") == d):

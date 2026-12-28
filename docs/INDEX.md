@@ -31,7 +31,7 @@
 | [user-stories/US-005-global-cast.md](user-stories/US-005-global-cast.md) | 旧版 | 包装：公司是现实公司的改版，人物来自世界各地、各有背景 |
 | [user-stories/US-006-opening.md](user-stories/US-006-opening.md) | 现行（开场已按它和 author-brief 重做） | 开场：陌生男人雇了你、交出账户、死了；查他留下的账户得到安全屋 |
 | [user-stories/US-007-growth-loop.md](user-stories/US-007-growth-loop.md) | 待做（部分想法已用别的办法做了） | 长线成长：案子按类型和级别给不同的东西，查到的东西能拿下来用，经营的产出是调查的钥匙 |
-| [user-stories/US-008-macro-conflict.md](user-stories/US-008-macro-conflict.md) | 旧版 | 作者写的三段故事原文（被破坏、清扫、生产和人才）和分解出来的需求 |
+| [user-stories/US-008-macro-conflict.md](user-stories/US-008-macro-conflict.md) | 作废（2026-12-28） | 作者写的三段故事原文（被破坏、清扫、生产和人才）和分解出来的需求 |
 | [user-stories/US-009-survival-opening.md](user-stories/US-009-survival-opening.md) | 旧版 | 开局重做：生存压力在前、本事从事件里学、六七分钟招到人、调查有边界并接上别的玩法 |
 | [user-stories/US-010-boons-and-breadth.md](user-stories/US-010-boons-and-breadth.md) | 旧版 | 三选一常驻并在序幕教会、失去所有特工即结束、生产链和买卖加深、卡和配方和事件堆量 |
 | [user-stories/US-011-spy-not-foreman.md](user-stories/US-011-spy-not-foreman.md) | 旧版 | 作者试玩后的十一条：调查死者回到序幕、授权是消耗品、没有白来的钱、安全屋自己建、查到的东西派人去拿、三选一要挣来、事态和机会分色、订单数跟设施成长 |
@@ -44,6 +44,7 @@
 |---|---|---|
 | [design/author-asks-audit.md](design/author-asks-audit.md) | 2026-12-27 的一次对账，之后的要求看 author-brief | **对账**：作者在各处说过的要求，逐条对着现在的实现标了做到、部分、没做、做反了 |
 | [design/cover.md](design/cover.md) | 2026-12-28 作者逐条定过，四步都已做进游戏 | **掩护与暴露**：你的卡用线连到事务所，暴露的卡被一站一站查过来，查到事务所就输；特工拉线管组织，组织慢慢出钱（有的是被追踪的钱）；红框的警戒卡；躲进安全屋换名字；后期的缓冲 |
+| [design/methods.md](design/methods.md) | 2026-12-28，已做进游戏 | **方法卡**：绑架、暗杀、狙击、清洗做成留在手里的卡；不消耗靠什么平衡；从哪来 |
 | [design/scale-up.md](design/scale-up.md) | 草案，作者没确认，代码没动 | **规模升级**：不加规则，三套系统——卡里面有卡（组织、阵营）、方法卡当动词（绑架、暗杀、狙击、收购）、钱从账户来且对方照同样的规则办事 |
 | [design/growth-loop.md](design/growth-loop.md) | 设计稿，未实现 | 长线成长循环：不知道 → 知道 → 你的；成果表、级别、锁和钥匙、线索选线、里程碑；分五步做，有六个问题等作者定 |
 | [design/macro-conflict.md](design/macro-conflict.md) | 旧版的构思稿 | 宏观的冲突：废除卡组构筑，战斗自动结算；属性、方法（钥匙）、对方看得见的行动、违法行为和证据、人脉、席位争夺、舆论、敌意。取代 growth-loop 第 7 节 |

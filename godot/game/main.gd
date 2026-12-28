@@ -13,6 +13,8 @@ extends Node
 ##   --resume                             配合 --autostart=single：接着存档玩
 ##   --sound                              自测、截图和 --life 默认静音，加上这个才出声
 ##   --cover                              配 --play：摆出暴露的人、被追踪的现金，并打开组织图
+##   --trades                             配 --play：摆出新行业的招牌设施、它们出的东西、每种方法卡
+##   --film=<文件夹>                      配 --play：机器人慢慢打，每隔几帧存一张半尺寸的图，拼动图用（--frames 存几张，--speed 每帧走几秒，--from 从第几段开始存）
 ##   --play=N                             机器人打到第 N 段，画面照常画；配 --shot 打完截图，--style 换打法，--focus=<卡的种类> 让说明面板写它
 
 const TableView = preload("res://game/table_view.gd")
@@ -426,6 +428,22 @@ func _play() -> void:
 	var st = view.state
 	var bot = load("res://tests/bot.gd").new(st, args.get("style", "plain"))
 	var want := int(args["play"])
+	if args.has("film"):      # --film=<文件夹>：按看得清的速度打，每 0.2 秒存一帧（半尺寸），存够 --frames 帧就退出。拼动图用
+		var n := 0
+		var f := 0
+		while n < int(args.get("frames", "200")) and st.result == "":
+			if f % 10 == 0:
+				bot.step()
+			st.tick(float(args.get("speed", "0.1")))
+			await RenderingServer.frame_post_draw
+			if f % 12 == 0 and st.stage >= int(args.get("from", "-9")):
+				var img := get_viewport().get_texture().get_image()
+				img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_LANCZOS)
+				img.save_png("%s/f%04d.png" % [args["film"], n])
+				n += 1
+			f += 1
+		get_tree().quit()
+		return
 	var guard := 0
 	while st.stage < want and st.result == "" and guard < 4000:
 		guard += 1
@@ -444,6 +462,27 @@ func _play() -> void:
 		st._give_marked(3, st._desk_spot())
 		view._toggle(view.chart_tile)
 		await get_tree().create_timer(1.5).timeout      # 等面板展开完
+	if args.has("trades"):      # 看新行业和方法卡的样子：每种招牌设施一处、它出的东西、每种方法一张
+		for key in ["crypto", "cartel", "arms", "hawala"]:
+			var kindred: Dictionary = Defs.ORG_TYPES[key]
+			var pl: int = st._new_card("place", kindred.sign[0])
+			st.cards[pl].own = true
+			st.cards[pl].sub = kindred.sign[0]
+			st.cards[pl].does = kindred.sign[1]
+			st._add_to_stack(pl, st._new_stack(st._desk_spot()))
+			if Defs.WORKS[kindred.sign[1]].has("made"):
+				var had: Array = st.cards.keys()
+				st._give("item", 1, st._desk_spot(), str(Defs.WORKS[kindred.sign[1]].icon))
+				for c in st.cards:
+					if not had.has(c):
+						st.cards[c].name = "@made." + str(kindred.sign[1])
+						st.cards[c].sub = Defs.WORKS[kindred.sign[1]].made
+		var shown := -1
+		for key in Defs.METHODS:
+			if not st.cards.values().any(func(c): return c.own and c.get("method", "") == key):
+				shown = st._give_method(key, st._desk_spot())
+		view.focus = {"cid": shown, "type": "item"}
+		await get_tree().create_timer(1.5).timeout
 	if args.has("focus"):
 		for cid in st.cards:
 			if st.cards[cid].type == args["focus"] and not st._hidden(cid):
