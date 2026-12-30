@@ -8,10 +8,11 @@
 |---|---|---|
 | [vision.md](vision.md) | 现行 | 题材方向、三条核心体验、不要什么 |
 | [design/author-brief.md](design/author-brief.md) | 现行，**每次动手前先对照** | **作者要求备忘**：要保留的（开场、固定特工、堆叠是接触连线是远距离）、不要的（否掉的方案）、诉求、风格；都带原话 |
-| [design/current-rules.md](design/current-rules.md) | 现行 | **工程里实际实现的规则**：八句话、每句的细处、四段教学 |
+| [design/current-rules.md](design/current-rules.md) | 现行 | **工程里实际实现的规则**：八句话、每句的细处、教学的几段、筹建指挥所 |
 | [design/journey.md](design/journey.md) | 现行，随做随记 | **设计历程**：现在的底子、走过的弯路、作者提过的每个设计问题和处理、还没做的 |
 | [decisions.md](decisions.md) | 现行 | 每次定下来的事，按日期追加 |
 | [design/two-verbs.md](design/two-verbs.md) | 现行，四段原型等作者试玩 | **减法方案**：规则收成八句话，只剩「连」和「叠」；砍掉什么、怎么防止再长回来；第 11 节是做原型时改了什么、机器人量到什么 |
+| [design/consistency.md](design/consistency.md) | 现行 | **一致性规范**：同一件事只留一条路（脱手、放下、读条、剩余时间、说明、货架），每条由哪项检查盯着 |
 | [design/ui-guidelines.md](design/ui-guidelines.md) | 现行 | **所有界面都要遵循的 UI 规范**：字体、对齐、颜色、动效、音效 |
 | [../godot/README.md](../godot/README.md) | 现行 | 怎么运行、怎么测试、代码怎么分块 |
 
@@ -37,6 +38,9 @@
 | [user-stories/US-011-spy-not-foreman.md](user-stories/US-011-spy-not-foreman.md) | 旧版 | 作者试玩后的十一条：调查死者回到序幕、授权是消耗品、没有白来的钱、安全屋自己建、查到的东西派人去拿、三选一要挣来、事态和机会分色、订单数跟设施成长 |
 | [user-stories/US-012-cases-have-reasons.md](user-stories/US-012-cases-have-reasons.md) | 旧版 | 案子只来自委托、事端、追查；事端查到了才有别的了结办法；会反调查的对手 |
 | [user-stories/US-013-missions.md](user-stories/US-013-missions.md) | 旧版 | 委托变成任务：先查出目标，再派人动手；128 种任务、31 种办法、18 种问法、账户以外的物件 |
+| [user-stories/US-014-gentler-onboarding.md](user-stories/US-014-gentler-onboarding.md) | 现行 | 引导拆成一段一样；开场教用设备凑点、用钱说服保安、蛰伏和取名 |
+| [user-stories/US-015-command-post.md](user-stories/US-015-command-post.md) | 现行 | 大目标：筹建指挥所，一级接一级扩建，级别决定组织名额；特工升级变慢、有上限 |
+| [user-stories/US-016-hot-topics.md](user-stories/US-016-hot-topics.md) | 现行 | 热点：十件三分钟的小事件，手上有前置才可能来，投得越多越可能中 |
 
 ## 设计稿、对账和草案
 
@@ -45,7 +49,8 @@
 | [design/author-asks-audit.md](design/author-asks-audit.md) | 2026-12-27 的一次对账，之后的要求看 author-brief | **对账**：作者在各处说过的要求，逐条对着现在的实现标了做到、部分、没做、做反了 |
 | [design/cover.md](design/cover.md) | 2026-12-28 作者逐条定过，四步都已做进游戏 | **掩护与暴露**：你的卡用线连到事务所，暴露的卡被一站一站查过来，查到事务所就输；特工拉线管组织，组织慢慢出钱（有的是被追踪的钱）；红框的警戒卡；躲进安全屋换名字；后期的缓冲 |
 | [design/economy.md](design/economy.md) | 2026-12-28，模型和机器人实测；没有真人试玩 | **循环和数学模型**：钱和资源从哪来到哪去，实测流量，从账上读出的需求，旧原型里能回收的点子 |
-| [design/production.md](design/production.md) | 2026-12-28，构思，没有实现 | **生产与合成**：全设施归成采、造、销、养四种活；招牌设施加一件赃物出稀有款；稀有度一张表；上限放在哪；要作者定的五件事 |
+| [design/materials.md](design/materials.md) | 2026-12-30，已实现，现行规则以 current-rules.md 为准 | **素材和产线**：物资分成零件、化学品、情报三种；设施五种活；加工只有一层；每处设施的配方和纸面的账 |
+| [design/production.md](design/production.md) | 2026-12-28，构思，没有实现；合成部分被 materials.md 取代 | **生产与合成**：全设施归成采、造、销、养四种活；招牌设施加一件赃物出稀有款；稀有度一张表；上限放在哪；要作者定的五件事 |
 | [design/methods.md](design/methods.md) | 2026-12-28，已做进游戏 | **方法卡**：绑架、暗杀、狙击、清洗做成留在手里的卡；不消耗靠什么平衡；从哪来 |
 | [design/scale-up.md](design/scale-up.md) | 草案，作者没确认，代码没动 | **规模升级**：不加规则，三套系统——卡里面有卡（组织、阵营）、方法卡当动词（绑架、暗杀、狙击、收购）、钱从账户来且对方照同样的规则办事 |
 | [design/growth-loop.md](design/growth-loop.md) | 设计稿，未实现 | 长线成长循环：不知道 → 知道 → 你的；成果表、级别、锁和钥匙、线索选线、里程碑；分五步做，有六个问题等作者定 |
@@ -83,6 +88,8 @@
 
 ## 试玩记录和截图
 
+- [playtests/online-steps.md](playtests/online-steps.md)：和朋友联机试一局的步骤（虚拟局域网），连不上怎么查，玩完要记什么。
+- [playtests/bot-realism.md](playtests/bot-realism.md)：机器人像不像人（加了手速、读卡、走神、暂停的四种玩家各跑 12 局），和一局里的细账：特工的时间花在哪、几名特工才够、每名特工带来多少进账、各处设施用了多少。原始输出在 `playtests/bot-realism-data/`。
 - [playtests/2026-12-26-author.md](playtests/2026-12-26-author.md)：作者第一次打到第 4 章的反馈（没过关）和对照查到的事实。
 - `shots/`：每批改动时截的图，文件名是当时改的东西。
 

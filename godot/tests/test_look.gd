@@ -92,9 +92,17 @@ func _init() -> void:
 		for s in [o.label] + o.places + [o.sign[0]] + o.things + ([Defs.WORKS[o.sign[1]].made] if Defs.WORKS.get(o.sign[1], {}).has("made") else []):
 			if not Icons.ART.has(Icons.OF_SUB.get(s, "")):
 				subs.append(s)
-	for s in Defs.ACCOUNTS + Defs.MADE.values():
+	for s in Defs.ACCOUNTS + Defs.MADE.values() + Defs.MATS.values() + Defs.THINGS.values().map(func(t): return t.sub) + Defs.OFFERS.filter(func(r): return r.has("sub")).map(func(r): return r.sub):
 		if not Icons.ART.has(Icons.OF_SUB.get(s, "")):
 			subs.append(s)
+	for k in Icons.SPECIAL:      # 氛围、名声、方法、来查你的人……各画各的
+		if not Icons.ART.has(Icons.SPECIAL[k]) or owner.has(Icons.SPECIAL[k]):
+			subs.append(k)
+		owner[Icons.SPECIAL[k]] = k
+	for k in Defs.MOODS.keys().map(func(m): return "mood." + m) + Defs.MOODS.keys().map(func(m): return "fame." + m) \
+			+ Defs.METHODS.keys().map(func(m): return "way." + m) + (Defs.HUNTERS.values() + [Defs.BOMBER, Defs.SNIPER]).map(func(s): return "foe." + s) + Defs.BUZZ.keys().map(func(m): return "buzz." + m):
+		if not Icons.SPECIAL.has(k):
+			subs.append(k)
 	for k in Defs.ICONS:      # 四种本事
 		owner[Defs.ICONS[k].pic] = k
 	for s in Icons.OF_SUB.values() + range(1, Icons.PEOPLE).map(func(i): return "person.%d" % i):
@@ -126,7 +134,7 @@ func _init() -> void:
 	check("look: kinds are far apart", close.is_empty())
 	# ---- 白卡、黄卡上的字和图标，色条上的字 ----
 	var pale := []
-	for paper in [UI.WHITE, UI.YELLOW]:
+	for paper in [UI.WHITE, UI.YELLOW, UI.STAFF]:
 		for a in [UI.dim(false), UI.off(false)]:
 			if _contrast(Color(UI.BLACK, a), paper) < READ:
 				pale.append("浅底上 %.2f 浓的字 %.1f" % [a, _contrast(Color(UI.BLACK, a), paper)])
@@ -141,6 +149,31 @@ func _init() -> void:
 	# ---- 卡上的小项和小牌不能伸到卡外面。真玩时出现的每一行在下面量 ----
 	var out := []
 	var rows := []
+	var clocks := []      # 卡面上不写时间（作者 2026-12-29）
+	var add := func(face: Array, bar: bool, e: Dictionary) -> void:
+		for row in face:
+			if row.any(func(it): return it[0] == "time"):
+				clocks.append(str(row))
+		var drawn: Array = View.lines(face, 0, 0, bar)
+		if e.has("mood") or e.has("method") or e.has("sent") or e.has("buzz"):      # 特殊的卡：图案旁边那一列
+			var by: Array = View.beside(face)
+			if by.is_empty():
+				out.append("%s 图案旁边放不下" % str(face))
+			else:
+				for row in by[1]:
+					if Icons.layout(row, View.ROOM - by[0] - 4.0, View.ITEM, 0.0, UI.F_BODY)[3] > View.ROOM - by[0] - 4.0:
+						out.append("%s 压到图案" % str(row))
+		var size: Array = View.line_size(drawn.size())
+		if not drawn.is_empty() and View.ITEM_Y + (drawn.size() - 1) * size[1] + size[0] > Defs.CARD_H - View.CPAD - (8.0 if bar else 0.0):
+			out.append("%s 太高" % str(face))
+		for row in drawn:      # 并过行的才是真画出来的
+			if not rows.has([row, size[0]]):
+				rows.append([row, size[0]])
+	var some = load("res://core/table_state.gd").new(7)
+	var faces: Array = load("res://tools/card_sheet_view.gd").specials(some)
+	var more: Dictionary = some.snapshot().ex
+	for c in faces:
+		add.call(c[9][2], more.get(c[0], {}).has("fade"), more.get(c[0], {}))
 	for s in range(1, 7):      # 机器人玩几局，把出现过的每一行都量一遍
 		var st = load("res://core/table_state.gd").new(s)
 		var bot = load("res://tests/bot.gd").new(st, load("res://tests/bot.gd").STYLES[s % 5])
@@ -148,25 +181,29 @@ func _init() -> void:
 			bot.step()
 			for k in 12:
 				st.tick(0.25)
-			for x in st.snapshot().stacks:
+			var shot: Dictionary = st.snapshot()
+			for x in shot.stacks:
 				for c in x.c:
-					for row in c[9][2]:
-						if not rows.has(row):
-							rows.append(row)
+					add.call(c[9][2], shot.ex.get(c[0], {}).has("fade"), shot.ex.get(c[0], {}))
 	print("  真玩时出现过的小项：%d 种" % rows.size())
-	for row in rows:
-		var wide: float = Icons.layout(row, View.ROOM, View.ITEM, View.ITEM_COL, UI.F_BODY)[3]
+	for pair in rows:
+		var row: Array = pair[0]
+		var wide: float = Icons.layout(row, View.ROOM, pair[1], View.ITEM_COL, UI.F_BODY)[3]
 		if wide > View.ROOM:
 			out.append("%s %.0f" % [str(row), wide])
 	print("  伸到卡外面的小项：", out)
 	check("look: small items stay inside the card", out.is_empty())
+	check("look: every level of a method has its own look", View.RANK_LOOK.size() == Defs.METHOD_MAX)
+	print("  卡面上写着的时间：", clocks)
+	check("look: no card face carries a time", clocks.is_empty())
 	# ---- 小项的最后一行和卡底的装备、小牌不能叠在一起，也不能少画一项 ----
 	var hit := []
 	var three := [[["blade", 10]], [["hurt", 120]], [["stim", 90]]]
 	for low in [[0, 0, 0.0, 3], [7, 0, View.BADGE, 3], [0, 3, View.CHIP.y, 2]]:
 		for n in range(1, low[3] + 1):      # 有小牌的卡最多两行
 			var got: Array = View.lines(three.slice(0, n), low[0], low[1])
-			var end: float = View.ITEM_Y + (got.size() - 1) * View.ITEM_H + View.ITEM
+			var pitch: Array = View.line_size(got.size())
+			var end: float = View.ITEM_Y + (got.size() - 1) * pitch[1] + pitch[0]
 			var items := 0
 			for row in got:
 				items += row.size()

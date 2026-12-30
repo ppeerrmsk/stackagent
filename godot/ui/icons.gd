@@ -18,6 +18,27 @@ const ART := {
 	"cash": "<rect x='2' y='6' width='20' height='12'/><circle cx='12' cy='12' r='2.5'/><path d='M5.5 12h.5M18 12h.5'/>",
 	# ---- 资源、情报、权利、资产 ----
 	"supplies": "<path d='M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9'/>",
+	"recipe": "<path d='M8 3.500l4.500 2.600v5.200L8 13.900l-4.500-2.600V6.100zM12.500 11.300l4.500 2.600v4.600M17 13.900l3.500-2'/><circle cx='17' cy='20' r='1.500'/>",
+	"sniper": "<path d='M1.500 14h21M6 14v3L2 19v-5M10 14l-1 5M8 9.500h8v2.500H8zM10 12v2M14 12v2M6.500 8.500v4.500M17.500 8.500v4.500'/>",
+	"molotov": "<path d='M8 21.500h8V14l-2.500-3.500V7.500h-3v3L8 14zM8 17h8M12 5c-2-1-.8-2.800.5-3.500.2 1.300 1.700 1.800 1 3.500'/>",
+	"keycard": "<path d='M3 8l12-5 6 13.500-12 5zM7.500 9.500l3-1.200M14.500 13l3.500-1.500'/>",
+	"report": "<path d='M18 9V7.500L13.500 3H4v18h6M7.500 8h4M7.500 12h3'/><circle cx='15.500' cy='15.500' r='3.500'/><path d='M18 18l3.500 3.500'/>",
+	"pinhole": "<path d='M3 8h11v11H3zM14 11h4v5h-4zM18 13.500h3.500M6 8V5h5v3'/><circle cx='8.500' cy='13.500' r='2.200' fill='#fff'/>",
+	"ransom": "<path d='M4 4h16v12H4zM1.500 20.500h21M9 9.500h6V13H9zM10.300 9.500V8.300a1.700 1.700 0 0 1 3.400 0v1.200'/>",
+	"cipher": "<path d='M5 5h14v14H5zM8.500 2.500V5M15.500 2.500V5M8.500 19v2.500M15.500 19v2.500M2.500 12H5M19 12h2.500'/><path d='M9 11.500h6v4H9z' fill='#fff'/><path d='M10.300 11.500v-1.700a1.700 1.700 0 0 1 3.400 0v1.700'/>",
+	"bomb": "<path d='M5 9h4.500v12.500H5zM9.500 9H14v12.500H9.500zM14 9h4.500v12.500H14zM3 15h17.500M12 9V6c0-2 3-1 3-3.500'/>",
+	"gas": "<path d='M2.500 14h9v6.500h-9zM11.500 15.500h2.500V19h-2.500zM5 14v-2.500h4M16 11.500a3 3 0 0 1 5.500 1 2.500 2.500 0 0 1-2 4M12.500 8a3.500 3.500 0 0 1 6.500-1.500'/>",
+	"modular": "<path d='M2.500 7H14v4h-4l-1 3H7l-1 6H3l1-9H2.500zM17 4h4.500v4.500H17zM17 11.500h4.500V16H17zM11.500 17H16v4h-4.500z'/>",
+	"breaker": "<path d='M9 15H3V5h18v10h-3M3 8.500h18M14.500 11l-4 5h4.500l-3.500 5.500'/>",
+	"fakecash": "<path d='M6 8V4.500h16v10h-3.500M2 8h16.500v11.500H2zM7.500 11l5.500 5.500M13 11l-5.500 5.500'/>",
+	"offshore": "<path d='M11 19c1-3 1.500-6 1-9M12 10c-1-3.500-5-4.500-8-2M12 10c-3-.5-5 1-5.500 4M12 10c1-3.500 5-4.500 8-2M12 10c3-.5 5 1 5.500 4M2.500 21.500c3-3.500 16-3.500 19 0z'/>",
+	"org.defense": "<path d='M4.500 14h15l2 3-2.500 3.500H5L2.500 17zM7 14V9.500h7V14M14 11.500h8M7 17.200h.01M12 17.200h.01M17 17.200h.01'/>",
+	"place.assembly": "<path d='M2.500 21.500h11M4.500 21.500v-4h6v4M7.500 17.500L5 10l8-6.500 4.500 4.500M17.500 8v3M14.500 14.500V11h6v3.500'/>",
+	"place.fuel": "<path d='M5 8l3-4.500h11v18H5zM11 3.500V7M8.500 11.500l7 6.500M15.500 11.500l-7 6.500'/>",
+	"warhead": "<path d='M8 21.500V10c0-3.500 2-6 4-7.500 2 1.500 4 4 4 7.500v11.500zM8 12h8M4.500 21.500L8 17.500M19.500 21.500L16 17.500'/>",
+	"blueprint": "<path d='M12 2v4M12 6L5 21.500M12 6l7 15.500M8 15c2.500 1.500 5.500 1.500 8 0'/>",
+	"wafer": "<circle cx='12' cy='12' r='9.500'/><path d='M8.500 3.500v17M15.500 3.500v17M3.500 8.500h17M3.500 15.500h17'/>",
+	"firmware": "<path d='M5 2.500h10l4 4v15H5zM8.500 21.500V13h7v8.500M9 2.500V7h5V2.500'/>",
 	"parts": "<path d='M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z'/><circle cx='12' cy='12' r='3.5'/>",
 	"meds": "<path d='M4.2 12.7l8.5-8.5a5 5 0 0 1 7.1 7.1l-8.5 8.5a5 5 0 0 1-7.1-7.1zM8.5 8.5l7 7'/>",
 	"data": "<rect x='6' y='6' width='12' height='12'/><path d='M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'/>",
@@ -67,6 +88,7 @@ const ART := {
 	"earpiece": "<path d='M7.5 13a5.5 5.5 0 1 1 10-3c0 3-3.5 3.5-3.5 6.5a3 3 0 0 1-6 0M10.5 10.5a2 2 0 0 1 4 0'/>",
 	"toolkit": "<path d='M14.5 3H8C5.5 3 3.8 4.5 3 7.5h5V9.5h6.5zM9 9.5v12h4.5v-12M14.5 4.5H20V8h-5.5'/>",
 	"books": "<path d='M5 3h14v18H5zM5 7H2.5M5 12H2.5M5 17H2.5M9 8h6M9 12h6M9 16h3'/>",
+	"wild": "<circle cx='12' cy='12' r='3'/><path d='M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5M5.300 5.300l3.500 3.500M15.200 15.200l3.500 3.500M18.700 5.300l-3.500 3.500M8.800 15.200l-3.500 3.500'/>",
 	"wire": "<rect x='9' y='2.5' width='6' height='11' rx='3'/><path d='M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21.5M8 21.5h8'/>",
 	"shotgun": "<path d='M8 8h14.5v3.5H8zM8 9.75h14.5M8 8L2 12.5v5l6-6M12 11.5v3.5H9'/>",
 	"knife": "<path d='M3.5 20.5l5-5M6.5 13.5l4 4M8.5 15.5L20.5 3.5c.5 5.5-2 10-8 14'/>",
@@ -80,6 +102,17 @@ const ART := {
 	"lounge": "<path d='M5 11V6.5h14V11M2.5 11h4v5h11v-5h4v8h-19zM5 19v2.5M19 19v2.5'/>",
 	"vault": "<path d='M3 3h18v17H3zM6.5 20v2M17.5 20v2M18.5 9v5'/><circle cx='10.5' cy='11.5' r='4.5'/><path d='M10.5 7v9M6 11.5h9'/>",
 	"incident": "<path d='M4 17.5h16c-2-1.7-2.5-3.5-2.5-7.5a5.5 5.5 0 0 0-11 0c0 4-.5 5.8-2.5 7.5zM10 21h4M12 2v2.5'/>",
+	# ---- 热点 ----
+	"buzz.crypto": "<path d='M2.5 21.5h19M3 17l5-5 4 3 8.5-10M15 4.5h6v6'/>",
+	"buzz.fight": "<path d='M6 21.5h9.5V17H6zM6.5 17v-2.5C4 13 3 10.5 3.5 7.5 4 4.5 6.5 2.5 10 2.5h4c4 0 6.5 2.5 6.5 6.5 0 3.5-2 6-5 8M3.6 9.5H10c2.5 0 2.5 3.5 0 3.5'/>",
+	"buzz.wreck": "<path d='M2 20.5c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2M4.5 15L2.5 8.5l18.5 5-2.5 2M10.5 10.5l2.5-8 5 6.5-6 2'/>",
+	"buzz.hoard": "<path d='M2.5 13h9.5v8.5H2.5zM12 13h9.5v8.5H12zM7.2 4.5h9.6V13H7.2zM7.2 13v3M16.8 13v3M12 4.5v3'/>",
+	"buzz.safe": "<path d='M2.5 4H12v16H2.5zM12 4l9.5-2v20L12 20M17 10.5v3.5M5 9h4M5 13h4'/>",
+	"buzz.scandal": "<path d='M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8zM12 9v3'/>",
+	"buzz.bounty": "<path d='M8 8.5a4 4 0 0 1 8 0M7 8.5h10V15a5 5 0 0 1-10 0zM12 8.5V20M2.5 5.5L7 9.5M21.5 5.5L17 9.5M2 13.5h5M22 13.5h-5M3 21l4.5-3.5M21 21l-4.5-3.5'/>",
+	"buzz.insider": "<path d='M2.5 3h19v12.5H12L6.5 21v-5.5h-4zM12 6v3.5M12 12.4v.1'/>",
+	"buzz.debris": "<path d='M8.5 12L12 8.5l3.5 3.5-3.5 3.5zM2 6l4-4 4.5 4.5-4 4zM13.5 17.5l4-4L22 18l-4 4zM15 9l3-3M3 15a6 6 0 0 0 6 6'/>",
+	"buzz.relief": "<path d='M2 20.5L12 3.5l10 17zM12 10.5v7M8.5 14h7'/>",
 	# ---- 设施 ----
 	"safehouse": "<path d='M2.5 11.5L12 3l9.5 8.5M5 10v11h14V10M10 21v-6h4v6'/>",
 	"workshop": "<path d='M20.5 7.5a5.5 5.5 0 0 1-7.5 6.5l-6.5 6.5-3-3L10 11a5.5 5.5 0 0 1 6.5-7.5L13 7l4 4z'/>",
@@ -204,7 +237,12 @@ const ART := {
 	"place.barracks": "<path d='M2.500 21.500V11l9.500-6 9.500 6v10.500M2.500 21.500h19M7 21.500v-6h10v6M12 5V2M12 2h4v2h-4'/>",
 	"dogtag": "<path d='M8.500 6.500h7a2 2 0 0 1 2 2V19a2.500 2.500 0 0 1-2.500 2.500H9A2.500 2.500 0 0 1 6.500 19V8.500a2 2 0 0 1 2-2zM9.500 13h5M9.500 16.500h5M8 6.500C8 3 16 3 16 6.500'/><circle cx='12' cy='9.500' r='.800'/>",
 	"decoy": "<path d='M13 5v9.500a4.500 4.500 0 0 1-9 0V12l2.500 2.500M16.500 10h5v7h-5zM18 13h2'/><circle cx='13' cy='3.500' r='1.500'/>",
-	"plasma": "<path d='M7 2.500h10M8.500 2.500v3.500h7V2.500M7 6h10v13a2.500 2.500 0 0 1-2.500 2.500h-5A2.500 2.500 0 0 1 7 19zM7 12h10M12 15.500v3M10.500 17h3'/>",
+	"deed": "<path d='M3 11.500l9-7.500 9 7.500M6 9.500V20h12V9.500'/><circle cx='12' cy='14' r='2.500'/><path d='M10.500 16v3.500l1.500-1 1.500 1V16'/>",
+	"idkit": "<path d='M3 5.500h18v13H3z'/><circle cx='8.500' cy='10.500' r='2'/><path d='M5.500 16a3 3 0 0 1 6 0M14 9.500h4.500M14 12.500h4.500M14 15.500h2.500'/>",
+	"safe": "<path d='M3.500 3.500h17v15h-17zM6 18.500V21M18 18.500V21M17.500 8v6'/><circle cx='10.500' cy='11' r='3.500'/><path d='M10.500 7.500V5.500M10.500 14.500v2M7 11H5M14 11h2'/>",
+	"dead": "<path d='M6 21V9a6 6 0 0 1 12 0v12zM3 21h18M12 8v6.500M9.500 10.500h5'/>",
+	"armor": "<path d='M8 2.500L4 5v6l2.500 1v9h11v-9L20 11V5l-4-2.500a4 4 0 0 1-8 0zM6.500 15.500h11M10 15.500v5.500M14 15.500v5.500'/>",
+	"plasma": "<path d='M12 2.500C8 8 5.500 11.500 5.500 15a6.500 6.500 0 0 0 13 0c0-3.500-2.500-7-6.500-12.500zM9 15a3 3 0 0 0 3 3'/>",
 	"organ": "<path d='M12 21C6 16.500 3 13 3 9a4.500 4.500 0 0 1 9-1.500A4.500 4.500 0 0 1 21 9c0 4-3 7.500-9 12zM12 7.500V3M9.500 3h5M7 11h3l1.500-2.500 2 5L15 11h2'/>",
 	"org.crypto": "<path d='M12 2.5l8.2 4.75v9.5L12 21.5l-8.200-4.750v-9.500zM9.500 8h3.500a2 2 0 0 1 0 4H9.500zM9.500 12h4a2 2 0 0 1 0 4h-4zM9.500 8v8'/>",
 	"place.power": "<path d='M4 3h16v18H4zM13 6.500l-4 6h3l-1 5 4-6.500h-3z'/>",
@@ -239,6 +277,19 @@ const ART := {
 	"place.watch": "<path d='M3.5 6.5L18 3l2.5 7L6 14zM20.5 10l1.5 3M10 13v4.5H3M3 14v7'/>",
 	"place.pharmacy": "<path d='M3 10.5h18c0 5-3 8-6 9.5H9c-3-1.5-6-4.5-6-9.5zM11.5 10.5L17.5 2.5M7 21.5h10'/>",
 	"place.branch": "<ellipse cx='12' cy='6' rx='8.5' ry='3.5'/><path d='M3.5 6v12c0 4.7 17 4.7 17 0V6M3.5 12c0 4.7 17 4.7 17 0'/>",
+	# ---- 特殊的卡：氛围、名声、方法、专线、收购单（见 SPECIAL） ----
+	"mood.calm": "<path d='M2 17.500h20M6 17.500a6 6 0 0 1 12 0M12 3.500V8M3.500 9l3 2.500M20.500 9l-3 2.500M6 21.500h12'/>",
+	"mood.charm": "<circle cx='12' cy='9' r='3'/><path d='M6.500 21.500v-1.500a5.500 5.500 0 0 1 11 0v1.500M7 4a7 7 0 0 0 0 10M17 4a7 7 0 0 1 0 10M3.500 2a11.500 11.500 0 0 0 0 14M20.500 2a11.500 11.500 0 0 1 0 14'/>",
+	"fame.cold": "<path d='M12 1.500v21M2.900 6.750l18.200 10.500M21.100 6.750L2.900 17.250M8.500 3l3.500 3.500L15.500 3M8.500 21l3.500-3.500 3.500 3.500M2.500 11l4.700-1.300L5.900 5M21.500 13l-4.700 1.300 1.300 4.700M21.500 11l-4.700-1.300L18.100 5M2.500 13l4.700 1.300L5.900 19'/>",
+	"fame.charm": "<path d='M2.500 6.500l5 5L12 3.500l4.500 8 5-5-2.500 11H5zM5 21.500h14'/>",
+	"way.purge": "<path d='M3.500 6.500h17M9 6.500V3h6v3.500M5.500 6.500l1 15h11l1-15M10 10.500v7M14 10.500v7'/>",
+	"way.lure": "<path d='M1.500 19.500h21M3 19.500a9 9 0 0 1 18 0M6 11.500l2.500 5 3.500-6 3.500 6 2.500-5M12 10.500v-7M9 3.500h6'/>",
+	"way.feynman": "<path d='M2.500 3h19v12.500h-19zM8.500 15.500l-2 6M15.500 15.500l2 6M6.500 7h6M6.500 11h10'/>",
+	"cuffs": "<circle cx='6.500' cy='15.500' r='5'/><circle cx='17.500' cy='15.500' r='5'/><path d='M6.500 10.500V5.500h11v5'/>",
+	"door": "<path d='M2 21.500h20M5.500 21.500V2.500h13v19M8.500 5.500h7v4h-7M15 14.500h.010'/>",
+	"abacus": "<path d='M2.500 3h19v18h-19zM8 3v18M16 3v18'/><path d='M5.500 8.500h5M5.500 13h5M13.500 11h5M13.500 16.500h5' stroke-width='3.500'/>",
+	"pushpin": "<path d='M7 2.500h10M9 2.500v7L5.500 14.500h13L15 9.500v-7M12 14.500v7.500'/>",
+	"basket": "<path d='M2 9.500h20l-2.500 12h-15zM7 9.500L10.500 2.500M17 9.500L13.500 2.500M9 13.500v4M15 13.500v4'/>",
 	# ---- 特工和人才：按出身画（bg.出身） ----
 	"bg.ghost": "<g stroke-dasharray='2.6 3.4'><circle cx='12' cy='7.5' r='5'/><path d='M2.5 21.5c0-4.5 4-7 9.5-7s9.5 2.5 9.5 7'/></g>",
 	"bg.clergy": "<path d='M10 2h4v5.5h5v4h-5V22h-4V11.5H5v-4h5z'/>",
@@ -276,6 +327,18 @@ const SAME := {
 	"special.perk_store": "crate", "special.perk_crew": "people", "special.perk_market": "offer", "special.perk_payout": "cash",
 }
 
+## 特殊的卡各画各的：同一类里每一张都认得出是哪一张。左边是 special() 拼出来的名字
+const SPECIAL := {
+	"mood.cold": "trouble", "mood.calm": "mood.calm", "mood.charm": "mood.charm",
+	"fame.cold": "fame.cold", "fame.calm": "payload", "fame.charm": "fame.charm",
+	"way.abduct": "m:abduct", "way.kill": "m:wetwork", "way.snipe": "target", "way.purge": "way.purge", "way.lure": "way.lure",
+	"way.offload": "take", "way.feynman": "way.feynman",
+	"foe.打手": "m:cqc", "foe.绑匪": "cuffs", "foe.说客": "m:approach", "foe.查账人": "abacus", "foe.爆破手": "problem", "foe.狙击手": "scope",
+	"double": "disguise", "line": "wild", "marked": "hot_cash", "house": "door", "order": "basket", "project": "plan", "cause": "mission",
+	"buzz.crypto": "buzz.crypto", "buzz.fight": "buzz.fight", "buzz.wreck": "buzz.wreck", "buzz.hoard": "buzz.hoard", "buzz.safe": "buzz.safe",
+	"buzz.scandal": "buzz.scandal", "buzz.bounty": "buzz.bounty", "buzz.insider": "buzz.insider", "buzz.debris": "buzz.debris", "buzz.relief": "buzz.relief",
+}
+
 const PEOPLE := 6      # person、person.1 … person.5
 ## 生成的组织、地点、物件是哪一种（defs.gd 里的写法）→ 图标。地点和它将来变成的设施用同一个。
 const OF_SUB := {
@@ -288,13 +351,21 @@ const OF_SUB := {
 	"侦探社": "org.detect", "接待室": "place.office", "资料室": "place.office", "暗室": "place.den", "卷宗": "casefile", "窃听器": "bug",
 	"佣兵团": "org.merc", "营房": "place.watch", "靶场": "range", "兵营": "place.barracks", "军牌": "dogtag", "雇佣合同": "contract",
 	"方法": "scheme", "交易所": "org.crypto", "配电房": "place.power", "机柜间": "place.racks", "机房": "place.rig", "冷钱包": "wallet", "矿机": "miner", "虚拟货币": "coin",
-	"车间": "lab", "档案室": "place.office", "修理间": "garage", "器械库": "place.watch", "库房": "warehouse", "化验室": "lab", "票据间": "place.branch", "药剂": "meds",
+	"车间": "lab", "档案室": "place.office", "修理间": "garage", "器械库": "place.watch", "库房": "warehouse", "化验室": "lab", "票据间": "place.branch", "麻醉药": "sedative",
 	"实验室": "lab", "仓库": "warehouse", "办公室": "place.office", "会所": "lounge", "码头": "place.dock", "车场": "garage", "训练场": "range",
-	"值班室": "place.watch", "门店": "shopfront", "货栈": "depot", "病房楼": "ward", "药房": "place.pharmacy", "营业部": "place.branch", "金库": "vault",
-	"账户": "item", "私人账户": "item.private",
-	"样本": "sample", "配方": "dossier", "合同": "contract", "账册": "books", "货柜": "crate", "提单": "papers", "武器箱": "ammo", "名单": "intel",
+	"值班室": "place.watch", "门店": "shopfront", "货栈": "depot", "病房楼": "ward", "药房": "place.pharmacy", "营业部": "place.branch", "保管库": "vault", "金库": "safe",
+	"账户": "item", "私人账户": "item.private", "离岸账户": "offshore", "核心技术": "blueprint",
+	"零件": "components", "化学品": "sample", "情报": "dossier",
+	"原料库": "warehouse", "零件库": "warehouse", "药品库": "warehouse", "化工仓": "warehouse", "装备库": "place.watch", "装具库": "place.watch", "样票室": "warehouse", "备件库": "depot", "代工厂": "shopfront",
+	"孵化器": "place.office", "信息中心": "server", "通讯室": "comms", "器材室": "workshop", "修械间": "workshop", "兵工坊": "place.mod",
+	"民用车间": "shopfront", "精工车间": "workshop", "电子车间": "terminal", "军工车间": "place.mod", "装配间": "place.assembly",
+	"军工企业": "org.defense", "燃料库": "place.fuel", "总装车间": "garage", "弹头": "warhead", "图纸": "blueprint",
+	"电子厂": "plant", "元件库": "warehouse", "试产线": "terminal", "晶圆": "wafer", "固件": "firmware",
+	"燃烧瓶": "molotov", "门禁卡": "keycard", "行情终端": "desk", "提神药": "stim", "神经增强剂": "adrenaline", "调查报告": "report", "针孔相机": "pinhole", "烟幕弹": "smoke",
+	"仿真面具": "hostile", "勒索软件": "ransom", "信号干扰器": "jammer", "加密芯片": "cipher", "炸药": "bomb", "催泪瓦斯": "gas", "狙击枪": "sniper", "模块化武器": "modular", "账户破解器": "breaker", "假钞": "fakecash",
+	"样本": "labkit", "配方": "recipe", "合同": "contract", "账册": "books", "货柜": "crate", "提单": "papers", "武器箱": "ammo", "名单": "intel",
 	"藏品": "antique", "货样": "supplies", "病历": "briefing", "药品": "meds", "保险箱": "strongroom", "凭证": "auth",
-	"礼物": "gift", "把柄": "dossier", "设备": "toolkit", "武器": "sidearm", "打手": "tie_gang", "人才": "tie_gang", "血浆": "plasma", "器官": "organ", "爆破手": "tie_gang", "狙击手": "tie_gang", "假账户": "decoy", "绑匪": "tie_gang", "说客": "tie_gang", "查账人": "tie_gang", "@market.sub": "offer",
+	"礼物": "gift", "把柄": "dossier", "设备": "toolkit", "武器": "sidearm", "打手": "tie_gang", "人才": "tie_gang", "血浆": "plasma", "器官": "organ", "一次性手机": "burner", "联络站": "comms", "专线": "wild", "护甲": "armor", "反器材步枪": "amr", "外骨骼": "exosuit", "无人机": "drone", "速成手册": "primer", "金条": "bullion", "道上人脉": "tie_gang", "官面人脉": "tie_law", "媒体人脉": "tie_press", "学界人脉": "tie_academy", "军方人脉": "tie_army", "假护照": "idkit", "假产权证": "deed", "爆破手": "tie_gang", "狙击手": "tie_gang", "假账户": "decoy", "绑匪": "tie_gang", "说客": "tie_gang", "查账人": "tie_gang", "@market.sub": "offer",
 }
 
 const TEXT_GAP := 3.0      # 小项的图标和数字之间
@@ -302,7 +373,29 @@ static var _tex := {}
 
 
 static func has(name: String) -> bool:
-	return ART.has(SAME.get(name, name))
+	return ART.has(real(name))
+
+
+## 这个名字画哪一个图标：卡面小项里写的可以是图标名，也可以是东西的种类（OF_SUB）
+static func real(name: String) -> String:
+	name = OF_SUB.get(name, name)
+	return SAME.get(name, name)
+
+
+## 特殊的卡叫什么（SPECIAL 里的名字）；普通的卡是 ""。e 是快照里这张卡另外的样子，sub 是卡上的小字
+static func special(e: Dictionary, sub := "") -> String:
+	if e.has("mood"):
+		return ("mood." if e.has("left") else "fame.") + str(e.mood)
+	if e.has("buzz"):
+		return "buzz." + str(e.buzz)
+	if e.has("method"):
+		return "way." + str(e.method)
+	if e.has("sent") and SPECIAL.has("foe." + sub):
+		return "foe." + sub
+	for k in ["double", "line", "marked", "cause"]:
+		if e.has(k):
+			return k
+	return str(e.does) if e.get("does", "") in ["house", "order", "project"] else ""
 
 
 ## 卡面上的主图标。教材（m:方法名）画它教的那件事；还没画的画成书。
@@ -319,7 +412,7 @@ static func of_card(type: String, name := "", sub := "") -> String:
 	if type == "job":
 		return "commission"
 	if type == "goods":
-		return "supplies"
+		return OF_SUB.get(sub, "supplies")
 	return OF_SUB.get(sub, type) if type in ["org", "place", "item"] else type
 
 
@@ -341,7 +434,7 @@ static func image(name: String, px: int) -> Image:
 
 ## pos 是左上角。和字一样落在整像素上。
 static func draw(ci: CanvasItem, name: String, pos: Vector2, size: float, color: Color, zoom := 1.0) -> void:
-	name = SAME.get(name, name)
+	name = real(name)
 	if not ART.has(name) or color.a <= 0.0:
 		return
 	var posed := UI.base != Transform2D.IDENTITY
@@ -356,11 +449,11 @@ static func draw(ci: CanvasItem, name: String, pos: Vector2, size: float, color:
 
 
 ## 一行“图标 + 数字”怎么排。有数字的从 0、col、col×2……这几条竖线开始，单独的图标紧跟着排。
-## 这样排会超出 room，就不管竖线、一个挨一个；还超出，图标和字再小一档。
+## 这样排会超出 room，就不管竖线、一个挨一个；还超出，图标和字再小一档、两档。
 ## 返回 [图标多大, 字号, [每一项的左边……], 整行多宽]。
 static func layout(items: Array, room: float, size: float, col: float, fs: int) -> Array:
 	var out: Array = []
-	for t in [[size, fs, col], [size, fs, 0.0], [size - 2.0, UI.F_NOTE, 0.0]]:
+	for t in [[size, fs, col], [size, fs, 0.0], [size - 2.0, UI.F_NOTE, 0.0], [size - 5.0, UI.F_NOTE, 0.0]]:
 		var x := 0.0
 		var right := 0.0
 		var at: Array = []
@@ -387,8 +480,10 @@ static func row(ci: CanvasItem, pos: Vector2, items: Array, room: float, size: f
 	var out: Array = []
 	for i in items.size():
 		var at := pos + Vector2(how[2][i], (size - s) * 0.5)
-		draw(ci, items[i][0], at, s, color, zoom)
 		var text := str(items[i][1])
+		if how[2][i] + s + (0.0 if text == "" else TEXT_GAP + UI.width(text, how[1], true)) > room + 0.5:      # 最小一档还放不下：不画到卡外面去，全的在说明面板里
+			break
+		draw(ci, items[i][0], at, s, color, zoom)
 		UI.write(ci, at + Vector2(s + TEXT_GAP, s * 0.5 + how[1] * 0.36), text, how[1], true, color, zoom)
 		out.append(Rect2(at, Vector2(s + (0.0 if text == "" else TEXT_GAP + UI.width(text, how[1], true)), s)).grow(2.0))
 	return out

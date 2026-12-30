@@ -2,38 +2,66 @@ extends Node
 ## 入口：菜单、联机、场景切换。主机权威：客户端只发 intent，主机广播 snap。
 ##
 ## 调试参数（写在 `--` 之后）：
-##   --autostart=single|sling|host|join   跳过菜单
+##   --autostart=single|sling|host|join   跳过菜单（room 网上开房，code 配 --code=<房间码> 加入；加 --eosg-transport=enet 只在本机走一遍流程）
 ##   --seed=<整数>                        固定这一局的世界
 ##   --debug                              开局就打开调试面板（游戏里按 F1）
 ##   --shot=<png 路径>                    2 秒后截图并退出
 ##   --size=<宽>x<高>                     自测和截图用多大的窗口（默认是设计尺寸）
 ##   --selftest=input                     用合成鼠标把手势做一遍，打印结果后退出（不写 =input 只测联机同步）
+##   --selftest=net                       在加入方跑：待 25 秒，一直搬卡，看掉不掉线、画面最久停多久（tests/test_net.gd 用）
+##   --port=<端口>                        联机不用 7777（同时测几对时用）
+##   --stay                               配 --play：打到以后不退出，留着给人加入
 ##   --life=<秒>                          到时退出
 ##   --lang=zh|en|ja                      这一次用哪种语言（不记住）
 ##   --resume                             配合 --autostart=single：接着存档玩
+##   --journal=<文件夹>                   日志写到这里；off = 不写（自测和机器人默认写到 user://journal_bot/，纯截图不写）
 ##   --sound                              自测、截图和 --life 默认静音，加上这个才出声
-##   --cover                              配 --play：摆出暴露的人、被追踪的现金，并打开组织图
+##   --cover                              配 --play：摆出暴露的人、被追踪的现金，并打开组织图；加 --creed 当作已经建立了主张
 ##   --trades                             配 --play：摆出新行业的招牌设施、它们出的东西、每种方法卡
+##   --act=kill|abduct|purge|blast|raid|org|found|doing|staff  配 --play、--shot：看动手的特效；--at=<秒> 截的是第几秒
 ##   --film=<文件夹>                      配 --play：机器人慢慢打，每隔几帧存一张半尺寸的图，拼动图用（--frames 存几张，--speed 每帧走几秒，--from 从第几段开始存）
-##   --play=N                             机器人打到第 N 段，画面照常画；配 --shot 打完截图，--style 换打法，--focus=<卡的种类> 让说明面板写它
+##   --play=N                             机器人打到第 N 段，画面照常画；配 --shot 打完截图，--style 换打法，--focus=<卡的种类> 让说明面板写它，--tip=cash|orgs|payday 展开左栏那个数的说明
 
 const TableView = preload("res://game/table_view.gd")
 const SlingScene = preload("res://sling/sling_scene.gd")
 const Defs = preload("res://data/defs.gd")
 const Loc = preload("res://core/loc.gd")
 const Save = preload("res://core/save.gd")
+const Journal = preload("res://core/journal.gd")
+const Wire = preload("res://core/wire.gd")
+const Online = preload("res://game/online.gd")
 const UI = preload("res://ui/ui.gd")
 const W = preload("res://ui/widgets.gd")
 const Snd = preload("res://ui/snd.gd")
 const PORT := 7777
 const SAVE_EVERY := 30.0
 const SNAP_INTERVAL := 0.05
+const SNAP_AHEAD := 3      # 发出去还没说收到的快照最多几份。网慢就少发，不在路上越堵越旧
+const SNAP_SLOW := 250     # 上一份来回超过这么多毫秒就是网慢：一次只发一份，等它到了再发下一份
+const SNAP_STALE := [600, 1500]   # 发出去这么久（毫秒）没回音（上一份来回的两倍，最少、最多）：先敲门，对方应了就换一条路再发一份。可靠的包丢了以后一次比一次等得久，同一条路上后面的都得排在它后面
+const SNAP_KNOCK := 500    # 隔多久敲一次门。敲门是丢了也不要紧的小包：没应就不发快照，免得白占着可靠那边的额度
+const SNAP_LANES := [&"snap", &"snap_b", &"snap_c"]
+const PATIENCE := [15000, 40000]      # 对方没回音，多久（毫秒）算掉线：最早、最晚。引擎默认五秒，网抖一下就断
 
 var view: Node = null
 var mode := ""
 var online := false
+var shared := false        # 这一局是两个人开的：房间断了自己接着玩也不存，免得盖掉单人的存档
+var room := ""             # 房间码；用 IP 连的是空的
+var rooms: Online          # 网上开房
+var busy := false          # 正在开房或找房，别的先不理
+var typed := ""            # 上次填的房间码或 IP，掉线回到菜单不用重填
 var snap_acc := 0.0
 var snaps_seen := 0
+var snap_sent: Array = []      # 发出去还没说收到的：[第几份, 什么时候发的（毫秒）]
+var snap_no := 0        # 主机发到第几份
+var snap_got := 0       # 加入方用过的最新一份；晚到的旧快照不用
+var snap_lane := 0      # 现在走哪条路
+var snap_last := 0      # 上一份什么时候发的（毫秒）
+var snap_knock := 0     # 上一次什么时候敲的门
+var snap_heard := 0     # 上一次什么时候听到对方回话
+var snap_trip := SNAP_SLOW + 1      # 上一份来回用了多久（毫秒）。还没量过就先当网慢
+var snap_bytes := [0, 0]      # 收到的快照一共多大：压缩前、压缩后（自测打印用）
 
 var ui: CanvasLayer
 var menu: Control
@@ -57,11 +85,19 @@ func _ready() -> void:
 	get_tree().root.theme = th
 	RenderingServer.set_default_clear_color(UI.BOARD)
 	add_child(Snd.new())
+	rooms = Online.new()
+	add_child(rooms)
+	rooms.lost.connect(_on_room_lost)
 	_build_ui()
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	multiplayer.connected_to_server.connect(func(): status.text = Loc.tx("已连接，等待主机数据…"))
-	multiplayer.connection_failed.connect(func(): _to_menu("连接失败。"))
+	multiplayer.connected_to_server.connect(func():
+		status.text = Loc.tx("已连接，等待主机数据…")
+		snap_got = 0
+		_be_patient(1))
+	multiplayer.connection_failed.connect(func():
+		if not busy:      # 找房间的时候由 _enter_room 自己说为什么
+			_to_menu("连接失败。"))
 	multiplayer.server_disconnected.connect(func(): _to_menu("主机已断开。"))
 	_parse_args()
 
@@ -112,11 +148,22 @@ func _build_bar() -> void:
 	head.add_child(_sound_btn(Vector2(UI.INNER / 4.0 * 3.0, -3.0)))
 	bar.body.add_child(head)
 	tools = HBoxContainer.new()
-	tools.add_theme_constant_override("separation", 20)
+	tools.pre_sort_children.connect(_fit_tools)
 	bar.body.add_child(tools)
-	switch_btn = W.Btn.new(Loc.tx("切换场景"), _switch_scene)
+	switch_btn = W.Btn.new(Loc.tx("场景"), _switch_scene)
 	tools.add_child(switch_btn)
-	tools.add_child(W.Btn.new(Loc.tx("返回菜单"), func(): _to_menu("")))
+	tools.add_child(W.Btn.new(Loc.tx("菜单"), func(): _to_menu("")))
+
+
+## 工具栏的按钮排在一行里：放得下就隔 20，放不下（有的语言字长）就挤近，不把面板撑出屏幕
+func _fit_tools() -> void:
+	var btns := tools.get_children().filter(func(b): return b.visible and not b.is_queued_for_deletion())
+	var room := UI.INNER
+	for b in btns:
+		room -= b.get_combined_minimum_size().x
+	var gap := int(clampf(room / maxf(1.0, btns.size() - 1.0), UI.GAP, 20.0))
+	if tools.get_theme_constant("separation") != gap:
+		tools.add_theme_constant_override("separation", gap)
 
 
 ## 音量：点一下换一档（开、小、关），记在 user://sound.json。按 M 也行。
@@ -188,10 +235,18 @@ func _build_menu() -> void:
 	lang_btn.position.x = 3.0 * (col + UI.GAP)
 	face.add_child(lang_btn)
 	face.add_child(_sound_btn(lang_btn.position + Vector2(0.0, UI.F_BODY + 4.0 + UI.GAP)))
+	if Journal.latest() != "":
+		var logs := W.Btn.new(Loc.t("ui.journal.open"), _show_journal)
+		logs.position = lang_btn.position + Vector2(0.0, (UI.F_BODY + 4.0 + UI.GAP) * 2.0)
+		face.add_child(logs)
 	if saved:
 		var fresh := W.Btn.new(Loc.t("ui.menu.new"), func(): start_local("table"))
 		fresh.position.x = 2.0 * (col + UI.GAP)
 		face.add_child(fresh)
+	if rooms.usable():      # 网上开房以外的老办法：对方填 IP
+		var lan := W.Btn.new(Loc.t("ui.menu.lan"), host)
+		lan.position = Vector2(2.0 * (col + UI.GAP), UI.F_BODY + 4.0 + UI.GAP if saved else 0.0)
+		face.add_child(lan)
 	var title := W.Txt.new(Loc.tx("特工事务所"), UI.F_HERO, true)
 	title.position.y = inner_h - UI.F_HERO
 	face.add_child(title)
@@ -200,8 +255,8 @@ func _build_menu() -> void:
 	var y := edge + top.size.y + UI.GAP
 	var picks := [
 		[Loc.t("ui.menu.load"), "", _continue] if saved else [Loc.tx("单人开始"), "", func(): start_local("table")],
-		[Loc.tx("建房"), Loc.tx("等另一人加入"), host],
-		[Loc.tx("加入"), "", func(): join(ip_edit.text)],
+		[Loc.tx("建房"), Loc.tx("等另一人加入"), open_room if rooms.usable() else host],
+		[Loc.tx("加入"), "", func(): enter(ip_edit.text)],
 		[Loc.tx("弹射测试"), "", func(): start_local("sling")],
 	]
 	for i in picks.size():
@@ -212,7 +267,9 @@ func _build_menu() -> void:
 		page.add_child(b)
 		menu_tiles.append(b)
 	ip_edit = LineEdit.new()
-	ip_edit.text = "127.0.0.1"
+	ip_edit.text = typed if typed != "" or rooms.usable() else "127.0.0.1"
+	ip_edit.placeholder_text = Loc.t("ui.room.code")
+	ip_edit.text_submitted.connect(enter)
 	ip_edit.position = menu_tiles[3].position + Vector2(UI.PAD, UI.PAD + UI.F_TITLE + 12.0)
 	ip_edit.size = Vector2(col - UI.PAD * 2.0, 32)
 	for k in ["normal", "focus"]:
@@ -220,6 +277,7 @@ func _build_menu() -> void:
 		sb.content_margin_left = 8
 		ip_edit.add_theme_stylebox_override(k, sb)
 	ip_edit.add_theme_color_override("font_color", UI.BLACK)
+	ip_edit.add_theme_color_override("font_placeholder_color", Color(UI.BLACK, UI.off(false)))
 	ip_edit.add_theme_color_override("caret_color", UI.BLACK)
 	ip_edit.add_theme_color_override("selection_color", UI.YELLOW)
 	ip_edit.add_theme_color_override("font_selected_color", UI.BLACK)
@@ -247,8 +305,26 @@ func _continue() -> void:
 
 ## 单人的桌面才存档；自测和截图不存。
 func _can_save() -> bool:
-	return view != null and mode == "table" and not online and view.state != null and view.state.has_method("dump") \
-		and not (args.has("selftest") or args.has("shot") or args.has("life") or args.has("play"))
+	return view != null and mode == "table" and not online and not shared and view.state != null and view.state.has_method("dump") and not _scripted()
+
+
+## 自测、截图、机器人打的：不是人在玩
+func _scripted() -> bool:
+	return ["selftest", "shot", "life", "play"].any(func(k): return args.has(k))
+
+
+## 日志写到哪个文件夹，"" = 不写。自测和机器人的单独放，不和人玩的混在一起；纯截图不写。--journal=<文件夹> 指定别处
+func journal_dir() -> String:
+	if args.has("selftest") or args.has("play"):
+		return Journal.bot_dir(args, "selftest" if args.has("selftest") else "play")
+	return Journal.bot_dir(args, "") if args.has("journal") else "" if _scripted() else Journal.DIR
+
+
+## 菜单上的「日志」：打开文件夹，指着最近的一份
+func _show_journal() -> void:
+	var last := Journal.latest()
+	if last != "":
+		OS.shell_show_in_file_manager(last)
 
 
 func _save() -> void:
@@ -259,45 +335,126 @@ func _save() -> void:
 # ---------------------------------------------------------------- 开始 / 结束
 
 func start_local(scene: String) -> void:
+	if busy:
+		return
 	_reset_peer()
 	status.text = Loc.tx("单人")
 	_set_scene(scene)
 
 
+func port() -> int:
+	return int(args.get("port", PORT))
+
+
 func host() -> void:
+	if busy:
+		return
 	_reset_peer()
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(PORT, 1)
+	var err := peer.create_server(port(), 1)
 	if err != OK:
-		menu_msg.text = Loc.tx("建房失败（端口 %d 被占用？）" % PORT)
+		menu_msg.text = Loc.tx("建房失败（端口 %d 被占用？）" % port())
 		return
 	multiplayer.multiplayer_peer = peer
 	online = true
-	status.text = Loc.tx("主机 · 端口 %d · 等待加入" % PORT)
+	shared = true
+	status.text = Loc.tx("主机 · 端口 %d · 等待加入" % port())
 	_set_scene("table")
+
+
+## 网上开房：把房间码告诉对方就行
+func open_room() -> void:
+	if busy:
+		return
+	_reset_peer()
+	busy = true
+	menu_msg.text = Loc.t("ui.room.opening")
+	var code: String = await rooms.open(port())
+	busy = false
+	if code == "":
+		menu_msg.text = Loc.tx(rooms.why)
+		return
+	room = code
+	online = true
+	shared = true
+	print("ROOM ", code)
+	_set_scene("table")
+	status.text = Loc.t("ui.room.wait", [room])
+
+
+## 菜单上填的是房间码还是 IP，看样子就知道
+func enter(text: String) -> void:
+	if busy:
+		return
+	typed = text.strip_edges()
+	if rooms.usable() and Online.is_code(text):
+		_enter_room(text)
+	else:
+		join(text)
+
+
+func _enter_room(code: String) -> void:
+	_reset_peer()
+	busy = true
+	online = true      # 接通的那一下第一份快照可能就到了
+	menu_msg.text = Loc.t("ui.room.finding")
+	var ok: bool = await rooms.enter(code, port())
+	busy = false
+	if not ok:
+		_reset_peer()
+		menu_msg.text = Loc.tx(rooms.why)
+		return
+	room = Online.clean(code)
+	_joining()
+
+
+## 房间自己断了。加入方回菜单；主机手上有整张桌子，留着自己接着玩
+func _on_room_lost(partner: int) -> void:
+	if not online or busy:
+		return
+	if view == null or view.state == null:
+		_to_menu("主机已断开。")
+		return
+	online = false
+	room = ""
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	if partner != 0:
+		view.host_intent(partner, "leave", null)
+	status.text = Loc.t("ui.room.lost")
 
 
 func join(ip: String) -> void:
 	_reset_peer()
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_client(ip.strip_edges(), PORT)
+	var err := peer.create_client(ip.strip_edges(), port())
 	if err != OK:
 		menu_msg.text = Loc.tx("无法连接。")
 		return
 	multiplayer.multiplayer_peer = peer
 	online = true
+	status.text = Loc.tx("连接中…")
+	_joining()
+
+
+func _joining() -> void:
 	menu.visible = false
 	bar.reveal()
 	switch_btn.visible = false
-	status.text = Loc.tx("连接中…")
 
 
 func _reset_peer() -> void:
-	if online:
+	rooms.leave()
+	if online and multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	online = false
+	shared = false
+	room = ""
 	snaps_seen = 0
+	snap_got = 0
+	snap_sent.clear()
+	snap_trip = SNAP_SLOW + 1
+	snap_bytes = [0, 0]
 
 
 func _to_menu(msg: String) -> void:
@@ -331,13 +488,22 @@ func _switch_scene() -> void:
 
 func _on_peer_connected(id: int) -> void:
 	if is_host():
-		status.text = Loc.tx("主机 · 玩家已加入")
+		snap_sent.clear()
+		snap_trip = SNAP_SLOW + 1
+		_be_patient(id)
+		status.text = Loc.t("ui.room.joined", [room]) if room != "" else Loc.tx("主机 · 玩家已加入")
 		print("peer connected: ", id)
+
+
+func _be_patient(id: int) -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer != null and peer.get_peer(id) != null:
+		peer.get_peer(id).set_timeout(32, PATIENCE[0], PATIENCE[1])      # 32 是引擎默认的倍数
 
 
 func _on_peer_disconnected(id: int) -> void:
 	if is_host():
-		status.text = Loc.tx("主机 · 对方已离开")
+		status.text = Loc.t("ui.room.left", [room]) if room != "" else Loc.tx("主机 · 对方已离开")
 		if view != null:
 			view.host_intent(id, "leave", null)
 
@@ -356,9 +522,21 @@ func _process(delta: float) -> void:
 	view.apply_snapshot(d)
 	if online:
 		snap_acc += delta
-		if snap_acc >= SNAP_INTERVAL and not multiplayer.get_peers().is_empty():
+		var now := Time.get_ticks_msec()
+		var quiet: bool = not snap_sent.is_empty() and now - snap_last > clampi(snap_trip * 2, SNAP_STALE[0], SNAP_STALE[1])
+		if quiet and now - snap_knock > SNAP_KNOCK and not multiplayer.get_peers().is_empty():
+			snap_knock = now
+			knock.rpc()
+		var stale: bool = quiet and now - snap_heard < SNAP_KNOCK * 2
+		if snap_acc >= SNAP_INTERVAL and (stale or snap_sent.size() < (1 if snap_trip > SNAP_SLOW else SNAP_AHEAD)) and not multiplayer.get_peers().is_empty():
 			snap_acc = 0.0
-			snap.rpc(d)
+			if stale:
+				snap_lane = (snap_lane + 1) % SNAP_LANES.size()
+			snap_no += 1
+			snap_last = now
+			snap_sent.append([snap_no, now])
+			var packed: Array = Wire.pack(d)
+			rpc(SNAP_LANES[snap_lane], snap_no, packed[0], packed[1])
 
 
 ## 玩家输入的唯一出口。
@@ -366,6 +544,8 @@ func send(kind: String, arg: Variant = null) -> void:
 	if is_host():
 		if view != null:
 			view.host_intent(my_id(), kind, arg)
+	elif kind == "cursor":
+		cursor.rpc_id(1, arg)
 	else:
 		intent.rpc_id(1, kind, arg)
 
@@ -377,15 +557,71 @@ func intent(kind: String, arg: Variant) -> void:
 	view.host_intent(multiplayer.get_remote_sender_id(), kind, arg)
 
 
-@rpc("authority", "call_remote", "reliable")
-func snap(d: Dictionary) -> void:
+## 鼠标在哪：丢了就丢了，下一个马上就来，不占可靠的那条路。
+## 不写 unreliable_ordered：EOS 的插件把它当成必须送到，网差时又会堵
+@rpc("any_peer", "call_remote", "unreliable", 1)
+func cursor(at: Vector2) -> void:
+	if is_host() and view != null:
+		view.host_intent(multiplayer.get_remote_sender_id(), "cursor", at)
+
+
+## 加入方收到了第几份快照。自己走一条路，不排在玩家的操作后面；晚到的一句会连前面的一起销掉
+@rpc("any_peer", "call_remote", "reliable", 5)
+func got(no: int) -> void:
+	snap_heard = Time.get_ticks_msec()
+	while not snap_sent.is_empty() and int(snap_sent[0][0]) <= no:
+		var e: Array = snap_sent.pop_front()
+		if int(e[0]) == no:
+			snap_trip = Time.get_ticks_msec() - int(e[1])
+
+
+## 主机敲门：好久没回音了，你还在吗。加入方把用到第几份再说一遍
+@rpc("authority", "call_remote", "unreliable", 1)
+func knock() -> void:
+	if not is_host():
+		here.rpc_id(1, snap_got)
+
+
+## 加入方应门：丢了不要紧，主机还会再敲
+@rpc("any_peer", "call_remote", "unreliable", 1)
+func here(no: int) -> void:
+	got(no)
+
+
+## 快照有三条路，各排各的队：一条路上有包丢了，换一条发的不用等它
+@rpc("authority", "call_remote", "reliable", 2)
+func snap(no: int, size: int, bytes: PackedByteArray) -> void:
+	_snap_in(no, size, bytes)
+
+
+@rpc("authority", "call_remote", "reliable", 3)
+func snap_b(no: int, size: int, bytes: PackedByteArray) -> void:
+	_snap_in(no, size, bytes)
+
+
+@rpc("authority", "call_remote", "reliable", 4)
+func snap_c(no: int, size: int, bytes: PackedByteArray) -> void:
+	_snap_in(no, size, bytes)
+
+
+func _snap_in(no: int, size: int, bytes: PackedByteArray) -> void:
 	if is_host():
+		return
+	got.rpc_id(1, no)
+	if no <= snap_got:
+		return
+	snap_got = no
+	var d: Dictionary = Wire.unpack(size, bytes)
+	if d.is_empty():
+		push_error("快照解不开：%d 字节，原来 %d" % [bytes.size(), size])
 		return
 	if mode != d.get("scene", ""):
 		_set_scene(d.scene)
 		status.text = Loc.tx("已加入")
 	view.apply_snapshot(d)
 	snaps_seen += 1
+	snap_bytes[0] += size
+	snap_bytes[1] += bytes.size()
 
 
 # ---------------------------------------------------------------- 调试参数
@@ -411,6 +647,10 @@ func _parse_args() -> void:
 			host()
 		"join":
 			join("127.0.0.1")
+		"room":
+			await open_room()
+		"code":
+			await _enter_room(args.get("code", ""))
 	if args.has("debug") and view != null and mode == "table":
 		view.toggle_debug()
 	if args.has("play") and view != null and mode == "table":
@@ -457,13 +697,20 @@ func _play() -> void:
 			bot.step()
 			for k in 12:
 				st.tick(0.25)
+	if args.has("newname"):      # 看取名的面板
+		var who: int = st.my_people()[0]      # --newname=0.5：截图时特效正演到第 0.5 秒（_shot 自己先等 2 秒）
+		get_tree().create_timer(maxf(0.05, 2.0 - float(args["newname"]))).timeout.connect(func(): st._clean(who))
+	if args.has("act"):      # 看动手的特效：--act=kill（abduct、purge、blast、org、cut…照 UI.ACT），--at=0.3 截的是第 0.3 秒；--act=doing 截正在动手的样子
+		await _show_act(st, str(args["act"]))
 	if args.has("cover"):      # 看掩护那一套的样子：一个人暴露、几张被追踪的现金、打开组织图
 		st._expose(st.my_people()[0], -1)
 		st._give_marked(3, st._desk_spot())
+		if args.has("creed") and st.creed == "":      # 当作已经建立了主张：组织图顶上多一项
+			st.creed = Defs.MOODS.keys()[0]
 		view._toggle(view.chart_tile)
 		await get_tree().create_timer(1.5).timeout      # 等面板展开完
 	if args.has("trades"):      # 看新行业和方法卡的样子：每种招牌设施一处、它出的东西、每种方法一张
-		for key in ["crypto", "cartel", "arms", "hawala"]:
+		for key in ["defense", "cartel", "forgery", "arms"]:
 			var kindred: Dictionary = Defs.ORG_TYPES[key]
 			var pl: int = st._new_card("place", kindred.sign[0])
 			st.cards[pl].own = true
@@ -483,19 +730,102 @@ func _play() -> void:
 				shown = st._give_method(key, st._desk_spot())
 		view.focus = {"cid": shown, "type": "item"}
 		await get_tree().create_timer(1.5).timeout
+	if args.has("buzz"):      # 看热点：--buzz=fight，投进去一名特工和几张现金；--done=won、lost 截收场的那一下（--at 是第几秒）
+		_show_buzz(st, str(args["buzz"]))
+	if args.has("tip"):
+		view.tip_on = args["tip"]
 	if args.has("focus"):
 		for cid in st.cards:
 			if st.cards[cid].type == args["focus"] and not st._hidden(cid):
 				view.focus = {"cid": cid, "type": args["focus"]}
 	if args.has("hold"):      # 拿起一个自己人，看拿着牌时的样子
+		if Defs.METHODS.has(args["hold"]):
+			st._home([st.my_people()[0]])
 		var mine: Array = st.my_people().filter(func(p): return st.stacks[st.cards[p].stack].cards.size() == 1)
-		if not mine.is_empty():
+		if not mine.is_empty() and Defs.METHODS.has(args["hold"]):      # --hold=kill：他带着这种方法和一件武器（--bare：不带武器，办不成），用鼠标拿起整摞
+			var with := [st._give_method(args["hold"], st._desk_spot()), st._make("cash" if args.has("bare") else "item", "" if args.has("bare") else "force")]
+			st._add_to_stack(with[1], st._new_stack(st._desk_spot()))
+			for c in with:
+				st._merge(st.cards[c].stack, st.cards[mine[0]].stack)
+			await _wait(1.0)
+			var at: Vector2 = view.card_at[mine[0]] + Vector2(20, 12)
+			await _drag(at, at + Vector2(float(args.get("dx", "60")), float(args.get("dy", "60"))), false)
+		elif not mine.is_empty():
 			st.intent(view.main.my_id(), "take", mine[0])
 	print("PLAY stage %d after %.0f s, cards %d" % [st.stage, st.elapsed, st.cards.size()])
 	if args.has("shot"):
 		await _shot(args["shot"])
-	else:
+	elif not args.has("stay"):
 		get_tree().quit()
+
+
+## 摆出一次行动，好截图：镜头对着它，截图时正演到第 --at 秒
+func _show_act(st, kind: String) -> void:
+	view.focus = {}
+	if kind == "staff":      # 事务所摊开：人手和特工的底色
+		for i in 3:
+			var hand: int = st._new_card("person", "人手 %d" % i)
+			st.cards[hand].merge({"own": true, "staff": true, "sub": Defs.CLERK, "icons": {"force": 1}}, true)
+			st._add_to_stack(hand, st._new_stack(st._desk_spot()))
+			st.boxed[hand] = st.hub
+		view.cam.position += st.card_center(st.card_of[st.hub]) - view.cam.get_screen_center_position()
+		get_tree().create_timer(maxf(0.05, 2.0 - float(args.get("at", "1.5")))).timeout.connect(func(): st._unbox(st.hub))
+		return
+	var theirs: Array = st.cards.keys().filter(func(c): return st.takeable(c) and st.cards[c].type == "person" and not st._hidden(c) and not st.cards[c].has("offer") and st.stacks[st.cards[c].stack].cards.size() == 1)
+	var ours: Array = st.cards.keys().filter(func(c): return st.cards[c].own and st.cards[c].type == "place" and st.cards[c].obj != -1 and not st._hidden(c) and st.stacks[st.cards[c].stack].cards.size() == 1)
+	var who: int = (ours if kind in ["purge", "blast"] else theirs)[0]
+	view.cam.position += st.card_center(who) - view.cam.get_screen_center_position()
+	if kind == "doing":
+		var a: int = st._make("item", "force")
+		st._add_to_stack(a, st._new_stack(st._desk_spot()))
+		st.cards[a].icon = "force"
+		var crew := [st.my_people()[0], a, st._give_method("kill", st._desk_spot())]
+		st.cards[crew[0]].icons = {"force": 99}
+		st._home([crew[0]])
+		for c in crew:
+			st._merge(st.cards[c].stack, st.cards[who].stack)
+		return
+	get_tree().create_timer(maxf(0.05, 2.0 - float(args.get("at", "0.3")))).timeout.connect(func():
+		if kind in ["purge", "blast"]:
+			st._purge(who, false, true, kind)
+			return
+		st._act(kind, who, st.card_center(who))
+		if kind == "kill":
+			st._drop_card(who)
+		elif kind == "abduct":
+			st.cards[who].own = true
+			st._to(st.cards[who].stack, st._desk_spot()))
+
+
+func _show_buzz(st, key: String) -> void:
+	st.buzz_t = 9999.0
+	if str(args.get("done", "")) == "open":      # 看刚来的那一下：横幅、光圈，镜头正在过去
+		get_tree().create_timer(maxf(0.05, 2.0 - float(args.get("at", "0.3")))).timeout.connect(func(): st._open_buzz(key))
+		return
+	var b: int = st._open_buzz(key)
+	view.cam.position += st.zone_rect(3).get_center() - view.cam.get_screen_center_position()
+	for p in Defs.BUZZ[key].puts:
+		var k: String = p.of[0]
+		for i in (1 if Defs.ICONS.has(k) or k == "person" else int(p.n[0]) - 1):
+			var c: int = st.my_people()[0]
+			if Defs.ICONS.has(k):
+				st.cards[c].icons = {k: 2}
+			elif k == "cash":
+				c = st._make("cash")
+			elif k == "goods":
+				c = st._make("goods", "parts")
+			elif k != "person":
+				c = st._pay_card({"what": "made", "does": "rig"})
+			if st.stacks.has(st.cards[c].stack):
+				st._home([c])
+				st._merge(st.cards[c].stack, st.cards[b].stack)
+			else:
+				st.cards[c].own = true
+				st._add_to_stack(c, st.cards[b].stack)
+	view.focus = {"cid": b, "type": "place"}
+	if args.has("done"):
+		st.luck = 0.0 if args["done"] == "won" else 0.999
+		get_tree().create_timer(maxf(0.05, 2.0 - float(args.get("at", "0.3")))).timeout.connect(func(): st.cards[b].ends = 0.0)
 
 
 func _shot(path: String) -> void:
@@ -537,6 +867,8 @@ func _drag(from: Vector2, to: Vector2, release := true) -> void:
 
 func _report(name: String, cond: bool) -> bool:
 	print(("PASS  " if cond else "FAIL  ") + name)
+	if view != null and view.journal != null:      # 每一项都在日志里留个记号：没过的那一项，往上看就是它之前发生了什么
+		view.journal.note("自测", ("过　" if cond else "没过　") + name, not cond)
 	return cond
 
 
@@ -611,8 +943,10 @@ func _gesture_test() -> bool:
 		st.cards[ans].level += 1      # 要正好差 1 点
 	await _wait(0.6)
 	var money: int = find.call("cash", true)[-1]
+	st.cards[agent].xp = st.xp_need(agent) - 1      # 再办成一件就升级
 	st.cards[ans].erase("able")      # 手势自测要一回就过来、过来就能用的人；多轮劝诱和职员在逻辑测试里
 	st.cards[ans].erase("staff")
+	st.cards[ans].sub = "掮客"      # 认哪两样按身份分工（Defs.TAKES）：自测要一个认声望和现金的人
 	var alone: Vector2 = st.card_pos(money)
 	await _drag(st.card_pos(money) + body, st.card_pos(ans) + half)
 	all = _report("take: cash alone cannot be stacked on someone", not same.call(money, ans)) and all
@@ -654,12 +988,14 @@ func _gesture_test() -> bool:
 	all = _report("setup: a card with something hidden", shut != -1 and not st.open_slots(shut).is_empty()) and all
 	if shut != -1:
 		var grown: Dictionary = st.cards[agent].icons
-		for icons in [{"tech": 9}, {"talk": 9}]:
+		var key: String = Defs.opener("person", st.cards[shut].sub)      # 他认的第一样本事，才打听得出他瞒的事
+		var dud: String = Defs.ICONS.keys().filter(func(k): return not Defs.accepts("person", st.cards[shut].sub).has(k))[0]
+		for icons in [{dud: 9}, {key: 9}]:
 			st.cards[agent].icons = icons
 			await _wait(0.2)
 			await _drag(st.card_pos(agent) + pin, st.card_pos(shut) + Vector2(40, 40))
-			var right: bool = icons.has("talk")
-			all = _report("lock: a %s cannot open what a person hides" % icons.keys()[0] if not right else "lock: someone with standing enough can",
+			var right: bool = icons.has(key)
+			all = _report("lock: a skill he does not answer to cannot open what a person hides" if not right else "lock: the one he answers to can",
 				(st.links.size() == 1) == right) and all
 		st.links.clear()
 		st.cards[agent].icons = grown
@@ -668,7 +1004,7 @@ func _gesture_test() -> bool:
 	st._give("item", 1, st.card_pos(agent), "talk")
 	await _wait(0.6)
 	var gift: int = find.call("item", true)[-1]
-	var market: int = find.call("place", true)[0]
+	var market: int = st.cards.keys().filter(func(c): return st.cards[c].does == "market")[0]
 	await _drag(st.card_pos(gift) + body, st.card_pos(market) + half)
 	all = _report("use: a thing can be stacked on the market", same.call(gift, market)) and all
 	await _drag(st.card_pos(ans) + body, st.card_pos(market) + half)
@@ -679,6 +1015,21 @@ func _gesture_test() -> bool:
 	send("debug", ["speed", 1])
 	all = _report("use: the thing is sold for cash", not st.cards.has(gift) and st.purse().size() == had + 1) and all
 	await _drag(st.card_pos(agent) + body, Vector2(1700, 900) + body)
+
+	# 按住标题挪栏
+	var shop: Rect2 = view.snap.boards[1]
+	var stall: Vector2 = st.card_pos(market)
+	var grab := Vector2(30, 28)
+	await _drag(shop.position + grab, shop.position + grab + Vector2(0, 260))
+	var went: Vector2 = st.zone_rect(1).position - shop.position
+	all = _report("zone: dragging the market by its title moves it and the cards on it", went.distance_to(Vector2(0, 260)) < 40.0
+		and st.card_pos(market) == stall + went and view.snap.boards[1] == st.zone_rect(1)) and all
+	await _drag(st.zone_rect(1).position + grab, shop.position + grab)
+	all = _report("zone: and back again", st.zone_rect(1).position.distance_to(shop.position) < 4.0) and all
+	var clues: Rect2 = st.board_rect()
+	await _drag(clues.position + grab, clues.position + grab + Vector2(0, 90))
+	all = _report("zone: so does the clue board", st.board_rect().position != clues.position) and all
+	await _drag(st.board_rect().position + grab, clues.position + grab)
 
 	# 框选后一起搬
 	var p1: Vector2 = st.card_pos(agent)
@@ -693,11 +1044,65 @@ func _gesture_test() -> bool:
 	all = _report("stack: your own cards stack freely", same.call(ans, agent)) and all
 	await _drag(st.card_pos(agent) + Vector2(30, 10), st.card_pos(agent) + Vector2(30, 10) + Vector2(0, -60))
 	all = _report("stack: dragging the bottom card carries the pile", same.call(ans, agent)) and all
+	# 热点：开在自己的栏里，横幅报一声，点横幅镜头过去；拖出去会回来；中了、落空各演一遍
+	for won in [true, false]:
+		var shown := func() -> bool:
+			return view.snap.boards.has(3) and view.get_viewport_rect().encloses(get_viewport().get_canvas_transform() * view.snap.boards[3])
+		var b: int
+		if won:
+			view.cam.position = st.zone_rect(3).get_center() + Vector2(-700, -900)
+			await _wait(0.1)
+			b = st._open_buzz("hoard")
+			await _wait(1.5)
+			all = _report("buzz: the camera goes to it by itself", shown.call()) and all
+			var settled: Vector2 = view.cam.position
+			view.cam.position += Vector2(-300, 0)
+			await _wait(0.5)
+			all = _report("buzz: only once", view.cam.position == settled + Vector2(-300, 0)) and all
+		else:
+			view.cam.position = st.zone_rect(3).get_center() + Vector2(-700, -900)
+			await _wait(0.1)
+			var still: Vector2 = view.cam.position
+			var grip: Vector2 = st.card_pos(agent) + body
+			await _drag(grip, grip + Vector2(0, 40), false)
+			b = st._open_buzz("wreck")
+			await _wait(0.6)
+			all = _report("buzz: with a card in hand the camera waits", view.cam.position == still) and all
+			_mouse(grip + Vector2(0, 40), false)
+			await _wait(1.5)
+			all = _report("buzz: and goes once it is put down", shown.call()) and all
+		all = _report("buzz: it opens a column of its own, with a banner", view.snap.boards.has(3) and view.buzz.get("cid", -1) == b and not view.banner.is_empty()) and all
+		var seat: Vector2 = st.card_pos(b)
+		if won:
+			view.cam.position += Vector2(-900, 0)
+			await _wait(0.1)
+			await click.call(get_viewport().get_canvas_transform().affine_inverse() * view._banner_rect().get_center())
+			await _wait(1.2)
+			all = _report("buzz: clicking the banner brings it into view", view.banner.is_empty() and view.get_viewport_rect().has_point(get_viewport().get_canvas_transform() * (seat + half))) and all
+			await _drag(seat + body, seat + body + Vector2(-60, 160))
+			await _wait(0.3)
+			all = _report("buzz: dragged out, the card goes back to its column", st.card_pos(b) == seat) and all
+		for i in (int(Defs.BUZZ.hoard.puts[0].n[0]) if won else 1):
+			st._add_to_stack(st._make("goods", "parts"), st.cards[b].stack)
+		if not won:
+			st._merge(st.cards[agent].stack, st.cards[b].stack)
+		st.cards[b].ends = 5.0
+		await _wait(0.4)
+		if won:
+			st._close_buzz(b)
+		else:      # 落空要看运气：直接演
+			st._act("flop", b, st.card_center(b))
+			st._home(st.stacks[st.cards[b].stack].cards.slice(1))
+			st._remove_card(b)
+		await _wait(0.4)
+		all = _report("buzz: %s, the column plays its ending and is gone" % ("won" if won else "lost"), not view.snap.boards.has(3) and view.banner.get("won", not won) == won
+			and view.ghosts.any(func(d): return d.kind == "buzz" and d.won == won)) and all
+		await _wait(UI.T_FINISH)
 	await _wait(1.0)
 	all = _report("anim: once things settle nothing is left mid-motion", view.ghosts.is_empty() and view.slip.is_empty()
 		and view.pop.is_empty() and view.flips.is_empty() and view.lift.is_empty()) and all
 	var silent: Array = ["pick", "drop", "stack", "yarn", "reel", "catch", "link", "cut", "slack", "found",
-		"out", "in", "good", "solved", "select", "cash"].filter(func(id): return not Snd.heard.has(id))
+		"out", "in", "good", "solved", "select", "cash", "buzz_hoard", "buzz_wreck", "buzz_late", "buzz_won", "buzz_lost"].filter(func(id): return not Snd.heard.has(id))
 	all = _report("sound: every gesture above made its sound %s" % [silent], silent.is_empty()) and all
 	print("SELFTEST gestures: %s" % ("OK" if all else "FAIL"))
 	return all
@@ -707,17 +1112,51 @@ func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
 
+## 网络不好的时候撑不撑得住：一直搬一张卡，记下两份快照之间最久隔了多久
+func _net_test() -> void:
+	var worst := 0
+	var seen := snaps_seen
+	var last := Time.get_ticks_msec()
+	var end := last + 25000
+	var cid := -1
+	var n := 0
+	while Time.get_ticks_msec() < end and online:
+		await _wait(0.05)
+		if snaps_seen != seen:
+			seen = snaps_seen
+			last = Time.get_ticks_msec()
+		worst = maxi(worst, Time.get_ticks_msec() - last)
+		if view == null or view.snap.is_empty():
+			continue
+		n += 1
+		if cid == -1:
+			for s in view.snap.stacks:
+				if s.c[0][1] == "person" and s.c[0][8] == 2:
+					cid = s.c[0][0]
+		send("cursor", Vector2(n, n))
+		match n % 20:
+			0: send("take", cid)
+			19: send("drop")
+			_: send("move", Vector2(1500 + n % 20 * 10, 900))
+	print("NET %s　收到 %d 份，最久停 %.1f 秒，平均每份 %.1f KB" % ["OK" if online and seen > 0 else "掉线", seen, worst / 1000.0, snap_bytes[1] / 1024.0 / maxi(1, seen)])
+	get_tree().quit(0 if online and seen > 0 else 1)
+
+
 func _selftest() -> void:
 	var waited := 0.0
 	while view == null and waited < 5.0:
 		await _wait(0.1)
 		waited += 0.1
+	if args["selftest"] == "net":
+		await _net_test()
+		return
 	if view == null:
 		print("SELFTEST FAIL: no scene")
 		get_tree().quit(1)
 		return
-	if view.state != null and view.state.has_method("skip_intro"):      # 手势自测从第一段开始，接头另有逻辑测试
+	if view.state != null and view.state.has_method("skip_intro"):      # 手势自测从第一段开始，黑市先开着；开场另有逻辑测试
 		view.state.skip_intro()
+		view.state._open_market()
 	await _wait(0.3)
 	var ok := false
 	if args["selftest"] == "input":
@@ -737,6 +1176,8 @@ func _selftest() -> void:
 			if s.c[0][0] == cid:
 				ok = is_equal_approx(s.x, 300.0) and is_equal_approx(s.y, 900.0) and s.h == 0
 		print("SELFTEST table (host=%s): %s" % [is_host(), "OK" if ok else "FAIL"])
+		if snaps_seen > 0:
+			print("收到快照 %d 份，平均每份 %.1f KB，压缩前 %.1f KB" % [snaps_seen, snap_bytes[1] / 1024.0 / snaps_seen, snap_bytes[0] / 1024.0 / snaps_seen])
 	else:
 		# 向右满力发射圆 A：应撞上固定卡 A 后弹回并最终停下
 		var x0: float = view.snap.c[0][0]

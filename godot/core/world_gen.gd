@@ -126,11 +126,11 @@ static func generate(seed_value: int) -> Dictionary:
 		taken[n] = true
 		return n
 
-	# 第一家不挑靠武力吃饭的：红边是第四段才教的
 	var types := _shuffled(rng, Defs.ORG_TYPES.keys())
-	while Defs.ORG_TYPES[types[0]].icon == "force":
+	while not _mix_ok(types.slice(0, Defs.LEVELS.size())):
 		types = _shuffled(rng, types)
 	types = types.slice(0, Defs.LEVELS.size())
+	var plan := _plan(types, rng)
 	var firms := _shuffled(rng, Db.ids("orgs"))
 	var org_members := {}       # 组织 -> [人]
 	var org_accounts: Array = []
@@ -154,14 +154,13 @@ static func generate(seed_value: int) -> Dictionary:
 			members.append(pid)
 		org_members[oid] = members
 		var free_members := _shuffled(rng, members)
-		for k in rng.randi_range(1, 2):
-			var does: int = (i + k) % Defs.DOES.size()      # 第一家先有货场，第二家先有工坊：两样都凑得齐
+		for does in plan[i]:      # 0 出素材的地点，1 车间
 			var free_cities: Array = _shuffled(rng, firm.cities).filter(func(c): return not used_cities.has(c))
 			if free_cities.is_empty():
 				free_cities = _shuffled(rng, Db.ids("cities")).filter(func(c): return not used_cities.has(c))
 			used_cities[free_cities[0]] = true
 			var plid := _obj(w, "place", "%s %s" % [Names.city(free_cities[0]), kindred.places[does]], kindred.places[does])
-			w.objs[plid].does = Defs.DOES[does]
+			w.objs[plid].does = "src_" + str(kindred.mat) if does == 0 else "shop_" + str(kindred.shop)
 			_edge(w, "owns_p", oid, plid, _attr(rng, "owns_p"))
 			for n in rng.randi_range(1, 2):
 				# 人手不够分时，同一个人可以在两处出没
@@ -179,6 +178,10 @@ static func generate(seed_value: int) -> Dictionary:
 			_edge(w, "owns_i", oid, acc, _attr(rng, "owns_i"))
 			_edge(w, "handles", members[rng.randi_range(0, 1)], acc, Defs.SIGN)
 			org_accounts.append(acc)
+		if kindred.has("keeps"):      # 这一行每家一个金库：和账户一样有人经手
+			var vid := _obj(w, "item", "%s %04d" % [kindred.keeps, serial.call()], kindred.keeps)
+			_edge(w, "owns_i", oid, vid, _attr(rng, "owns_i"))
+			_edge(w, "handles", members[rng.randi_range(0, 1)], vid, Defs.SIGN)
 		var kinds := _shuffled(rng, kindred.things)      # 手里一两样自己那一行的东西，里面的一个人经手
 		for k in rng.randi_range(1, 2):
 			var tid := _obj(w, "item", "%s %04d" % [kinds[k], serial.call()], kinds[k])
@@ -248,7 +251,7 @@ static func generate(seed_value: int) -> Dictionary:
 	for oid in w.orgs:      # 警戒的卡：直接拉线去查，拉线的人就暴露
 		for eid in slot_edges(w, oid, "pos"):
 			var m: int = other(w.edges[eid], oid)
-			var odds: float = Defs.WATCH[int(w.objs[oid].level)] * (1.0 if Defs.ACCOUNTS.has(w.objs[m].sub) else 0.5)
+			var odds: float = Defs.WATCH[int(w.objs[oid].level)] * (1.0 if Defs.ACCOUNTS.has(w.objs[m].sub) or Defs.VAULTS.has(w.objs[m].sub) else 0.5)
 			if w.objs[m].kind != "person" and rng.randf() < odds:
 				w.objs[m].watch = true
 	for oid in w.orgs:      # 高级别的组织手里可能有一张方法卡：是东西，拿下来就是你的
@@ -258,16 +261,79 @@ static func generate(seed_value: int) -> Dictionary:
 			var mid := _obj(w, "item", "@method.%s.name" % key, Defs.METHOD_SUB)
 			w.objs[mid].method = key
 			_edge(w, "owns_i", oid, mid, _attr(rng, "owns_i"))
-	var top := _obj(w, "org", "@creed.%d" % (absi(seed_value) % Defs.CREEDS), "faction")
-	w.objs[top].level = Defs.LEVELS[-1]
+		if int(w.objs[oid].level) >= Defs.OFFSHORE_AT:      # 高级别的组织各有一个离岸账户，一定是警戒的
+			var far := _obj(w, "item", "离岸账户 %04d" % serial.call(), Defs.OFFSHORE)
+			w.objs[far].watch = true
+			_edge(w, "owns_i", oid, far, _attr(rng, "owns_i"))
+			_edge(w, "handles", org_members[oid][rng.randi_range(0, 1)], far, Defs.SIGN)
+	# 主张的特色：一件核心技术，在它最大的那一家手里，有人经手，警戒
+	var crown: int = w.orgs.filter(func(o): return int(w.objs[o].level) == Defs.LEVELS.max())[0]
+	var tech := _obj(w, "item", Defs.CAUSE_TECH, Defs.CAUSE_TECH)
+	w.objs[tech].icon = "tech"
+	w.objs[tech].watch = true
+	_edge(w, "owns_i", crown, tech, _attr(rng, "owns_i"))
+	_edge(w, "handles", org_members[crown][rng.randi_range(0, 1)], tech, Defs.SIGN)
+	w.tech = tech
+	var top := _obj(w, "org", "@creed.%d" % Defs.CREED, "faction")
+	w.objs[top].level = Defs.LEVELS.max()
 	w.faction = top
-	for oid in w.orgs:
+	for oid in w.orgs:      # 级别低的几家自己过日子；到了 CAUSE_FROM 的才在主张下面
+		if int(w.objs[oid].level) < Defs.CAUSE_FROM:
+			continue
 		var eid: int = w.next
 		w.next += 1
 		w.edges[eid] = {"id": eid, "rel": "part", "a": oid, "b": top, "attr": "", "hide": ""}
 		w.adj[oid].append(eid)
 		w.adj[top].append(eid)
+	# 主张名下的几家藏得深（作者 2026-12-30）：从外面通到它们里面的每一条线，外面那一头都瞒着，是带锁的「?」
+	var inner := {}
+	for oid in w.orgs:
+		if int(w.objs[oid].level) >= Defs.CAUSE_FROM:
+			inner[oid] = true
+			for eid in slot_edges(w, oid, "pos"):
+				inner[other(w.edges[eid], oid)] = true
+	for eid in w.edges:
+		var e: Dictionary = w.edges[eid]
+		if e.rel != "part" and inner.has(e.a) != inner.has(e.b):
+			e.hide = "b" if inner.has(e.a) else "a"
 	return w
+
+
+## 这几行凑不凑得成一个世界：第一家不靠武力吃饭（红边是 S_ARMS 才教的），三种素材都有人出，车间至少 SHOPS_MIN 种，
+## 有装配间的只有一家、排在第 2 或第 3
+static func _mix_ok(types: Array) -> bool:
+	var mats := {}
+	var shops := {}
+	var at: Array = []
+	for i in types.size():
+		var t: Dictionary = Defs.ORG_TYPES[types[i]]
+		mats[t.mat] = true
+		shops[t.shop] = true
+		if Defs.ASSEMBLERS.has(types[i]):
+			at.append(i)
+	return Defs.ORG_TYPES[types[0]].icon != "force" and mats.size() == Defs.MATS.size() and shops.size() >= Defs.SHOPS_MIN and (at == [1] or at == [2])
+
+
+## 每家有哪几处普通地点：0 出素材的地点，1 车间。先保证三种素材都有、每种车间都有一处，再随机补，不超过 SRC_MAX、SHOP_MAX
+static func _plan(types: Array, rng: RandomNumberGenerator) -> Array:
+	var out: Array = types.map(func(_t): return [])
+	var had := {}
+	for i in types.size():      # 每种素材，头一家出它的一定有那处地点；第一家也就一定有
+		var mat := "src_" + str(Defs.ORG_TYPES[types[i]].mat)
+		if not had.has(mat):
+			had[mat] = 1
+			out[i].append(0)
+	for i in range(1, types.size()) + [0]:      # 每种车间，头一家（第一家排最后，它先教素材）
+		var shop := "shop_" + str(Defs.ORG_TYPES[types[i]].shop)
+		if not had.has(shop):
+			had[shop] = Defs.SHOP_MAX
+			out[i].append(1)
+	for i in types.size():      # 还空着的位置：再来一处同样的素材
+		var mat := "src_" + str(Defs.ORG_TYPES[types[i]].mat)
+		if not out[i].has(0) and int(had[mat]) < Defs.SRC_MAX and (out[i].is_empty() or rng.randf() < 0.5):
+			had[mat] += 1
+			out[i].push_front(0)
+	return out
 
 
 ## 一家组织自己带几点：级别定范围，名字定落在哪（同一家永远一样，不动随机数）
@@ -472,11 +538,21 @@ static func check(w: Dictionary) -> Array:
 			bad.append("什么都不会：" + o.name)
 		if o.kind == "place" and not (Defs.WORKS.has(o.does) or Defs.TRAINS.has(o.does)):
 			bad.append("没有用处的地点：" + o.name)
-		if o.kind == "item" and not o.has("icon") and not o.has("method") and not Defs.ACCOUNTS.has(o.sub):
+		if o.kind == "item" and not o.has("icon") and not o.has("method") and not Defs.ACCOUNTS.has(o.sub) and not Defs.VAULTS.has(o.sub):
 			bad.append("没有图标的东西：" + o.name)
+	var n := {}
+	for o in w.objs.values():
+		if o.has("does"):
+			n[o.does] = n.get(o.does, 0) + 1
 	for d in Defs.DOES:
-		if not w.objs.values().any(func(o): return o.get("does", "") == d):
-			bad.append("没有一处能当" + d)
+		if n.get(d, 0) == 0 and d.begins_with("src_"):
+			bad.append("没有一处出" + d)
+		if n.get(d, 0) > (Defs.SRC_MAX if d.begins_with("src_") else Defs.SHOP_MAX):
+			bad.append("一模一样的地点太多：" + d)
+	if Defs.DOES.filter(func(d): return d.begins_with("shop_") and n.has(d)).size() < Defs.SHOPS_MIN:
+		bad.append("车间的种类不够")
+	if n.get("assembly", 0) != 1:
+		bad.append("装配间不是刚好一处")
 	if w.objs[w.orgs[0]].level != 1:
 		bad.append("第一家不是 1 级")
 	return bad

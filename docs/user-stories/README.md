@@ -18,6 +18,9 @@
 | US-010 | 三选一常驻、全灭即结束、生产和买卖堆量 | 已实现，等作者试玩 | [US-010-boons-and-breadth.md](US-010-boons-and-breadth.md) |
 | US-011 | 是特工，不是车间老板：调查死者回来、没有白来的钱、去拿别人的东西 | 已实现，等作者试玩 | [US-011-spy-not-foreman.md](US-011-spy-not-foreman.md) |
 | US-013 | 一百种任务：委托是一件要办成的事，先查出目标，再派人动手 | 已实现，等作者试玩 | [US-013-missions.md](US-013-missions.md) |
+| US-014 | 引导拆开，一次一样；开场多教两件事 | 已实现，等作者试玩 | [US-014-gentler-onboarding.md](US-014-gentler-onboarding.md) |
+| US-015 | 筹建指挥所：大目标，特工升级变慢；一级接一级扩建，决定能吞并几家组织 | 已实现，等作者试玩 | [US-015-command-post.md](US-015-command-post.md) |
+| US-016 | 热点：三分钟的小事件，可以无视，也可以投东西赌一把 | 已实现，等作者试玩 | [US-016-hot-topics.md](US-016-hot-topics.md) |
 
 状态用：待做 / 进行中 / 已完成 / 搁置。
 

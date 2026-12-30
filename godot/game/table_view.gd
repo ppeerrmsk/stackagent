@@ -16,8 +16,10 @@ const Defs = preload("res://data/defs.gd")
 const TableState = preload("res://core/table_state.gd")
 const Loc = preload("res://core/loc.gd")
 const Save = preload("res://core/save.gd")
+const Journal = preload("res://core/journal.gd")
 const UI = preload("res://ui/ui.gd")
 const W = preload("res://ui/widgets.gd")
+const BuzzArt = preload("res://game/buzz_art.gd")
 const Icons = preload("res://ui/icons.gd")
 const Snd = preload("res://ui/snd.gd")
 const TableSound = preload("res://game/table_sound.gd")
@@ -37,19 +39,25 @@ const MENU_ITEM := Vector2(110, 30)
 
 var main: Node
 var state = null          # 仅主机
+var journal: Journal = null      # 这一把的日志，仅主机
 var snap := {}
 var incoming := {}        # 刚收到、还没换上的快照。只在每帧开头换：联机时它会在算完位置和画之间到
 var cam: Camera2D
 var disp := {}            # sid -> 显示位置（插值）
+var spots := {}           # sid -> 上一份快照里它在哪
 var slip := {}            # cid -> 离它该在的位置还差多少，慢慢归零（叠上去、补位、飞出来、拖动时落在后面）
 var rest := {}            # cid -> 到这个时刻才开始归位
 var seat := {}            # cid -> [牌摞, 第几张]
 var lift := {}            # cid -> 0 在桌上，1 被拿起来了
 var pop := {}             # cid -> true 从别的卡里飞出来的，飞到了就删
 var flips := {}           # cid -> [开始翻面的时刻, 翻之前的样子]
+var renames := {}         # cid -> [开始的时刻, 旧名字]：特工换了名字，卡上方一块小牌
 var was := {}             # 上一帧的 card_data、card_at、毛线、线索板：没了的东西要照原样退场
 var was_at := {}
 var was_links: Array = []
+var tide := {}            # 热点卡 -> 颜色眼下涨到几成
+var buzz := {}            # 正在进行的热点 {key, cid, full, left, since}；没有就是空的
+var banner := {}          # 画面顶上的横幅 {key, title, text, at 点了镜头去哪, t, won}
 var was_boards := {}
 var ghosts: Array = []    # 正在退场的东西 {kind, t, ...}
 var card_at := {}         # cid -> 卡的左上角
@@ -59,16 +67,24 @@ var g := {}               # 当前手势 {kind: drag/pack/yarn/region/ball/aim, 
 var sel := {}             # 框选 {rect, sids}
 var focus := {}           # 说明面板显示的卡 {cid, type}
 var panning := false
+var mid_from := Vector2.ZERO      # 中键按下的位置：松开时没挪动就是点
 var move_acc := 0.0
 var cur_acc := 0.0
 var mouse_screen := Vector2.ZERO
 var fx_seen := -1
 var anims: Array = []
+var acts: Array = []       # 刚出的大事 {kind, cid, at, t}：那一片染色，卡上有动静
+var cuts := {}             # 这一帧被除掉的卡 -> 怎么没的
+var trails: Array = []     # 飞得远的卡身后的线 {a 从哪儿, cid, b 去哪儿（卡没了才用）, hue, t}
+var hinted := {}           # 教学眼下要玩家看的卡 -> true
+var marks: Control         # 画在界面层上的：左栏的框，画面外的东西在哪个方向
 var clock := 0.0          # 动效用的时间
 var born := {}            # 卡、线、线索板、小牌 -> 出现或变化的时刻
 var tags := {}            # 线 -> 线上的字占的框
 var tags_key := 0
 var looks := {}           # 卡和小牌上次的状态，变了就闪一下
+var ex_was := {}          # 上一份 ex：退场的卡照它原来的样子画
+var mats := {}            # 栏 -> 现在画在哪（跟着拖、滑到落定的地方）
 var ex := {}              # cid -> 这张卡另外的样子（snap.ex）：go 能派出去、dots 价、red 红边、hunter 来找你的人……
 var pan_to: Variant = null
 var last_t := 0.0
@@ -91,12 +107,27 @@ func _ready() -> void:
 		state = TableState.new(seed_value)
 		if main.resume:
 				Save.load_into(state)
+		if main.journal_dir() != "":
+			journal = Journal.new(state, main.journal_dir())
+			if main.journal_dir() != Journal.DIR:      # 自测和机器人：告诉看输出的人日志在哪
+				print("日志：", journal.where())
 	cam = Camera2D.new()
 	cam.position = Defs.CAM_CORNER + get_viewport_rect().size * 0.5 / Defs.CAM_ZOOM
 	cam.zoom = Vector2(Defs.CAM_ZOOM, Defs.CAM_ZOOM)
 	add_child(cam)
 	cam.make_current()
 	_build_hud()
+
+
+func _exit_tree() -> void:
+	if journal != null:
+		journal.close("离开桌面")
+
+
+## 导出日志：在这一刻记下整张桌子，然后在文件夹里指给玩家看
+func export_journal() -> void:
+	if journal != null:
+		OS.shell_show_in_file_manager(journal.mark())
 
 
 func host_tick(dt: float) -> void:
@@ -122,7 +153,7 @@ func _def(type: String) -> Dictionary:
 ## 这张卡照哪一类画：方法卡是东西，但有自己的颜色
 func _def_card(c: Array) -> Dictionary:
 	var e: Dictionary = ex.get(c[0], {})
-	return Defs.MOOD_LOOK if e.has("mood") else Defs.METHOD_LOOK if e.has("method") else Defs.CAUSE_LOOK if e.has("cause") else Defs.CARDS[c[1]]
+	return Defs.DEAD_LOOK if e.has("dead") else Defs.MOOD_LOOK if e.has("mood") else Defs.BUZZ_LOOK if e.has("buzz") else Defs.METHOD_LOOK if e.has("method") else Defs.CAUSE_LOOK if e.has("cause") else Defs.CARDS[c[1]]
 
 
 func _t(s: String) -> String:
@@ -130,17 +161,20 @@ func _t(s: String) -> String:
 
 
 # ---------------------------------------------------------------- HUD
-# 左栏：这一段多了什么、两个数（现金、离发薪几秒）。右栏：工具栏（在 main 里）、卡的说明、调试、操作说明。底部：最近发生的事。
+# 左栏：这一段多了什么、三个数（现金、组织和名额、离清查几秒），鼠标停在数上看说明。右栏：工具栏（在 main 里）、卡的说明、调试、操作说明。底部：最近发生的事。
 # 每一栏里的字都落在同一组竖线上：第 k 条线在 k * CELL。
 
 const CELL := UI.INNER / 4.0
 const LOG_X := UI.EDGE     # 左栏最下面：那里没有卡
-const STAT_NAMES := ["ui.cash", "ui.payday"]      # 左栏最多两个数
+const STAT_NAMES := ["ui.cash", "ui.orgs", "ui.payday"]      # 左栏最多三个数（作者 2026-12-30：上限和持有的数量都要显示）。一行两个
 
 var hud: CanvasLayer
 var lesson: W.Tile
 var stats := {}            # 名字 -> 数字
 var stat_tile: W.Tile
+var stat_row: Control
+var tip_on := ""          # 截图用：当作鼠标停在这个数上（--tip=orgs）
+var tip_tile: W.Tile       # 鼠标停在左栏的数上：它旁边的说明
 var ask_tile: W.Tile
 var detail: W.Tile
 var log_tile: W.Tile
@@ -150,6 +184,8 @@ var speed_label: W.Txt
 var pause_btn: W.Btn
 var help_btn: W.Btn
 var result_tile: W.Tile
+var name_tile: W.Tile       # 蛰伏完的特工取新名字。只在送他去的那位玩家的屏幕上弹出来
+var name_edit: LineEdit
 var chart_tile: W.Tile      # 组织图：谁是特工、谁管哪家、哪家没人管、谁暴露了
 var chart_btn: W.Btn
 var result_label: W.Txt
@@ -221,19 +257,19 @@ func _build_hud() -> void:
 	ask_tile = _tile(left)      # 眼下这件委托问的是什么
 	ask_tile.visible = false
 	stat_tile = _tile(left)
-	var row := Control.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stat_tile.body.add_child(row)
-	for i in STAT_NAMES.size():
+	stat_row = Control.new()
+	stat_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stat_tile.body.add_child(stat_row)
+	for k in STAT_NAMES:
 		var num := W.Txt.new("0", UI.F_TITLE, true)
-		num.position.x = CELL * 2 * i
-		var cap := W.Txt.new(Loc.t(STAT_NAMES[i]), UI.F_NOTE, false, Color(UI.WHITE, UI.DIM))
-		cap.position = num.position + Vector2(0, UI.F_TITLE + 8)
-		row.add_child(num)
-		row.add_child(cap)
-		stats[STAT_NAMES[i]] = [num, cap]
-	row.custom_minimum_size = Vector2(UI.INNER, UI.F_TITLE + 8.0 + UI.F_NOTE)
+		var cap := W.Txt.new(Loc.t(k), UI.F_NOTE, false, Color(UI.WHITE, UI.DIM))
+		stat_row.add_child(num)
+		stat_row.add_child(cap)
+		stats[k] = [num, cap]
+	_lay_stats(["ui.cash"])
 	stat_tile.reveal(UI.T_STAGGER * 2)
+	tip_tile = _tile(hud)
+	tip_tile.visible = false
 
 	var right_x := -UI.EDGE - UI.COL
 	detail = _tile(_column(hud, right_x, UI.EDGE + UI.BAR_H + UI.GAP))
@@ -268,8 +304,21 @@ func _build_hud() -> void:
 	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	result_tile.body.add_child(again)
 	result_tile.visible = false
-	chart_tile = _tile(center, UI.INNER * 2.0)
+	chart_tile = _tile(center, 0.0)
+	chart_tile.bg = UI.BOARD      # 一块板，上面摆的是你的卡：和线索板同一层
+	chart_art = Control.new()
+	chart_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chart_art.draw.connect(_draw_chart)
+	chart_tile.body.add_child(chart_art)
 	chart_tile.visible = false
+	name_tile = _tile(center)
+	name_tile.visible = false
+
+	marks = Control.new()
+	marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marks.draw.connect(_draw_marks)
+	hud.add_child(marks)
 
 	# 工具栏在 main 里，这个场景的按钮排在最前面
 	pause_btn = W.Btn.new(_t("暂停"), func(): main.send("pause"))
@@ -289,6 +338,10 @@ func _build_debug(parent: Node) -> void:
 	for sp in [1, 3, 10]:
 		row.add_child(W.Btn.new("×%d" % sp, func(): main.send("debug", ["speed", sp])))
 	row.add_child(W.Btn.new(_t("调查立刻完成"), func(): main.send("debug", ["finish", 0])))
+	if journal != null:
+		var export := W.Btn.new(Loc.t("ui.journal.export"), export_journal)
+		export.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		debug_box.body.add_child(export)
 	debug_box.visible = false
 
 
@@ -341,10 +394,19 @@ func _update_hud() -> void:
 			ask_tile.reveal()
 	if _changed("cash", snap.cash):
 		stats["ui.cash"][0].count_to(snap.cash)
+	var due: int = snap.get("upkeep", 0) if snap.pay >= 0 else 0      # 每次清查要付几张：写在现金下面，不另占一个数
+	if _changed("upkeep", due):
+		stats["ui.cash"][1].text = Loc.t("ui.cash_upkeep", [due]) if due > 0 else Loc.t("ui.cash")
+	var room: Array = snap.get("orgs", [])
+	var on: Array = ["ui.cash"] + (["ui.orgs"] if not room.is_empty() else []) + (["ui.payday"] if snap.pay >= 0 else [])      # 还没用上的数不出现
+	if _changed("stats", on):
+		_lay_stats(on)
+	if _changed("orgs", room) and not room.is_empty():
+		stats["ui.orgs"][0].text = "%d / %d" % room
+		stats["ui.orgs"][0].color = UI.YELLOW if room[0] >= room[1] else UI.WHITE      # 满了
 	if _changed("pay", snap.pay):
-		for c in stats["ui.payday"]:
-			c.visible = snap.pay >= 0      # 还没开始发薪就不出现
 		stats["ui.payday"][0].text = str(snap.pay)
+	_update_tip()
 
 	if _changed("paused", snap.paused):
 		pause_btn.text = _t("继续" if snap.paused else "暂停")
@@ -367,22 +429,130 @@ func _update_hud() -> void:
 
 	_update_detail()
 
-	if _changed("chart", snap.get("chart", [])):      # 组织图：事务所在上，下面是特工和人手，再下面是各人管的组织
-		chart_tile.clear()
-		for row in snap.get("chart", []):
-			var line := Control.new()
-			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var ink: Color = UI.kind("event") if row[3] else UI.WHITE
-			var a := W.Txt.new(_t(row[1]), UI.F_HEAD if row[0] == 0 else UI.F_BODY, true, ink, CELL * 4.0)
-			var b := W.Txt.new(_t(row[2]), UI.F_NOTE, false, Color(ink, UI.DIM), CELL * 4.0)
-			a.position.x = CELL * 0.5 * row[0]
-			b.position.x = CELL * 4.0
-			line.add_child(a)
-			line.add_child(b)
-			line.custom_minimum_size = Vector2(UI.INNER * 2.0, maxf(a.custom_minimum_size.y, b.custom_minimum_size.y))
-			chart_tile.body.add_child(line)
+	var room_: Vector2 = get_viewport_rect().size - Vector2.ONE * (UI.EDGE + UI.PAD) * 2.0
+	if _changed("chart", [snap.get("chart", []), room_]):      # 组织图：一棵树，排好每一项的位置再画
+		_lay_chart(snap.get("chart", []), room_)
 		if chart_tile.visible:
 			chart_tile.refresh()
+
+	_update_naming()
+
+
+# ---------------------------------------------------------------- 组织图
+# 一棵从上往下长的树：每一项是一张小卡，线从上面那一项的底边接到它的顶边。人手和地点是往下排的一列，左边一根线串着。
+
+const NODE := Vector2(132, 54)      # 树上的一项：色条写名字，下面一行图标
+const NODE_CAP := 20.0             # 色条多高
+const NODE_GAP := Vector2(12, 28)   # 左右两项之间、上下两层之间
+const LEAF_H := 24.0               # 一列里的一行
+const LEAF_GAP := 4.0
+const LEAF_ROWS := 8               # 一列最多几行
+const LEAF_IN := 14.0              # 一列比它上面那一项缩进多少，让出左边那根线
+
+var chart_art: Control
+var chart_at: Array = []      # 每一项画在哪（Rect2），和快照里的 chart 一一对应
+var chart_k := 1.0            # 树太大时整棵缩小到放得下
+
+
+func _lay_chart(nodes: Array, room: Vector2) -> void:
+	var kids := {}
+	chart_at.resize(nodes.size())
+	for i in nodes.size():
+		if nodes[i][0] != -1:
+			kids.get_or_add(nodes[i][0], []).append(i)
+	var x := 0.0
+	for i in nodes.size():
+		if nodes[i][0] == -1:
+			x += _lay_node(nodes, kids, i, x, 0) + NODE_GAP.x
+	var full := Vector2.ZERO
+	for r in chart_at:
+		full = full.max(r.end)
+	chart_k = minf(1.0, minf(room.x / maxf(full.x, 1.0), room.y / maxf(full.y, 1.0)))
+	chart_art.custom_minimum_size = (full * chart_k).ceil()
+	chart_art.queue_redraw()
+
+
+## 排第 i 项和它下面的全部，从 x 起往右排；返回一共占多宽
+func _lay_node(nodes: Array, kids: Dictionary, i: int, x: float, depth: int) -> float:
+	var y := depth * (NODE.y + NODE_GAP.y)
+	var w := 0.0
+	var mids: Array = []
+	var leaves: Array = kids.get(i, []).filter(func(k): return nodes[k][4].has("leaf"))
+	for k in leaves.size():      # 一列排满 LEAF_ROWS 行，就在右边另起一列
+		if k % LEAF_ROWS == 0:
+			w += NODE_GAP.x if w > 0.0 else 0.0
+			mids.append(x + w + NODE.x * 0.5)
+			w += NODE.x
+		chart_at[leaves[k]] = Rect2(x + w - NODE.x + LEAF_IN, y + NODE.y + NODE_GAP.y + (k % LEAF_ROWS) * (LEAF_H + LEAF_GAP), NODE.x - LEAF_IN, LEAF_H)
+	for k in kids.get(i, []):
+		if not nodes[k][4].has("leaf"):
+			w += NODE_GAP.x if w > 0.0 else 0.0
+			w += _lay_node(nodes, kids, k, x + w, depth + 1)
+			mids.append(chart_at[k].get_center().x)
+	w = maxf(w, NODE.x)
+	var mid: float = x + w * 0.5 if mids.is_empty() else (mids[0] + mids[-1]) * 0.5
+	chart_at[i] = Rect2(roundf(mid - NODE.x * 0.5), y, NODE.x, NODE.y)
+	return w
+
+
+func _draw_chart() -> void:
+	var nodes: Array = snap.get("chart", [])
+	if nodes.size() != chart_at.size():
+		return
+	UI.pose(chart_art, Vector2.ZERO, Vector2(chart_k, chart_k))
+	var kids := {}
+	for i in nodes.size():
+		if nodes[i][0] != -1:
+			kids.get_or_add(nodes[i][0], []).append(i)
+	for i in kids:      # 线：从上面那一项的底边下来，横着分开，再落到每一项的顶边
+		var from: Rect2 = chart_at[i]
+		var bus := from.end.y + NODE_GAP.y * 0.5
+		var cx := from.get_center().x
+		var span := [cx, cx]
+		for k in kids[i]:
+			var r: Rect2 = chart_at[k]
+			var at_x := r.get_center().x
+			if nodes[k][4].has("leaf"):      # 一列左边的那根线，从上面一直串到这一行
+				at_x = r.position.x - LEAF_IN + 6.0
+				chart_art.draw_line(Vector2(at_x, r.get_center().y), Vector2(r.position.x, r.get_center().y), UI.WHITE, 2.0)
+				chart_art.draw_line(Vector2(at_x, bus), Vector2(at_x, r.get_center().y + 1.0), UI.WHITE, 2.0)
+			else:
+				chart_art.draw_line(Vector2(at_x, bus), Vector2(at_x, r.position.y), UI.WHITE, 2.0)
+			span = [minf(span[0], at_x), maxf(span[1], at_x)]
+		chart_art.draw_line(Vector2(cx, from.end.y), Vector2(cx, bus), UI.WHITE, 2.0)
+		chart_art.draw_line(Vector2(span[0] - 1.0, bus), Vector2(span[1] + 1.0, bus), UI.WHITE, 2.0)
+	for i in nodes.size():
+		_draw_chart_node(nodes[i], chart_at[i])
+	UI.unpose(chart_art)
+
+
+## 树上的一项：色条是种类的颜色、写名字，卡身黑 = 你的、浅灰 = 不知情的人手；暴露了的画警告条纹。和桌上的卡同一套画法，只是小
+func _draw_chart_node(n: Array, r: Rect2) -> void:
+	var look: Dictionary = n[4]
+	var hue := UI.kind((Defs.CAUSE_LOOK if look.has("cause") else Defs.CARDS[n[1]]).kind)
+	var paper := UI.STAFF if look.has("staff") else UI.TILE
+	var ink := UI.WHITE if paper == UI.TILE else UI.BLACK
+	var pic: String = Icons.SPECIAL["cause"] if look.has("cause") else Icons.of_card(n[3][0], n[2], n[3][1])
+	var red := UI.kind("event")
+	if look.has("leaf"):      # 一列里的一行：左边一块颜色画图标，右边写名字
+		var hot_w: float = UI.WARN_W * 2.0 if look.has("hot") else 0.0
+		UI.fill(chart_art, r, paper, UI.R_CHIP)
+		UI.fill(chart_art, Rect2(r.position, Vector2.ONE * r.size.y), hue, UI.R_CHIP)
+		Icons.draw(chart_art, pic, r.position + Vector2(4, 4), r.size.y - 8.0, UI.BLACK)
+		UI.write(chart_art, r.position + Vector2(r.size.y + 6.0, 16.0), _trim(_t(n[2]), UI.F_NOTE, r.size.x - r.size.y - 10.0 - hot_w), UI.F_NOTE, true, ink)
+		if hot_w > 0.0:
+			UI.hazard(chart_art, Rect2(r.end.x - hot_w, r.position.y, hot_w, r.size.y), red, UI.BLACK)
+		return
+	UI.fill(chart_art, Rect2(r.position.x, r.position.y + UI.R_CARD, r.size.x, r.size.y - UI.R_CARD), paper)
+	UI.cap(chart_art, Rect2(r.position, Vector2(r.size.x, NODE_CAP)), hue)
+	UI.write(chart_art, r.position + Vector2(CPAD, 15.0), _trim(_t(n[2]), UI.F_BODY, r.size.x - CPAD * 2.0 - PIC_STRIP - 2.0), UI.F_BODY, true, UI.BLACK)
+	Icons.draw(chart_art, pic, Vector2(r.end.x - CPAD - PIC_STRIP + 2.0, r.position.y + (NODE_CAP - PIC_STRIP) * 0.5), PIC_STRIP, UI.BLACK)
+	var body := Rect2(r.position + Vector2(0, NODE_CAP), r.size - Vector2(0, NODE_CAP))
+	if look.has("hot"):
+		UI.hazard(chart_art, body, red, UI.BLACK)
+	var edge: float = UI.WARN_W + 4.0 if look.has("hot") else CPAD
+	if not n[3][2].is_empty():
+		Icons.row(chart_art, body.position + Vector2(edge, (body.size.y - TIGHT) * 0.5), n[3][2][0], r.size.x - edge * 2.0, TIGHT, 0.0, UI.F_BODY, ink)
 
 	if _changed("done", snap.done):
 		if snap.done:
@@ -392,6 +562,99 @@ func _update_hud() -> void:
 		elif result_tile.visible:
 			result_tile.dismiss()
 
+
+
+## 左栏的数排成一行两个，只排眼下有的
+func _lay_stats(on: Array) -> void:
+	for k in STAT_NAMES:
+		var i := on.find(k)
+		for c in stats[k]:
+			c.visible = i != -1
+		if i != -1:
+			stats[k][0].position = Vector2(CELL * 2.0 * (i % 2), (_stat_h() + UI.PAD) * floorf(i / 2.0))
+			stats[k][1].position = stats[k][0].position + Vector2(0, UI.F_TITLE + 8.0)
+	var lines := ceilf(on.size() / 2.0)
+	stat_row.custom_minimum_size = Vector2(UI.INNER, _stat_h() * lines + UI.PAD * (lines - 1.0))
+
+
+func _stat_h() -> float:
+	return UI.F_TITLE + 8.0 + UI.F_NOTE
+
+
+## 左栏一个数占的地方，画面坐标
+func _stat_rect(k: String) -> Rect2:
+	return Rect2(stats[k][0].global_position, Vector2(CELL * 2.0 - 16.0, _stat_h() + 4.0))
+
+
+## 鼠标停在左栏的一个数上：旁边展开它的说明；移开就收
+func _update_tip() -> void:
+	var at := get_viewport().get_mouse_position()
+	var on := "ui." + tip_on if tip_on != "" else ""
+	for k in STAT_NAMES:
+		if stats[k][0].is_visible_in_tree() and _stat_rect(k).grow(6.0).has_point(at):
+			on = k
+	var was: String = shown.get("tip_on", "")
+	var lines: Array = snap.get("tips", {}).get(on.trim_prefix("ui."), [])
+	if lines.is_empty():
+		on = ""
+	shown.tip_on = on
+	if on == "":
+		if was != "":
+			tip_tile.dismiss()
+		return
+	if _changed("tip", [on, lines, Loc.lang]):
+		tip_tile.clear()
+		for i in lines.size():
+			_text(tip_tile, _t(lines[i]), UI.F_BODY, i == 0, i > 0)
+		tip_tile.reset_size()
+	tip_tile.position = Vector2(stat_tile.get_global_rect().end.x + UI.GAP, stat_tile.global_position.y)
+	if on != was:
+		tip_tile.reveal()
+
+
+## 有特工等着你取新名字：弹出面板，填着替他起好的那个，改不改都行
+func _update_naming() -> void:
+	var due: Array = snap.get("naming", []).filter(func(n): return n[1] == main.my_id())
+	if not _changed("naming", due[0] if not due.is_empty() else []):
+		return
+	if due.is_empty():
+		if name_tile.visible:
+			name_tile.dismiss()
+		return
+	var n: Array = due[0]
+	name_tile.clear()
+	_text(name_tile, Loc.t("ui.name.note", [_t(n[2])]), UI.F_NOTE, false, true)
+	_text(name_tile, Loc.t("ui.name.title"), UI.F_TITLE, true)
+	var done := func(_t_ = ""): main.send("name", [int(n[0]), name_edit.text])
+	name_edit = _line_edit()
+	name_edit.text = _t(n[3]).left(Defs.NAME_MAX)
+	name_edit.custom_minimum_size = Vector2(UI.INNER, 36)
+	name_edit.text_submitted.connect(done)
+	name_tile.body.add_child(name_edit)
+	var ok := W.Btn.new(Loc.t("ui.name.ok"), done)
+	ok.primary = true
+	ok.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	name_tile.body.add_child(ok)
+	name_tile.reveal()
+	Snd.play("open")
+	name_edit.grab_focus()
+	name_edit.select_all()
+
+
+## 填名字用的输入框：白底黑字
+func _line_edit() -> LineEdit:
+	var e := LineEdit.new()
+	e.max_length = Defs.NAME_MAX
+	for k in ["normal", "focus"]:
+		var sb: StyleBoxFlat = UI.box(UI.WHITE, UI.R_CHIP).duplicate()
+		sb.content_margin_left = 8
+		e.add_theme_stylebox_override(k, sb)
+	e.add_theme_color_override("font_color", UI.BLACK)
+	e.add_theme_color_override("caret_color", UI.BLACK)
+	e.add_theme_color_override("selection_color", UI.YELLOW)
+	e.add_theme_color_override("font_selected_color", UI.BLACK)
+	e.add_theme_font_size_override("font_size", UI.F_BODY)
+	return e
 
 
 ## 卡上的说明：一行一条消息，译完以后一条里还可能有几行。
@@ -420,7 +683,7 @@ func _update_detail() -> void:
 		return
 	var kind: String = _def_card(c).kind
 	detail.clear()
-	_heading(detail, _kind_name(kind), _t(c[6]))
+	_heading(detail, _kind_name(kind) if not e.has("buzz") else Loc.t("buzz.sub"), _t(c[6]))
 	detail.body.get_child(0).color = UI.kind(kind)      # 类名用这一类的颜色，和卡顶上那一条对得上
 	# 从上到下：现在怎么样、会什么、它认什么、怎么用、还不知道的事
 	for line in _note_lines(c[5]):
@@ -428,12 +691,10 @@ func _update_detail() -> void:
 	if not e.get("icons", {}).is_empty():
 		_pair(detail, Loc.t("ui.can" if c[1] == "person" else "ui.gives"), "　".join(e.icons.keys().map(func(k): return "%s %d" % [Loc.t("icon." + k), e.icons[k]])), 1, UI.F_BODY)
 	if e.has("dots"):
-		var takes: Array = Defs.ICONS.keys().filter(func(k): return Defs.ICONS[k].on.has(c[1])).map(func(k): return Loc.t("icon." + k))
-		if Defs.CASH_ON.has(c[1]):
-			takes.append(Loc.t("icon.cash"))
-		_pair(detail, Loc.t("ui.takes"), "　".join(takes), 1, UI.F_BODY)
+		var takes: Array = [Loc.t("icon.cash")] if e.has("offer") else e.get("takes", Defs.accepts(c[1], str(c[9][1]))).map(func(k): return Loc.t("icon." + k))      # 和卡头上画的是同一张表
+		_pair(detail, Loc.t("ui.takes"), "　".join(takes) + (" + " + Loc.t("method.kill.name") if e.has("foe") else ""), 1, UI.F_BODY)
 	_space(detail)
-	_text(detail, Loc.t("does." + e.does) if e.has("does") and (c[8] == 2 or not e.has("dots")) else _kind_help(kind))
+	_text(detail, Loc.t("does." + e.does) if e.has("does") and (c[8] == 2 or e.has("offer") or (not e.has("dots") and c[1] != "org")) else ("" if e.has("offer") else Loc.t("kind.individual.sent") if e.has("sent") else Loc.t("kind.individual.foe") if e.has("foe") else _kind_help(kind) if not (c[1] == "person" and c[8] == 2) else Loc.t("kind.individual.own") if c[9][1] == Defs.AGENT else ""))      # 还不归你的组织：不讲它能干什么，讲怎么拿下
 	if not c[7].is_empty():
 		_space(detail)
 	for row in c[7]:
@@ -448,6 +709,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	if not incoming.is_empty():
 		snap = incoming
+		ex_was = ex
 		ex = snap.get("ex", {})
 		incoming = {}
 	_update_hud()
@@ -455,8 +717,10 @@ func _process(delta: float) -> void:
 		return
 	var wp := _mouse_world()
 	if snap.t < last_t:      # 换了一个世界：编号从头来过，上一局的东西不接着动
-		for m in [disp, card_at, card_data, looks, born, slip, rest, seat, lift, pop, flips, ghosts, anims]:
+		for m in [disp, spots, card_at, card_data, looks, born, slip, rest, seat, lift, pop, flips, renames, ghosts, anims, mats, acts, trails]:
 			m.clear()
+		buzz = {}
+		banner = {}
 		was_links = []
 		was_boards = {}
 		fx_seen = -1
@@ -466,6 +730,7 @@ func _process(delta: float) -> void:
 	var fly_from := {}        # 牌摞的位置 -> 从哪儿飞来
 	var out_from := {}        # cid -> 从哪张卡里出来
 	var into := {}            # cid -> 收进哪张卡
+	cuts.clear()
 	for f in snap.fx:
 		if f[0] > fx_seen:
 			if fx_seen >= 0:
@@ -474,6 +739,19 @@ func _process(delta: float) -> void:
 				elif f[1] == "in" or f[1] == "out":
 					for id in f[4].split(","):
 						(into if f[1] == "in" else out_from)[int(id)] = f[2]
+				elif f[1] == "name":         # 特工换了名字：先划掉旧的，再翻面
+					var who := int(f[4].get_slice("|", 0))
+					if card_data.has(who):
+						var before: Array = card_data[who][0].duplicate()
+						before[6] = f[4].substr(f[4].find("|") + 1)
+						renames[who] = [clock, before[6]]
+						flips[who] = [clock + UI.T_STRIKE, before]
+				elif f[1] == "act":
+					var whom := int(f[4].get_slice("|", 1))
+					acts.append({"kind": f[4].get_slice("|", 0), "cid": whom, "at": f[2], "t": clock})
+					cuts[whom] = acts[-1].kind
+				elif f[1] == "buzz":         # 热点来了：横幅报一声，镜头过去一次
+					banner = {"key": f[4], "title": "@buzz.%s.name" % f[4], "text": "@buzz.sub", "at": snap.boards.get(BUZZ_ID, Rect2(f[2], CARD)), "t": clock, "go": true}
 				elif f[1] == "pan":          # 桌面别处出了要看的事：镜头过去
 					pan_to = f[2]
 				else:
@@ -484,7 +762,16 @@ func _process(delta: float) -> void:
 	for a in anims:
 		a.t += delta
 	anims = anims.filter(func(a): return a.t < 0.35)
+	acts = acts.filter(func(a): return clock - a.t < UI.T_ACT)
+	trails = trails.filter(func(d): return clock - d.t < UI.T_TRAIL)
+	hinted.clear()
+	for h in snap.get("hints", []):
+		if h[1] == "card":
+			hinted[h[0]] = true
 
+	if banner.get("go", false) and not panning and g.is_empty():      # 手上正拿着东西、正在拖画面：等松手再过去；横幅收了还没松手就算了
+		banner.go = false
+		pan_to = _into_view(banner.at)
 	if pan_to != null:
 		if panning or not g.is_empty():
 			pan_to = null
@@ -493,9 +780,26 @@ func _process(delta: float) -> void:
 			if cam.position.distance_to(pan_to) < 2.0:
 				pan_to = null
 
+	for id in mats.keys():
+		if not snap.boards.has(id):
+			mats.erase(id)
+	for id in snap.boards:
+		var want: Rect2 = snap.boards[id]
+		if not g.is_empty() and g.kind == "zone" and g.id == id:
+			want.position += wp - g.press
+			mats[id] = want
+		elif mats.has(id) and mats[id].position.distance_to(want.position) > 0.5:
+			var k := minf(1.0, delta * 25.0)
+			mats[id] = Rect2(mats[id].position.lerp(want.position, k), mats[id].size.lerp(want.size, k))
+		else:
+			mats[id] = want
+
 	var seen := {}
+	var jumps: Array = []      # 规则把哪几摞挪走了 [牌摞, 从哪儿]
 	for s in snap.stacks:
 		var target := Vector2(s.x, s.y)
+		if s.h == 0 and spots.has(s.i) and disp.has(s.i) and spots[s.i] != target and disp[s.i].distance_to(target) >= UI.TRAIL_MIN:
+			jumps.append([s, disp[s.i]])
 		var sid: int = s.i
 		seen[sid] = true
 		if not disp.has(sid):
@@ -503,7 +807,14 @@ func _process(delta: float) -> void:
 		elif s.h == main.my_id() and not g.is_empty() and g.kind == "drag":
 			disp[sid] = wp - g.off      # 松手以后从手里的位置接着走
 		else:
-			disp[sid] = disp[sid].lerp(target, minf(1.0, delta * 25.0))
+			disp[sid] = disp[sid].lerp(target, minf(1.0, delta * (25.0 if s.h != 0 else lerpf(25.0, 7.0, clampf((disp[sid].distance_to(target) - 200.0) / 900.0, 0.0, 1.0)))))
+	spots.clear()
+	for s in snap.stacks:
+		spots[s.i] = Vector2(s.x, s.y)
+	if jumps.size() == 1 or jumps.any(func(j): return (spots[j[0].i] - j[1]).distance_to(spots[jumps[0][0].i] - jumps[0][1]) > 2.0):      # 一起平移同样远的是整栏、整组在挪，不留线
+		for j in jumps:
+			for i in j[0].c.size():
+				_trail(j[0].c[i][0], j[1] + Vector2(0, i * Defs.STRIP), spots[j[0].i] + Vector2(0, i * Defs.STRIP), j[0].c[i])
 	for sid in disp.keys():
 		if not seen.has(sid):
 			disp.erase(sid)
@@ -521,12 +832,23 @@ func _process(delta: float) -> void:
 				if out_from.has(cid) or fly_from.has(Vector2(s.x, s.y)):
 					slip[cid] = out_from.get(cid, fly_from.get(Vector2(s.x, s.y))) - home
 					pop[cid] = true
+					_trail(cid, home + slip[cid], home, s.c[i])
 			_settle(cid, home, s, i, delta)
 			card_at[cid] = home + slip.get(cid, Vector2.ZERO)
 			card_type[cid] = s.c[i][1]
 			card_data[cid] = [s.c[i], s.w, i == s.c.size() - 1]
 	if not sel.is_empty():
 		sel.sids = sel.sids.filter(func(sid): return seen.has(sid))
+	for cid in tide.keys():
+		if not card_data.has(cid) or not ex.get(cid, {}).has("full"):
+			tide.erase(cid)
+	for s in snap.stacks:      # 整摞一起涨：刚投进去的那张接着原来的高度
+		if ex.get(s.c[0][0], {}).has("full"):
+			var was_up: float = s.c.reduce(func(n, c): return maxf(n, tide.get(c[0], 0.0)), 0.0) if s.c.size() > 1 else tide.get(s.c[0][0], 0.0)
+			var up := lerpf(was_up, float(ex[s.c[0][0]].full), 1.0 - exp(-delta * 6.0))
+			for c in s.c:
+				tide[c[0]] = up
+	_track_buzz()
 	_track_changes()
 	_track_gone(into)
 	ghosts = ghosts.filter(func(d): return clock - d.t < d.len)
@@ -554,6 +876,7 @@ func _process(delta: float) -> void:
 		cur_acc = 0.0
 		main.send("cursor", wp)
 	queue_redraw()
+	marks.queue_redraw()
 
 
 ## 一张卡这一帧离自己的位置差多少、抬起来多少。
@@ -563,6 +886,8 @@ func _settle(cid: int, home: Vector2, s: Dictionary, i: int, delta: float) -> vo
 	if was_at.has(cid) and seat.has(cid):
 		if seat[cid] != now:      # 换了一摞，或者上面少了一张：从原来的地方滑过去
 			slip[cid] = was_at[cid] - home
+			if not held:
+				_trail(cid, was_at[cid], home, s.c[i])
 			if seat[cid][0] == s.i and i < seat[cid][1]:      # 上面有卡没了：等它退完再补位
 				rest[cid] = clock + UI.T_GONE * 0.7
 			if not held and seat[cid][0] != s.i and i > 0 and lift.get(cid, 0.0) > 0.5 and not anims.any(func(a): return a.kind == "land" and a.a == s.i):
@@ -572,13 +897,20 @@ func _settle(cid: int, home: Vector2, s: Dictionary, i: int, delta: float) -> vo
 			slip[cid] = (slip.get(cid, Vector2.ZERO) - move * minf(0.2 * i, 0.8)).limit_length(7.0 * i)
 	seat[cid] = now
 	if slip.has(cid) and clock >= maxf(born.get(cid, 0.0), rest.get(cid, 0.0)):
-		slip[cid] *= exp(-delta * (13.0 if pop.has(cid) else 25.0))
+		var far := clampf((slip[cid].length() - 200.0) / 900.0, 0.0, 1.0)      # 飞得远的慢一点：眼睛跟得上
+		slip[cid] *= exp(-delta * lerpf(13.0 if pop.has(cid) else 25.0, 7.0, far))
 		if slip[cid].length() < 0.5:
 			slip.erase(cid)
 			rest.erase(cid)
 	lift[cid] = lerpf(lift.get(cid, 0.0), 1.0 if held else 0.0, 1.0 - exp(-delta * 28.0))
 	if lift[cid] < 0.01:
 		lift.erase(cid)
+
+
+## 飞得远的卡，身后留一条线，慢慢淡掉：看得出从哪儿来、到哪儿去
+func _trail(cid: int, from: Vector2, to: Vector2, c: Array) -> void:
+	if from.distance_to(to) >= UI.TRAIL_MIN:
+		trails.append({"a": from + CARD * 0.5, "b": to + CARD * 0.5, "cid": cid, "hue": UI.kind(_def_card(c).kind), "t": clock})
 
 
 ## 上一帧还在、这一帧没了的东西：收进别处的缩过去，没了的合上，线和线索板退回去。
@@ -588,24 +920,52 @@ func _track_gone(into: Dictionary) -> void:
 		if card_data.has(cid):
 			continue
 		var d := {"kind": "gone", "t": clock + minf(n * UI.T_STAGGER, 0.3), "len": UI.T_GONE, "c": was[cid][0], "at": was_at[cid], "last": was[cid][2]}
+		if ex_was.has(cid):
+			d.ex = ex_was[cid]
 		if into.has(cid):
 			d.kind = "in"
-			d.len = UI.T_FOLD
 			d.to = into[cid]
+			d.len = lerpf(UI.T_FOLD, UI.T_FOLD * 2.0, clampf((d.to.distance_to(d.at) - UI.TRAIL_MIN) / 900.0, 0.0, 1.0))
+			_trail(-1, d.at, d.to, d.c)
+		elif cuts.has(cid) and HOW_GONE.has(cuts[cid]):
+			d.kind = HOW_GONE[cuts[cid]]
+			d.t = clock
+			d.len = UI.T_CUT
 		ghosts.append(d)
 		n += 1
-		for m in [slip, rest, seat, lift, pop, flips]:
+		for m in [slip, rest, seat, lift, pop, flips, renames]:
 			m.erase(cid)
 	var ids := {}
 	for l in snap.links:
 		ids[l[0]] = true
 	for l in was_links:
 		if not ids.has(l[0]) and was_at.has(l[1]) and was_at.has(l[2]):
-			ghosts.append({"kind": "line", "t": clock, "len": UI.T_OUT, "yellow": l[4] == "ans",
+			ghosts.append({"kind": "line", "t": clock, "len": UI.T_OUT, "yellow": l[4] == "ans", "ink": _ink(l),
 				"pts": _curve(l, true, was_at) if l[4] != "run" else PackedVector2Array([was_at[l[1]] + CARD * 0.5, was_at[l[2]] + CARD * 0.5])})
 	for id in was_boards:
-		if not snap.boards.has(id):
+		if not snap.boards.has(id) and not ghosts.any(func(d): return d.kind == "buzz" and d.t == clock):      # 热点有结果：框由收场那一段来收
 			ghosts.append({"kind": "board", "t": clock, "len": UI.T_FOLD, "rect": was_boards[id]})
+
+
+## 哪一件热点正开着、投到几成、还剩多久。没了就演收场
+func _track_buzz() -> void:
+	var now := {}
+	for s in snap.stacks:
+		var e: Dictionary = ex.get(s.c[0][0], {})
+		if e.has("buzz"):
+			now = {"key": str(e.buzz), "cid": int(s.c[0][0]), "full": float(tide.get(s.c[0][0], e.get("full", 0.0))), "left": float(e.get("fade", 1.0)),
+				"since": buzz.since if buzz.get("cid", -1) == int(s.c[0][0]) else clock, "late": buzz.get("late", -1.0) if buzz.get("cid", -1) == int(s.c[0][0]) else -1.0}
+			if now.late < 0.0 and now.full > 0.0 and now.left * Defs.BUZZ_TIME < UI.BUZZ_NEAR:      # 投了东西、快收场了：提醒一次
+				now.late = clock
+	if now.is_empty() and not buzz.is_empty():
+		var how: String = cuts.get(buzz.cid, "")
+		if how != "" and was_boards.has(BUZZ_ID):
+			ghosts.append({"kind": "buzz", "t": clock, "len": UI.T_FINISH, "rect": was_boards[BUZZ_ID], "key": buzz.key, "won": how == "boom"})
+			banner = {"key": buzz.key, "title": "@buzz.%s.name" % buzz.key, "text": "@log.buzz.%s.%s" % [buzz.key, "won" if how == "boom" else "lost"],
+				"at": was_boards[BUZZ_ID], "t": clock, "won": how == "boom"}
+		elif not banner.is_empty():      # 过去了：还停着的横幅收走
+			banner.t = minf(banner.t, clock - UI.T_BUZZ + UI.T_IN)
+	buzz = now
 
 
 ## 退到第几成了：0 = 刚开始，1 = 没了
@@ -620,7 +980,7 @@ func _track_changes() -> void:
 	for cid in card_data:
 		var c: Array = card_data[cid][0]
 		now[cid] = 0
-		now["m%d" % cid] = [c[1], c[8]]
+		now["m%d" % cid] = [c[1], c[8], c[9][1] if c[1] == "person" else ""]      # 人换了身份（待训 → 特工）也翻面
 		for row in c[7]:
 			now["%d:%s" % [cid, row[0]]] = row[2]
 		for row in c[9][2]:
@@ -657,6 +1017,8 @@ func _pos(s: Dictionary) -> Vector2:
 			return _mouse_world() - g.off
 		if g.group.has(s.i):
 			return disp.get(s.i, Vector2(s.x, s.y)) + (_mouse_world() - g.off - g.origin)
+	if not g.is_empty() and g.kind == "zone" and g.sids.has(s.i):
+		return disp.get(s.i, Vector2(s.x, s.y)) + (_mouse_world() - g.press)
 	return disp.get(s.i, Vector2(s.x, s.y))
 
 
@@ -689,7 +1051,7 @@ func _yarn_target(wp: Vector2) -> Array:
 	if hit.is_empty() or not card_data.has(hit.cid):
 		return []
 	# 线拉到卡上就行，不用对准哪一个「?」：翻哪一个由点数从左到右填
-	if ex.get(hit.cid, {}).get("wire", false) and hit.cid != g.get("a", -1):      # 你自己的组织、人手、地点：管它，或者拿它当隔断
+	if ex.get(hit.cid, {}).get("wire", false) and hit.cid != g.get("a", -1):      # 你自己的一家组织：从特工拉线过去，这家归他管
 		return [hit.cid, ""]
 	return [hit.cid, ""] if _yarn_reach(g.get("a", -1), hit.cid) > 0 else []
 
@@ -712,16 +1074,54 @@ func _badge_rect(card_pos: Vector2, k: int, n: int) -> Rect2:
 	return Rect2(card_pos.x + CPAD + k * minf(BADGE + 2, (ROOM - BADGE) / maxi(1, n - 1)), card_pos.y + Defs.CARD_H - BADGE - CPAD, BADGE, BADGE)
 
 
-## 小项一共排几行、每行有什么。卡底有收在里面的卡（inside 张）或小牌（chips 张）时，只排到它们上面为止；
-## 排不下就把最后两行并成一行。
-static func lines(rows: Array, inside: int, chips: int) -> Array:
-	var low := Defs.CARD_H - CPAD - (CHIP.y if chips > 0 else (BADGE if inside > 0 else 0.0))
+## 小项一共排几行、每行有什么。卡底有收在里面的卡（inside 张）、小牌（chips 张）或剩余时间那一条（bar）时，只排到它们上面为止；
+## 排不下就排密一档（line_size），再排不下就把最后两行并成一行。
+static func lines(rows: Array, inside: int, chips: int, bar := false) -> Array:
+	var low := Defs.CARD_H - CPAD - (CHIP.y if chips > 0 else (BADGE if inside > 0 else (8.0 if bar else 0.0)))
 	var most := maxi(1, floori((low - ITEM_Y - ITEM) / ITEM_H) + 1)
+	if rows.size() > most:
+		most = maxi(most, floori((low - ITEM_Y - TIGHT) / TIGHT_H) + 1)
 	var out := rows.duplicate()
 	while out.size() > most:
 		var tail: Array = out.pop_back()
 		out[-1] = out[-1] + tail
 	return out
+
+
+## n 行小项的图标多大、行距多少：三行起排密一档
+static func line_size(n: int) -> Array:
+	return [ITEM, ITEM_H] if n <= 2 else [TIGHT, TIGHT_H]
+
+
+## 特殊的卡：图案画多大，左边空出来的地方小项怎么排（最多两行）。实在排不下就是 []，照普通的卡画
+static func beside(rows: Array) -> Array:
+	var items: Array = []
+	for row in rows:
+		items.append_array(row)
+	for size in [PIC_BIG, PIC_MID]:
+		var room: float = ROOM - size - 4.0
+		var out: Array = []
+		for it in items:
+			if not out.is_empty() and Icons.layout(out[-1] + [it], room, ITEM, 0.0, UI.F_BODY)[0] == ITEM and Icons.layout(out[-1] + [it], room, ITEM, 0.0, UI.F_BODY)[3] <= room:
+				out[-1].append(it)
+			else:
+				out.append([it])
+		if out.size() <= 2 and out.all(func(row): return Icons.layout(row, room, ITEM, 0.0, UI.F_BODY)[3] <= room):
+			return [size, out]
+	return []
+
+
+## 栏的标题占的地方：按住它拖，整栏跟着走
+func _title_rect(id: int) -> Rect2:
+	var r: Rect2 = mats[id]
+	return Rect2(r.position + Vector2(16, 16), Vector2(UI.width(_t(snap.btitle.get(id, "")), UI.F_HEAD, true), UI.F_HEAD)).grow(8.0)
+
+
+func _title_at(wp: Vector2) -> int:
+	for id in mats:
+		if snap.btitle.has(id) and _title_rect(id).has_point(wp) and _hit(wp).is_empty():
+			return id
+	return -1
 
 
 func _stack_rect(s: Dictionary) -> Rect2:
@@ -761,11 +1161,22 @@ func _hit(wp: Vector2) -> Dictionary:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
+			if event.pressed and not banner.is_empty() and _banner_rect().has_point(event.position):
+				pan_to = _into_view(banner.at)
+				banner = {}
+				Snd.play("press")
+			elif event.pressed:
 				_press()
 			else:
 				_release()
 		elif event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
+			if event.button_index == MOUSE_BUTTON_MIDDLE:      # 中键点一张卡（没拖动）：标记它，它那家组织收起时留在桌上
+				if event.pressed:
+					mid_from = event.position
+				elif mid_from.distance_to(event.position) < 6.0 and not snap.is_empty() and snap.result == "":
+					var hit := _hit(_mouse_world())
+					if not hit.is_empty():
+						main.send("mark", hit.cid)
 			panning = event.pressed
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom(1.1)
@@ -781,6 +1192,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_help()
 		elif event.keycode == KEY_F1:
 			toggle_debug()
+		elif event.keycode == KEY_F2:
+			_rename()
+		elif event.keycode == KEY_F3:
+			export_journal()
+
+
+## 给指着的那张卡起名字（你的特工、你的组织）：卡上出一个输入框，回车定
+var namer: LineEdit
+
+func _rename() -> void:
+	if focus.is_empty() or not ex.get(focus.cid, {}).get("names", false) or not card_at.has(focus.cid):
+		return
+	if namer == null:
+		namer = _line_edit()
+		namer.text_submitted.connect(func(t: String):
+			main.send("name", [int(namer.get_meta("cid")), t])
+			namer.hide())
+		namer.focus_exited.connect(func(): namer.hide())
+		hud.add_child(namer)
+	namer.set_meta("cid", focus.cid)
+	namer.text = ""
+	namer.position = get_viewport().get_canvas_transform() * card_at[focus.cid]
+	namer.size = Vector2(maxf(160.0, Defs.CARD_W * cam.zoom.x), 36)
+	namer.show()
+	namer.grab_focus()
 
 
 func _zoom(f: float) -> void:
@@ -842,6 +1278,13 @@ func _press() -> void:
 			g.press = wp
 		return
 	sel = {}
+	var zone := _title_at(wp)
+	if zone != -1:      # 按住栏的标题：栏和上面的卡一起走
+		var on: Rect2 = snap.boards[zone]
+		g = {"kind": "zone", "id": zone, "press": wp, "sids": snap.stacks.filter(func(s): return s.h == 0 and s.c[0][1] != "job" \
+			and not ex.get(s.c[0][0], {}).has("pick") and on.has_point(Vector2(s.x, s.y) + CARD * 0.5)).map(func(s): return s.i)}
+		Snd.play("pick", wp)
+		return
 	g = {"kind": "region", "a": wp}
 
 
@@ -872,6 +1315,14 @@ func _release() -> void:
 				var moved: Rect2 = sel.rect
 				moved.position += delta
 				sel.rect = moved
+		"zone":
+			var by: Vector2 = wp - g.press
+			for sid in g.sids:
+				if disp.has(sid):
+					disp[sid] += by
+			if by.length() > CLICK_SLOP:
+				main.send("zone", [g.id, by])
+			Snd.play("drop", wp)
 		"ball":
 			main.send("bmove", wp - g.off)
 			main.send("bdrop")
@@ -898,13 +1349,21 @@ func _release() -> void:
 const CARD := Vector2(Defs.CARD_W, Defs.CARD_H)
 const PIC := 26.0          # 右上角的图标
 const PIC_BIG := 52.0      # 卡上没有别的东西时，图标放大
+const PIC_MID := 40.0      # 特殊的卡，小项多的时候图案小一档
+const PIC_FLOOD := 36.0    # 整列染色的卡，图案多大
+const RANK_LOOK := ["plain", "plate", "flood"]      # 方法 1、2、3 级：只有图案、图案垫一块颜色、右边整列都是颜色。不用点，点只表示价（作者 2026-12-29）
 const PIC_STRIP := 16.0    # 叠在摞里时，色条右边的图标
 const ITEM := 18.0         # 小项的图标：四种本事画在这里，要认得清
 const ITEM_H := 21.0
+const TIGHT := 16.0        # 三行起：小项排密一档
+const TIGHT_H := 17.0
 const ITEM_Y := 57.0      # 第一行小项离卡顶多远
 const ITEM_COL := 44.0     # 小项一格多宽
 const TICKING := ["time", "hurt"]      # 倒计时每秒都在变，不算“变了”
 const LIFT_SHADE := 8.0
+const BUZZ_ID := 3            # 热点那一栏的编号
+const HOW_GONE := {"kill": "cut", "purge": "burn", "blast": "burst", "boom": "burst", "flop": "ash"}      # 被除掉的劈成两半，清洗的烧掉，炸掉的碎开；热点中了也碎开，落空的褪成灰再碎
+const NEAR_END := 0.6      # 来人查到这么多成，他盯上的那一片开始发红
 const DOT := 5.0           # 价的一个点
 const CPAD := 8.0          # 卡的内边距：卡上所有字和小牌的左边线
 const ROOM := Defs.CARD_W - CPAD * 2.0      # 卡里面有多宽
@@ -1034,10 +1493,10 @@ func _focused(l: Array) -> bool:
 	return not focus.is_empty() and (l[1] == focus.cid or l[2] == focus.cid)
 
 
-func _track(pts: PackedVector2Array, yellow: bool) -> void:
+func _track(pts: PackedVector2Array, yellow: bool, ink := UI.WHITE) -> void:
 	if yellow:      # 拉线时会经过白卡，外面包一圈黑
 		draw_polyline(pts, UI.BLACK, 6.0, true)
-	draw_polyline(pts, UI.YELLOW if yellow else UI.WHITE, 3.0 if yellow else 2.0, true)
+	draw_polyline(pts, UI.YELLOW if yellow else ink, 3.0 if yellow else 2.0, true)
 
 
 ## 从卡的中心往 to 走，走出卡边的那一点
@@ -1075,17 +1534,22 @@ func _curve(l: Array, whole := false, at := card_at) -> PackedVector2Array:
 	return pts
 
 
-## 一张卡冲着另一张去。白的：黄色只给你能动的东西。粗的那一截从事态往它盯上的卡走，走到头就动手。
+## 线的颜色：来查你的人伸过来的是红的，和暴露的卡那圈条纹同一个红（作者 2026-12-30）；别的是白的
+static func _ink(l: Array) -> Color:
+	return UI.kind("event") if l[4] == "aim" else UI.WHITE
+
+
+## 一张卡冲着另一张去。黄色只给你能动的东西，所以不是黄的。粗的那一截从事态往它盯上的卡走，走到头就动手。
 func _draw_point(l: Array) -> void:
 	var pts := _curve(l)
 	draw_polyline(pts, UI.PAGE, 5.0, true)      # 从白卡上面过时，外面有一条缝才看得见
-	_track(pts, false)
+	_track(pts, false, _ink(l))
 	if l[4] == "aim":
 		if l[3] > 0.0:
 			var done := _part(_curve(l, true), l[3])
 			draw_polyline(done, UI.PAGE, 9.0, true)
-			draw_polyline(done, UI.WHITE, 6.0, true)
-		_dot(pts[-1], 8.0, UI.WHITE, UI.PAGE)
+			draw_polyline(done, _ink(l), 6.0, true)
+		_dot(pts[-1], 8.0, _ink(l), UI.PAGE)
 
 
 ## 线上的字放在哪儿：从线的中间往两头找，第一个不压住卡、也不压住别的字的地方。
@@ -1129,12 +1593,29 @@ func _draw() -> void:
 	for d in ghosts:
 		if d.kind == "board":
 			UI.fill(self, Rect2(d.rect.position, Vector2(d.rect.size.x * (1.0 - UI.ease_out(_gone(d))), d.rect.size.y)), UI.BOARD, UI.R_TILE)
-	for id in snap.boards:
-		var r: Rect2 = snap.boards[id]
+	var lit := _title_at(wp) if g.is_empty() else int(g.id) if g.kind == "zone" else -1
+	var order: Array = mats.keys()
+	order.sort_custom(func(a, b): return (a if a != lit else 99) < (b if b != lit else 99))      # 正拖着的那一栏在最上面
+	for id in order:
+		var r: Rect2 = mats[id]
 		var t := _since("b%d" % id)
+		if t >= UI.T_IN:      # 栏压着栏：中间留一条桌面底色的缝
+			UI.fill(self, r.grow(2.0), UI.PAGE, UI.R_TILE + 2)
+		if id == BUZZ_ID and not buzz.is_empty():      # 热点：每件有自己的框和画面。刚打开时四周亮一下
+			var fresh := clock - float(buzz.since)
+			if fresh < UI.T_ACT:
+				UI.glow(self, r.grow(UI.ACT_R * (0.6 + 0.5 * UI.ease_out(fresh / UI.T_ACT))), Color(BuzzArt.hue(buzz.key), 0.8 * (1.0 - fresh / UI.T_ACT)))
+			BuzzArt.frame(self, r, buzz.key, clock, buzz.full, buzz.left, UI.ease_out(t / UI.T_IN))
+			for from in [buzz.since, buzz.since + 0.18, buzz.late if buzz.late >= 0.0 else clock]:      # 来的时候两圈光，快收场时一圈
+				var k := UI.ease_out((clock - from) / 0.9)
+				if k > 0.0 and k < 0.98:
+					UI.ring(self, r, Color(BuzzArt.hue(buzz.key), snappedf(1.0 - k, 0.05)), roundf(60.0 * k), 4.0, UI.R_TILE)
+			_w(r.position + Vector2(16, 16 + UI.F_HEAD * 0.88), _t(snap.btitle.get(id, "")), UI.F_HEAD, true,
+				Color(UI.YELLOW if id == lit else BuzzArt.hue(buzz.key), UI.flicker(t / UI.T_IN - 0.4)))
+			continue
 		UI.fill(self, Rect2(r.position, Vector2(r.size.x * UI.ease_out(t / UI.T_IN), r.size.y)), UI.BOARD, UI.R_TILE)
 		_w(r.position + Vector2(16, 16 + UI.F_HEAD * 0.88), _t(snap.btitle.get(id, "")), UI.F_HEAD, true,
-			Color(UI.WHITE, UI.flicker(t / UI.T_IN - 0.4)))
+			Color(UI.YELLOW if id == lit else UI.WHITE, UI.flicker(t / UI.T_IN - 0.4)))
 
 	for g in snap.get("picks", []):      # 几样里留一样：框在一起，写明
 		var pr: Rect2 = g[0].grow(12.0)
@@ -1144,8 +1625,19 @@ func _draw() -> void:
 		_w(pr.position + Vector2(12, 12 + UI.F_HEAD * 0.88), Loc.t("ui.pick_one"),
 			UI.F_HEAD, true, UI.YELLOW)
 
+	for d in ghosts:
+		if d.kind == "buzz":
+			BuzzArt.finish(self, d.rect, d.key, clock, d.won, _gone(d))
+	_draw_heat()
+	for d in trails:
+		_draw_trail(d)
+
 	# 线在卡的下面，不压住卡上的字；线上的字和「停」在卡的上面
 	var links: Array = snap.links.filter(func(l): return card_at.has(l[1]) and card_at.has(l[2]))
+	if not focus.is_empty():      # 指着事务所或一名特工：画出特工都在事务所名下
+		for m in snap.get("mine", []):
+			if (focus.cid == m[0] or focus.cid == m[1]) and card_at.has(m[0]) and card_at.has(m[1]):
+				links.append([-1000 - int(m[0]), m[0], m[1], -1.0, "tie", ""])
 	for l in links:
 		if l[4] == "run":
 			var a := _edge(card_at[l[1]], _center(l[2]))
@@ -1158,15 +1650,22 @@ func _draw() -> void:
 			_tie(l)
 	for d in ghosts:
 		if d.kind == "line":      # 线收回起点那一头
-			_track(_part(d.pts, 1.0 - UI.ease_out(_gone(d))), d.yellow)
+			_track(_part(d.pts, 1.0 - UI.ease_out(_gone(d))), d.yellow, d.ink)
 
 	_place_tags(links)
 
+	var ringed := false
 	for s in _ordered():
+		if s.h != 0 and not ringed:      # 在桌上的卡之上、手里的卡之下
+			ringed = true
+			_draw_drops()
 		_draw_stack(s)
 	for d in ghosts:
-		if d.kind == "in" or d.kind == "gone":
+		if d.kind != "line" and d.kind != "board" and d.kind != "buzz":
 			_draw_ghost(d)
+	for a in acts:
+		_draw_act(a)
+	_draw_hints()
 
 	for l in links:      # 说明面板写着线的哪一头，这条线就提到卡的上面，从头到尾看得见
 		if _points(l) and not focus.is_empty() and (l[1] == focus.cid or l[2] == focus.cid):
@@ -1182,8 +1681,8 @@ func _draw() -> void:
 		elif tags.has(l[0]) and _named(l):
 			var tag: Rect2 = tags[l[0]]
 			var alpha := UI.flicker(_since("l%d" % l[0]) / UI.T_IN - 0.4)
-			var paper: Color = {"ans": UI.YELLOW, "aim": UI.WHITE}.get(l[4], UI.BOARD)
-			if l[4] == "aim":      # 贴在被盯上的卡旁边，常压着别的卡：白底，外面留一条缝
+			var paper: Color = {"ans": UI.YELLOW, "aim": _ink(l)}.get(l[4], UI.BOARD)
+			if l[4] == "aim":      # 贴在被盯上的卡旁边，常压着别的卡：红底，外面留一条缝
 				UI.fill(self, tag.grow(2.0), Color(UI.PAGE, alpha), UI.R_CHIP + 2)
 			UI.fill(self, tag, Color(paper, alpha), UI.R_CHIP)
 			_w(tag.position + Vector2(6, 13), _t(l[5]), UI.F_NOTE, true, Color(UI.WHITE if paper == UI.BOARD else UI.BLACK, alpha))
@@ -1192,6 +1691,16 @@ func _draw() -> void:
 		var t := _yarn_target(wp)
 		if not t.is_empty() and card_at.has(t[0]):
 			UI.ring_yellow(self, Rect2(card_at[t[0]], CARD), 1.0)
+
+	for s in snap.stacks:      # 在线的上面：线不压住数字
+		if s.h != 0 and ex.get(s.c[0][0], {}).get("dots", []).is_empty():
+			_draw_sum(_pos(s) + Vector2(0, -UI.LIFT_Y * lift.get(s.c[0][0], 0.0)), snap.get("sums", {}).get(s.h, {}))
+
+	for cid in renames.keys():
+		if card_at.has(cid) and clock - renames[cid][0] < UI.T_NAMED:
+			_draw_rename(cid)
+		else:
+			renames.erase(cid)
 
 	_draw_balls(wp, me)
 	_draw_select(wp)
@@ -1214,6 +1723,210 @@ func _draw() -> void:
 		if id != me:
 			var pc: Color = main.peer_color(id)
 			_dot(snap.cur[id], 8.0, pc, UI.BLACK)
+
+
+## 桌面上哪一片正要出事、刚出了事：那一片染上颜色，在卡和线的下面
+func _draw_heat() -> void:
+	for s in snap.stacks:
+		if s.w != "" and card_at.has(s.c[0][0]):      # 正在动手、扣着人：越到最后越浓
+			var k: float = s.p.max() if not s.p.is_empty() else 1.0 - float(ex.get(s.c[0][0], {}).get("fade", 0.5))
+			_heat(_shown_rect(s), s.w, k)
+	for l in snap.links:
+		if l[4] == "aim" and l[3] > NEAR_END and card_at.has(l[2]):
+			_heat(Rect2(card_at[l[2]], CARD), "kill", (l[3] - NEAR_END) / (1.0 - NEAR_END))
+	for a in acts:
+		var t: float = (clock - a.t) / UI.T_ACT
+		var big: float = UI.ACT_R * (1.0 + 0.5 * UI.ease_out(t)) * (1.6 if a.kind == "found" else 1.0)
+		UI.glow(self, Rect2(a.at - CARD * 0.5, CARD).grow(big), Color(UI.ACT[a.kind], 0.75 * (1.0 - t) * (1.0 - t)))
+
+
+func _heat(r: Rect2, kind: String, k: float) -> void:
+	k = clampf(k, 0.0, 1.0)
+	var beat := 0.8 + 0.2 * sin(clock * 5.0)
+	UI.glow(self, r.grow(UI.ACT_R * lerpf(0.6, 1.0, k)), Color(UI.ACT[kind], lerpf(0.35, 0.75, k) * beat))
+
+
+func _draw_trail(d: Dictionary) -> void:
+	var a: float = 1.0 - (clock - d.t) / UI.T_TRAIL
+	var to: Vector2 = _center(d.cid) if card_at.has(d.cid) else d.b
+	draw_polyline_colors(PackedVector2Array([d.a, d.a.lerp(to, 0.5), to]), PackedColorArray([Color(d.hue, 0.0), Color(d.hue, 0.5 * a), Color(d.hue, a)]), 4.0, true)
+
+
+## 出了大事，卡上面的动静。卡还在就跟着卡走
+func _draw_act(a: Dictionary) -> void:
+	var t: float = clock - a.t
+	var hue: Color = UI.ACT[a.kind]
+	var r := Rect2(a.at - CARD * 0.5, CARD)
+	if card_at.has(a.cid):
+		r.position = card_at[a.cid]
+	var out := clampf((t - 0.5) / 0.5, 0.0, 1.0)      # 收尾：淡掉
+	match a.kind:
+		"kill":      # 一刀从右上划到左下
+			var cut := _cut_line(r, 26.0)
+			var tip := UI.ease_out(t / 0.16)
+			if out < 1.0 and tip > 0.02:
+				draw_line(cut[0], cut[0].lerp(cut[1], tip), Color(UI.PAGE, 1.0 - out), 9.0, true)
+				draw_line(cut[0], cut[0].lerp(cut[1], tip), Color(hue, 1.0 - out), 5.0, true)
+		"abduct":      # 栅栏落下来把卡关住，和它一起走
+			var bars := 5
+			var cage := r.grow(5.0)
+			for i in bars:
+				var drop := UI.ease_out((t - i * UI.T_STAGGER) / 0.3)
+				var x := cage.position.x + cage.size.x * (i + 0.5) / bars
+				if drop > 0.02 and out < 1.0:
+					draw_line(Vector2(x, cage.position.y), Vector2(x, cage.position.y + cage.size.y * drop), Color(UI.PAGE, 1.0 - out), 10.0)
+					draw_line(Vector2(x, cage.position.y), Vector2(x, cage.position.y + cage.size.y * drop), Color(hue, 1.0 - out), 5.0)
+			UI.ring(self, r, Color(hue, snappedf(1.0 - out, 0.05)), 3.0, 4.0)
+	if a.kind != "purge":
+		for late in [0.0, 0.14]:
+			var k := UI.ease_out((t - late) / 0.8)
+			if k > 0.0 and k < 0.98:
+				UI.ring(self, Rect2(a.at - CARD * 0.5, CARD), Color(hue, snappedf(1.0 - k, 0.05)), roundf((90.0 if a.kind == "found" else 44.0) * k), 4.0)
+
+
+## 劈开一张卡的那一刀：[上头, 下头]，两头各伸出去 more
+func _cut_line(r: Rect2, more := 0.0) -> Array:
+	var a := r.position + Vector2(r.size.x * 0.78, 0)
+	var b := r.position + Vector2(r.size.x * 0.22, r.size.y)
+	var d := (b - a).normalized() * more
+	return [a - d, b + d]
+
+
+## 被除掉的（劈成两半）、清洗的（从下往上烧掉）、炸掉的（碎开）
+func _draw_wreck(d: Dictionary) -> void:
+	var r := Rect2(d.at, CARD)
+	var t: float = clock - d.t
+	var paper := _paper(d.c)
+	var hue := UI.kind(_def_card(d.c).kind) if d.kind != "ash" else UI.ACT.flop
+	if d.kind == "cut":
+		if t < 0.12:
+			_draw_card(d.c, r, d.last, false, true)
+			return
+		var k := (t - 0.12) / (UI.T_CUT - 0.12)
+		var a := 1.0 - k * k
+		var cut := _cut_line(r)
+		var low: Vector2 = cut[0].lerp(cut[1], Defs.STRIP / r.size.y)
+		for side in [-1.0, 1.0]:
+			var off := Vector2(side, -side * 0.5) * 34.0 * UI.ease_out(k)
+			var x: float = r.position.x if side < 0.0 else r.end.x
+			draw_colored_polygon(PackedVector2Array([Vector2(x, low.y) + off, low + off, cut[1] + off, Vector2(x, r.end.y) + off]), Color(paper, a))
+			draw_colored_polygon(PackedVector2Array([Vector2(x, r.position.y) + off, cut[0] + off, low + off, Vector2(x, low.y) + off]), Color(hue, a))
+	elif d.kind == "burn":
+		var k := _gone(d)
+		var h := r.size.y * (1.0 - k)
+		if h > 2.0:
+			draw_rect(Rect2(r.position, Vector2(r.size.x, h)), paper)
+			draw_rect(Rect2(r.position, Vector2(r.size.x, minf(h, Defs.STRIP))), hue)
+			draw_rect(Rect2(r.position.x, r.position.y + h - 4.0, r.size.x, 4.0), UI.kind("facility"))      # 烧到哪儿了
+		for i in 12:      # 火星往上飘
+			var u := fmod(k * 1.4 + i * 0.37, 1.0)
+			var at := Vector2(r.position.x + r.size.x * fmod(i * 0.618, 1.0) + sin(u * 6.0 + i) * 6.0, r.position.y + h - 90.0 * u)
+			draw_rect(Rect2(at, Vector2.ONE * 4.0 * (1.0 - u) + Vector2.ONE), Color(UI.kind("facility"), (1.0 - u) * (1.0 - k)))
+	else:
+		var k := _gone(d)
+		var cell := Vector2(r.size.x / 4.0, r.size.y / 5.0)
+		for i in 20:
+			var from := r.position + Vector2(i % 4, i / 4) * cell
+			var way := (from + cell * 0.5 - r.get_center()) * (0.8 + fmod(i * 0.618, 1.0) * 1.6)
+			draw_rect(Rect2(from + way * UI.ease_out(k) + cell * 0.5 * k, cell * (1.0 - k)), Color(hue if i < 4 else paper, 1.0 - k * k))
+
+
+## 教学眼下要玩家看的地方：一圈黄框一亮一暗。正拿在手里的不框；放得下去的已经有黄框，不再加
+func _draw_hints() -> void:
+	var a := UI.blink(clock)
+	for h in snap.get("hints", []):
+		var cid: int = h[0]
+		if not card_at.has(cid) or lift.has(cid):
+			continue
+		if h[1] == "pin":
+			if not g.is_empty():
+				continue
+			var at: Vector2 = card_at[cid] + PIN_OFF
+			draw_arc(at, 15.0, 0.0, TAU, 32, Color(UI.BLACK, a), 7.0, true)
+			draw_arc(at, 15.0, 0.0, TAU, 32, Color(UI.YELLOW, a), 4.0, true)
+		elif not snap.get("drops", {}).get(main.my_id(), []).has(seat[cid][0]):
+			var r := Rect2(card_at[cid], CARD if card_data[cid][2] else Vector2(CARD.x, Defs.STRIP))
+			if ex.get(cid, {}).has("dots"):      # 把头上的价也框进去，不压着它
+				r = r.grow_side(SIDE_TOP, 22.0)
+			UI.ring_yellow(self, r, 4.0, a)
+
+
+## 界面层上的：左栏里要看的数，画面外的东西在哪个方向
+func _draw_marks() -> void:
+	if snap.is_empty() or snap.done:
+		return
+	var a := UI.blink(clock)
+	var pay: Control = stats["ui.payday"][0]
+	if snap.get("hints", []).any(func(h): return h[1] == "pay") and pay.is_visible_in_tree():
+		UI.ring_yellow(marks, Rect2(pay.global_position, Vector2(CELL * 2.0 - 16.0, UI.F_TITLE + 12.0 + UI.F_NOTE)), 4.0, a)
+	for cid in hinted:
+		if card_at.has(cid) and not lift.has(cid):
+			_point_to(_center(cid), UI.YELLOW, a)
+	for l in snap.links:
+		if l[4] == "aim" and l[3] > NEAR_END and card_at.has(l[2]):
+			_point_to(_center(l[2]), UI.ACT.kill, a)
+	for d in acts:
+		_point_to(d.at, UI.ACT[d.kind], 1.0 - (clock - d.t) / UI.T_ACT)
+	if not buzz.is_empty() and snap.boards.has(BUZZ_ID) and (clock - buzz.since < UI.BUZZ_NEAR or buzz.late >= 0.0):
+		_point_to(snap.boards[BUZZ_ID].position + CARD, BuzzArt.hue(buzz.key), a)
+	_draw_banner()
+
+
+## 镜头挪到哪儿，r 才整块露在两边面板之间。只挪够用的那么多，你手边的卡尽量留在画面里；本来就看得全就不动
+func _into_view(r: Rect2) -> Vector2:
+	var half := get_viewport_rect().size * 0.5 / cam.zoom
+	var side := (UI.EDGE * 2.0 + UI.COL) / cam.zoom.x
+	var top := (UI.EDGE * 2.0 + 64.0) / cam.zoom.y      # 上面留给横幅
+	var from := Vector2(r.end.x + side, r.end.y + UI.EDGE * 2.0 / cam.zoom.y) - half
+	var to := Vector2(r.position.x - side, r.position.y - top) + half
+	return Vector2(clampf(cam.position.x, from.x, to.x) if from.x <= to.x else r.get_center().x,
+		clampf(cam.position.y, from.y, to.y) if from.y <= to.y else r.get_center().y)
+
+
+## 横幅占的地方：画面顶上正中
+func _banner_rect() -> Rect2:
+	var wide := maxf(UI.width(_t(banner.title), UI.F_TITLE, true), UI.width(_t(banner.text), UI.F_BODY)) + 64.0 + UI.PAD * 2.0
+	return Rect2(roundf((marks.get_rect().size.x - wide) * 0.5), UI.EDGE, wide, 64.0)
+
+
+## 热点来了、有结果了：从左边线拉开一条，图标、名字、一句话。点它，镜头过去
+func _draw_banner() -> void:
+	if banner.is_empty():
+		return
+	var t: float = clock - banner.t
+	if t >= UI.T_BUZZ:
+		banner = {}
+		return
+	var r := _banner_rect()
+	var open := UI.ease_out(t / UI.T_IN) * (1.0 - UI.ease_out((t - UI.T_BUZZ + UI.T_OUT) / UI.T_OUT))
+	var hue: Color = UI.ACT.flop if not banner.get("won", true) else BuzzArt.hue(banner.key)
+	var over := r.has_point(marks.get_local_mouse_position())
+	UI.fill(marks, Rect2(r.position, Vector2(r.size.x * open, r.size.y)), UI.YELLOW if over else UI.TILE, UI.R_TILE)
+	UI.fill(marks, Rect2(r.position, Vector2(minf(64.0, r.size.x * open), r.size.y)), hue, UI.R_TILE)
+	if open < 0.98:
+		return
+	var a := UI.flicker(t / UI.T_IN - 0.6)
+	var ink := UI.BLACK if over else UI.WHITE
+	Icons.draw(marks, "buzz." + banner.key, r.position + Vector2(14, 14), 36.0, Color(UI.BLACK, a))
+	UI.write(marks, r.position + Vector2(64.0 + UI.PAD, 32), _t(banner.title), UI.F_TITLE, true, Color(ink, a))
+	UI.write(marks, r.position + Vector2(64.0 + UI.PAD, 53), _t(banner.text), UI.F_BODY, false, Color(ink, a * UI.dim(not over)))
+
+
+## 这一点在画面外，或者被面板盖住：在画面边上画一个箭头指过去。看得见就不画
+func _point_to(at: Vector2, color: Color, a: float) -> void:
+	var p: Vector2 = get_viewport().get_canvas_transform() * at
+	var view := marks.get_rect()
+	if view.has_point(p) and not [lesson, ask_tile, stat_tile, detail, help_tile, log_tile].any(func(t): return t.is_visible_in_tree() and t.get_global_rect().has_point(p)):
+		return
+	var side := UI.EDGE + UI.COL + 28.0      # 不压着左右两栏
+	var free := Rect2(side, 28.0, view.size.x - side * 2.0, view.size.y - 56.0)
+	var tip := p.clamp(free.position, free.end)
+	var d := (p - tip).normalized()
+	if d == Vector2.ZERO:
+		return
+	var n := d.orthogonal()
+	marks.draw_colored_polygon(PackedVector2Array([tip + d * 16.0, tip - d * 12.0 + n * 16.0, tip - d * 12.0 - n * 16.0]), Color(UI.BLACK, a))
+	marks.draw_colored_polygon(PackedVector2Array([tip + d * 11.0, tip - d * 9.0 + n * 11.0, tip - d * 9.0 - n * 11.0]), Color(color, a))
 
 
 func _draw_balls(wp: Vector2, me: int) -> void:
@@ -1270,15 +1983,50 @@ func _draw_stack(s: Dictionary) -> void:
 		UI.ring(self, whole, UI.WHITE, 3.0, 3.0)
 	var price: Array = ex.get(s.c[0][0], {}).get("dots", [])
 	if not price.is_empty():
-		_draw_dots(p + Vector2(DOT, -DOT - 5.0 - (12.0 if s.p >= 0.0 and not held else 0.0)), price, ex[s.c[0][0]].get("inside", false), _yarn_reach(g.a, s.c[0][0]) if not g.is_empty() and g.kind == "yarn" else int(ex[s.c[0][0]].get("can", {}).get(main.my_id(), 0)))
+		_draw_dots(p + Vector2(DOT, -DOT - 5.0 - (0.0 if held else 12.0 * s.p.size())), price, ex[s.c[0][0]].get("inside", false), _yarn_reach(g.a, s.c[0][0]) if not g.is_empty() and g.kind == "yarn" else int(ex[s.c[0][0]].get("can", {}).get(main.my_id(), 0)))
 		var left := int(price[0]) + int(price[1]) - int(price[2])
+		var shift := 0.0
+		if ex[s.c[0][0]].has("guard") and cam.zoom.x >= UI.FAR_ZOOM:
+			shift = _draw_guard(p + Vector2(0, -32.0), ex[s.c[0][0]].guard) + 10.0
 		# 还差几点、认哪几种：只在用得上的时候画——手上拿着牌，或者鼠标停在它上面
 		if left > 0 and cam.zoom.x >= UI.FAR_ZOOM and (not _in_hand().is_empty() or whole.grow(20.0).has_point(_mouse_world())):
-			_draw_wants(p + Vector2(0, -32.0), s.c[0][1], left, str(s.c[0][9][1]))
-	if s.p >= 0.0 and not held:
-		var bar := Rect2(p.x, p.y - 12, Defs.CARD_W, 8)
+			_draw_wants(p + Vector2(shift, -32.0), s.c[0][1], left, str(s.c[0][9][1]), ex[s.c[0][0]].has("offer"), int(price[0]) == 0, ex[s.c[0][0]].get("use", {}).get(main.my_id(), []), ex[s.c[0][0]].get("takes", []), ex[s.c[0][0]].has("foe"))
+	if ex.get(s.c[0][0], {}).has("buzz") and n > 1 and cam.zoom.x >= UI.FAR_ZOOM:      # 热点被投进去的卡盖住了：每样投了几份，写在头上
+		var needs: Array = []
+		for row in s.c[0][9][2]:
+			needs.append_array(row)
+		Icons.row(self, p + Vector2(0, -ITEM - 5.0), needs, Defs.CARD_W, ITEM, 0.0, UI.F_BODY, UI.WHITE, cam.zoom.x)
+	for i in 0 if held else s.p.size():      # 同时做两件事就两条，往上摞
+		var bar := Rect2(p.x, p.y - 12 * (i + 1), Defs.CARD_W, 8)
 		UI.fill(self, bar, UI.TILE, UI.R_CHIP)
-		UI.fill(self, Rect2(bar.position, Vector2(bar.size.x * clampf(s.p, 0.0, 1.0), 8)), UI.YELLOW, UI.R_CHIP)
+		UI.fill(self, Rect2(bar.position, Vector2(bar.size.x * clampf(s.p[i], 0.0, 1.0), 8)), UI.YELLOW, UI.R_CHIP)
+
+
+## 手上这一摞放上去会有事发生的地方：一圈黄框。框选后一起搬的只挪位置，不圈
+func _draw_drops() -> void:
+	if g.is_empty() or g.kind != "drag" or not g.group.is_empty():
+		return
+	var to: Array = snap.get("drops", {}).get(main.my_id(), [])
+	for s in snap.stacks:
+		if to.has(s.i) and card_at.has(s.c[0][0]):
+			UI.ring_yellow(self, _shown_rect(s), 1.0)
+
+
+## 拿在手里的一摞各样加起来几点：写在这一摞的正上方
+func _draw_sum(at: Vector2, sum: Dictionary) -> void:
+	if sum.is_empty():
+		return
+	var wide := 0.0
+	for k in sum:
+		wide += 20.0 + UI.width(str(sum[k]), UI.F_HEAD, true) + 8.0
+	var r := Rect2(at + Vector2(0, -34.0), Vector2(wide + 4.0, 26.0))
+	UI.fill(self, r.grow(2.0), UI.PAGE, UI.R_CHIP + 2)
+	UI.fill(self, r, UI.TILE, UI.R_CHIP)
+	var x := r.position.x + 6.0
+	for k in sum:
+		_icon(Vector2(x, r.position.y + 5.0), "cash" if k == "cash" else Defs.ICONS[k].pic, 16.0, UI.WHITE)
+		_w(Vector2(x + 20.0, r.position.y + 19.0), str(sum[k]), UI.F_HEAD, true, UI.WHITE)
+		x += 20.0 + UI.width(str(sum[k]), UI.F_HEAD, true) + 8.0
 
 
 ## 他查不查得开这张卡上锁着的「?」
@@ -1297,15 +2045,32 @@ func _in_hand() -> Array:
 	return out
 
 
-## 价上面的一行：还差几点，它认哪几种。手上拿着的正好是它认的，那一个就变黄。
-func _draw_wants(at: Vector2, type: String, left: int, sub := "") -> void:
+## 来人卡头上一直写着：守住他要几点武力。他盯上的那一摞已经够了就变黄；狙击手守不住。返回写了多宽
+func _draw_guard(at: Vector2, guard: Array) -> float:
+	var word := Loc.t("ui.guard" if int(guard[0]) > 0 else "ui.guard_none")
+	var col: Color = UI.YELLOW if int(guard[0]) > 0 and int(guard[1]) >= int(guard[0]) else UI.WHITE
+	_w(at + Vector2(0, UI.F_NOTE * 0.88), word, UI.F_NOTE, true, col)
+	var x := UI.width(word, UI.F_NOTE, true)
+	if int(guard[0]) <= 0:
+		return x
+	_icon(at + Vector2(x + 4.0, -1.0), Defs.ICONS.force.pic, 13.0, col)
+	_w(at + Vector2(x + 19.0, UI.F_NOTE * 0.88), str(guard[0]), UI.F_NOTE, true, col)
+	return x + 19.0 + UI.width(str(guard[0]), UI.F_NOTE, true)
+
+
+## 价上面的一行：还差几点，它认哪几种。手上拿着的在它身上真算点的那几样（use）变黄。
+func _draw_wants(at: Vector2, type: String, left: int, sub := "", cash_only := false, only_count := false, use := [], takes := [], way := false) -> void:
 	_w(at + Vector2(0, UI.F_NOTE * 0.88), str(left), UI.F_NOTE, true, UI.WHITE)
-	var hand := _in_hand()
+	if only_count:      # 拿不走、只能查的卡（组织、死人）：只写还能查几次，不画认哪几样
+		return
 	var x := at.x + 14.0
-	for k in Defs.accepts(type, sub):
+	for k in (["cash"] if cash_only else takes if not takes.is_empty() else Defs.accepts(type, sub)):
 		if true:
-			_icon(Vector2(x, at.y - 1.0), "cash" if k == "cash" else Defs.ICONS[k].pic, 13.0, UI.YELLOW if hand.has(k) else UI.WHITE)
+			_icon(Vector2(x, at.y - 1.0), "cash" if k == "cash" else Defs.ICONS[k].pic, 13.0, UI.YELLOW if use.has(k) else UI.WHITE)
 			x += 17.0
+	if way:      # 敌对的人：光有武力不够，还要带着除掉人的方法
+		_w(Vector2(x, at.y + UI.F_NOTE * 0.88), "+", UI.F_NOTE, true, UI.WHITE)
+		_icon(Vector2(x + 10.0, at.y - 1.0), Icons.SPECIAL["way.kill"], 13.0, UI.YELLOW if use.has("way") else UI.WHITE)
 
 
 ## 拿下它的价。从左到右：里面还没翻出来的卡画成露出一角的小牌（写着「?」；他们在瞒的那几张写着要的那种本事），先填它们；然后是实心的点 = 级别。
@@ -1316,8 +2081,15 @@ func _draw_dots(at: Vector2, price: Array, inside: bool, can := 0) -> void:
 	var hollow := int(price[1])
 	var shut := int(price[3]) if price.size() > 3 else 0
 	var pic: String = price[4] if price.size() > 4 else ""
+	# 一排放不下：小牌最多占一半，点缩小，点和点不重叠
+	var room := Defs.CARD_W - DOT * 2.0 - (22.0 if inside else 0.0)
+	var wide := DOT * 2.0 + 5.0
+	var tight := (solid + hollow) * wide > room
+	var tab := minf(wide, room * 0.5 / maxi(hollow, 1)) if tight and solid > 0 else minf(wide, room / maxi(hollow, 1))
+	var gap := minf(wide, (room - tab * hollow) / maxi(solid, 1))
+	var r := minf(DOT, gap * 0.4)
 	for i in solid + hollow:
-		var c := at + Vector2(i * minf(DOT * 2.0 + 5.0, (Defs.CARD_W - DOT * 2.0 - (22.0 if inside else 0.0)) / (solid + hollow)), 0)
+		var c := at + Vector2(i * tab if i < hollow else hollow * tab + (i - hollow) * gap, 0)
 		var col: Color = UI.YELLOW if i < maxi(int(price[2]), can) else UI.WHITE
 		if i < hollow:      # 一张还没翻出来的卡：从卡后面露出一个角
 			UI.fill(self, Rect2(c.x - 6.5, c.y - 9.0, 13.0, 19.0), col, 3)
@@ -1326,9 +2098,33 @@ func _draw_dots(at: Vector2, price: Array, inside: bool, can := 0) -> void:
 			else:
 				_w(c + Vector2(-3.0, 2.5), "?", UI.F_NOTE, true, UI.BLACK)
 		else:
-			draw_circle(c, DOT, col, true, -1.0, true)
+			draw_circle(c, r, col, true, -1.0, true)
 	if inside:      # 你有人和它有线相连
 		_icon(at + Vector2(Defs.CARD_W - DOT - 16.0, -9.0), "ally", 16.0, UI.WHITE)
+
+
+## 特工换了名字：卡上方一块白底小牌。先是旧名字，一道红线把它划掉；卡翻过来以后换成新名字，同时两圈白框散开
+func _draw_rename(cid: int) -> void:
+	var t: float = clock - renames[cid][0]
+	var late := t - UI.T_STRIKE
+	var r := Rect2(card_at[cid], CARD)
+	var text: String = _t(renames[cid][1]) if late < 0.0 else Loc.t("ui.renamed", [_t(card_data[cid][0][6])])
+	var size := Vector2(UI.width(text, UI.F_HEAD, true) + 16.0, 26.0)
+	var open := UI.ease_out(t / UI.T_IN) * (1.0 - UI.ease_out((t - UI.T_NAMED + UI.T_IN) / UI.T_IN))
+	var tag := Rect2(r.position.x + (CARD.x - size.x) * 0.5, r.position.y - size.y - 10.0, size.x * open, size.y)
+	UI.fill(self, tag.grow(2.0), UI.PAGE, UI.R_CHIP + 2)
+	UI.fill(self, tag, UI.WHITE, UI.R_CHIP)
+	if open > 0.95:
+		_w(tag.position + Vector2(8, 19), text, UI.F_HEAD, true, UI.BLACK)
+	if late < 0.0:
+		var k := UI.ease_out((t - UI.T_IN) / (UI.T_STRIKE - UI.T_IN))
+		if k > 0.0:
+			draw_line(tag.position + Vector2(5, 13), tag.position + Vector2(5.0 + (size.x - 10.0) * k, 13), UI.kind("event"), 3.0, true)
+	else:
+		for d in [0.0, 0.15]:
+			var k := UI.ease_out((late - d) / 0.6)
+			if k > 0.0 and k < 1.0:
+				UI.ring(self, r, Color(UI.WHITE, snappedf(1.0 - k, 0.05)), roundf(28.0 * k), 4.0)
 
 
 ## 一条线的前 k 成
@@ -1359,7 +2155,9 @@ func _draw_posed(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void
 			born[cid] = -10.0
 	if flips.has(cid):
 		var t: float = (clock - flips[cid][0]) / UI.T_FLIP
-		if t >= 1.0:
+		if t < 0.0:      # 还没轮到翻：旧的样子
+			c = flips[cid][1]
+		elif t >= 1.0:
 			flips.erase(cid)
 		else:
 			k.x *= absf(cos(t * PI))
@@ -1375,6 +2173,18 @@ func _draw_posed(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void
 
 ## 退场的卡。收进别的卡：缩着飞过去。没了：卡身先合进色条，色条再退回左边线。
 func _draw_ghost(d: Dictionary) -> void:
+	if d.has("ex") and not ex.has(d.c[0]):      # 照它没了之前的样子画
+		ex[d.c[0]] = d.ex
+		_draw_ghost_at(d)
+		ex.erase(d.c[0])
+		return
+	_draw_ghost_at(d)
+
+
+func _draw_ghost_at(d: Dictionary) -> void:
+	if HOW_GONE.values().has(d.kind):
+		_draw_wreck(d)
+		return
 	var k := _gone(d)
 	var r := Rect2(d.at, CARD)
 	if d.kind == "in":
@@ -1399,12 +2209,61 @@ func _draw_ghost(d: Dictionary) -> void:
 func _paper(c: Array, plain := false) -> Color:
 	if c[8] == 1 and not plain:
 		return UI.YELLOW
+	if ex.get(c[0], {}).has("unaware"):      # 你组织里的人手：不知情，不是特工
+		return UI.STAFF
 	return UI.TILE if c[8] == 2 or c[1] == "job" else UI.WHITE
 
 
 ## 卡面上的主图标
 func _pic(c: Array) -> String:
+	if ex.get(c[0], {}).has("dead"):
+		return "dead"
+	var own := Icons.special(ex.get(c[0], {}), c[9][1])
+	if own != "":
+		return Icons.SPECIAL[own]
 	return Icons.of_card(c[9][0], c[6], c[9][1])
+
+
+## 特殊的卡：大图案占右边，每一类有自己的画法，一眼认得出是哪一类、哪一张。普通的卡、地点和组织返回 []
+## 名声 = 实心圆章（留得住）；氛围 = 只有线条（会散）；方法 = 看几级：颜色一级比一级铺得大；来查你的人 = 红色准星框；其余有自己用法的 = 大图案（热点也是，卡身的颜色另外从下往上涨）
+func _special(c: Array) -> Array:
+	var e: Dictionary = ex.get(c[0], {})
+	var own := Icons.special(e, c[9][1])
+	var shape: String = "seal" if own.begins_with("fame.") else "mood" if own.begins_with("mood.") else RANK_LOOK[clampi(int(e.get("rank", 1)), 1, RANK_LOOK.size()) - 1] if own.begins_with("way.") \
+		else "sight" if own.begins_with("foe.") else "plain" if own.begins_with("buzz.") or own in ["double", "line"] or (c[1] == "item" and (Defs.gadget(c[9][1]) or e.get("rare", false))) else ""
+	if shape == "":
+		return []
+	var by := beside(c[9][2])
+	if shape == "flood" and by.size() == 2:      # 整列都是颜色：图案收一点，左边留给小字
+		by[0] = PIC_FLOOD
+	return by + [shape]
+
+
+## 画特殊卡的图案，r 是它占的方框
+func _draw_art(c: Array, r: Rect2, shape: String, hue: Color, glow: Color, pen: Color, lit: float) -> void:
+	var pic := _pic(c)
+	var solid := Color(hue if pen != Color(UI.BLACK, pen.a) else UI.BLACK, lit)      # 黄卡上：黑底黄图案
+	var cut := Color(UI.BLACK if solid != Color(UI.BLACK, lit) else UI.YELLOW, lit)
+	match shape:
+		"seal", "plate":
+			UI.fill(self, r, solid, roundi(r.size.x * 0.5) if shape == "seal" else UI.R_CARD)
+			var inner := r.grow(-r.size.x * 0.18)
+			_icon(inner.position, pic, inner.size.x, cut)
+		"flood":      # 从色条往下整列都是颜色；色条有渐变，这一列接着它的颜色
+			var card := Rect2(r.end + Vector2(CPAD, CPAD) - CARD, CARD)
+			var col := Rect2(r.position.x - CPAD, card.position.y + Defs.STRIP, r.size.x + CPAD * 2.0, CARD.y - Defs.STRIP)
+			var far := glow if solid != Color(UI.BLACK, lit) else UI.BLACK
+			var from := Color(solid, 1.0).lerp(far, clampf((col.position.x - card.position.x - UI.R_CARD) / (CARD.x - UI.R_CARD * 2.0), 0.0, 1.0))
+			UI.flood(self, col, Color(from, lit), Color(far, lit))
+			_icon(r.position, pic, r.size.x, cut)
+		"sight":
+			var arm := r.size.x * 0.24
+			for corner in [[r.position, Vector2(1, 1)], [Vector2(r.end.x, r.position.y), Vector2(-1, 1)], [r.end, Vector2(-1, -1)], [Vector2(r.position.x, r.end.y), Vector2(1, -1)]]:
+				draw_polyline(PackedVector2Array([corner[0] + Vector2(arm * corner[1].x, 0), corner[0], corner[0] + Vector2(0, arm * corner[1].y)]), pen, 2.0, true)
+			var inner := r.grow(-r.size.x * 0.16)
+			_icon(inner.position, pic, inner.size.x, pen)
+		_:
+			_icon(r.position, pic, r.size.x, pen)
 
 
 ## last = 牌摞里露出整张的那一张；over = 压在别的卡上，要和下面那张隔开一条缝。
@@ -1417,7 +2276,7 @@ func _draw_card(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void:
 	var pin: bool = _has_pin(c[0], c[1], r.position) and not held
 
 	# 现在要用的卡：一圈黄框向外散开，隔一会儿一次
-	if c[8] == 1 and last and not held:
+	if c[8] == 1 and last and not held and not hinted.has(c[0]):
 		var beat := fmod(clock, 1.6) / 0.8
 		if beat < 1.0:
 			UI.ring(self, r, Color(UI.YELLOW, snappedf(1.0 - beat, 0.05)), roundf(14.0 * UI.ease_out(beat)), 2.0)
@@ -1435,6 +2294,12 @@ func _draw_card(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void:
 	if glow != hue and paper != UI.YELLOW and wide >= r.size.x - 0.5 and last:      # 颜色从色条往下淡开；黄卡不染，黄色只有一个意思
 		UI.fade(self, Rect2(r.position.x, r.position.y + Defs.STRIP, r.size.x, minf(UI.TINT_H, r.size.y - Defs.STRIP - UI.R_CARD)),
 			Color(hue, UI.TINT[paper == UI.TILE]), Color(glow, UI.TINT[paper == UI.TILE]), true)
+	if ex.get(c[0], {}).has("full") and last and wide >= r.size.x - 0.5:      # 热点：投得越多，颜色从下往上铺得越高
+		var gold := UI.kind(Defs.BUZZ_LOOK.kind)
+		var up: float = (r.size.y - Defs.STRIP) * float(tide.get(c[0], ex[c[0]].full))
+		if up >= 1.0:
+			UI.fill(self, Rect2(r.position.x, r.end.y - up, r.size.x, up), Color(gold, UI.TIDE), mini(UI.R_CARD, int(up * 0.5)))
+			draw_rect(Rect2(r.position.x, r.end.y - up, r.size.x, 2.0), gold)
 	if glow == hue:
 		UI.cap(self, Rect2(r.position, Vector2(wide, Defs.STRIP)), hue)
 	else:
@@ -1469,15 +2334,26 @@ func _draw_card(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void:
 		var pen := Color(ink if paper == UI.YELLOW else UI.kind_ink(def.kind, paper == UI.TILE), lit)
 		var label: String = _t(face[1]) if face[1] != "" else _kind_name(def.kind)
 		var bare: bool = face[2].is_empty() and c[4].is_empty() and c[7].is_empty()
-		room = r.size.x - CPAD * 2.0 - (0.0 if bare else PIC + 2.0)
+		room = r.size.x - CPAD * 2.0 - (0.0 if bare or _special(c).size() == 3 else PIC + 2.0)
 		_w(Vector2(x, y + 46), _trim(label, UI.F_NOTE, room), UI.F_NOTE, false, Color(ink, UI.dim(paper == UI.TILE) * lit))
-		if bare:      # 没有别的要说：图标放大，底边和小牌的底边在同一条线上
+		var art := _special(c)
+		var bar: bool = ex.get(c[0], {}).has("fade")
+		var rows: Array = []
+		if art.size() == 3:      # 特殊的卡：小项靠左，大图案靠右
+			var s: float = art[0]
+			var red: bool = art[2] == "sight"
+			_draw_art(c, Rect2(r.end.x - CPAD - s, r.end.y - s - (18.0 if bar else CPAD), s, s), art[2], UI.kind(def.kind), glow,
+				Color(UI.kind_ink("event", paper == UI.TILE), lit) if red and paper != UI.YELLOW else pen, lit)
+			rows = art[1]
+		elif bare:      # 没有别的要说：图标放大，底边和小牌的底边在同一条线上
 			_icon(Vector2(x, r.end.y - CPAD - PIC_BIG), _pic(c), PIC_BIG, pen)
 		else:
 			_icon(Vector2(r.end.x - CPAD - PIC, y + Defs.STRIP + 6.0), _pic(c), PIC, pen)
-		var rows := lines(face[2], c[4].size(), c[7].size())
+		if art.size() != 3:
+			rows = lines(face[2], c[4].size(), c[7].size(), bar)
+		var pitch := line_size(rows.size())
 		for i in rows.size():
-			var boxes := Icons.row(self, Vector2(x, y + ITEM_Y + i * ITEM_H), rows[i], ROOM, ITEM, ITEM_COL, UI.F_BODY, Color(ink, lit), cam.zoom.x)
+			var boxes := Icons.row(self, Vector2(x, y + ITEM_Y + i * pitch[1]), rows[i], ROOM if art.size() != 3 else ROOM - float(art[0]) - 4.0, pitch[0], ITEM_COL if art.size() != 3 else 0.0, UI.F_BODY, Color(ink, lit), cam.zoom.x)
 			for j in boxes.size():
 				_wipe(boxes[j], "i%d:%s" % [c[0], rows[i][j][0]], UI.R_CHIP)
 		for k in c[4].size():      # 收在里面的卡：底色是它的种类
@@ -1488,8 +2364,16 @@ func _draw_card(c: Array, r: Rect2, last: bool, over: bool, held: bool) -> void:
 		for k in c[7].size():
 			_draw_chip(c[0], c[7][k], _chip_rect(r.position, k), paper, ink, lit)
 
+	if ex.get(c[0], {}).has("unaware") and last and not far:
+		_w(Vector2(r.position.x + CPAD, r.end.y - CPAD), _trim(Loc.t("ui.unaware"), UI.F_NOTE, ROOM), UI.F_NOTE, true, Color(ink, UI.dim(false) * lit))
+	if ex.get(c[0], {}).has("fade") and last and wide >= r.size.x - 0.5:      # 会消失的卡：底下一条，越来越短
+		var fr := Rect2(r.position.x + 8.0, r.end.y - 14.0, r.size.x - 16.0, 6.0)
+		UI.fill(self, fr, Color(ink, 0.2), UI.R_CHIP)
+		UI.fill(self, Rect2(fr.position, Vector2(maxf(6.0, fr.size.x * float(ex[c[0]].fade)), 6.0)), ink, UI.R_CHIP)
 	if ex.get(c[0], {}).get("watch", false) and wide >= r.size.x - 0.5:      # 警告条纹：别人的是警戒的卡，你的是暴露了
 		UI.hazard(self, Rect2(r.position + Vector2(0, Defs.STRIP), Vector2(r.size.x, r.size.y - Defs.STRIP)) if last else Rect2(r.position + Vector2(0, Defs.STRIP - UI.WARN_W), Vector2(r.size.x, UI.WARN_W * 2.0)), UI.kind("event"), UI.BLACK)
+	if ex.get(c[0], {}).get("idle", false):      # 办不成事的方法：压暗到现在用不了的那一档
+		UI.fill(self, Rect2(r.position, Vector2(r.size.x, r.size.y if last else Defs.STRIP + UI.R_CARD)), Color(UI.PAGE, 1.0 - UI.OFF), UI.R_CARD)
 	# 说明面板正在写的那张卡：白框从外面收拢过来
 	if not focus.is_empty() and focus.cid == c[0] and not held:
 		var part_r := Rect2(r.position, Vector2(r.size.x, r.size.y if last else Defs.STRIP))

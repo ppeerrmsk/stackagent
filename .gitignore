@@ -5,3 +5,9 @@
 .DS_Store
 Thumbs.db
 *.tmp
+# 联机服务的凭证，只放本机（样子见 godot/eos.example.json）
+godot/eos.json
+# 导出的游戏包
+godot/export/
+# 插件的调试符号，用不到
+godot/addons/epic-online-services-godot/bin/**/*.pdb

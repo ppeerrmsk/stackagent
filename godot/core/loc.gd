@@ -153,7 +153,7 @@ static func tx(s: String) -> String:
 	if s.find("@") != -1:
 		if _token == null:
 			_token = RegEx.new()
-			_token.compile("@[a-z][a-z0-9_]*(\\.[a-z0-9_]+(:[a-z0-9_]+)?)+")
+			_token.compile("@[a-z][a-z0-9_]*(\\.-?[a-z0-9_]+(:[a-z0-9_]+)?)+")
 		var hit := _token.search(s)
 		if hit != null and hit.get_start() == 0 and hit.get_end() == s.length():
 			return t(s.substr(1))

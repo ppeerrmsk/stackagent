@@ -4,6 +4,12 @@ extends RefCounted
 
 const Defs = preload("res://data/defs.gd")
 
+# 给日志听的（core/journal.gd）。没人听也照常
+signal said(msg: String)
+signal acting(peer: int, kind: String, arg: Variant)      # 一个意图执行之前
+signal acted(peer: int, kind: String, arg: Variant)       # 执行完
+signal ticked
+
 var cards := {}    # id -> {type, name, stack, own, obj, ...}
 var stacks := {}   # id -> {x, y, holder, cards[], progress}
 var next_id := 1
@@ -20,17 +26,20 @@ var fx_id := 0
 var phys_acc := 0.0
 var time_scale := 1.0  # 调试用的时间倍速
 var peers := {}        # 发过意图的玩家
+var run := ""          # 这一把在日志里的名字，由日志起。跟着存档走，接着玩就接着写同一份
 
 
 func say(msg: String) -> void:
 	log.append(msg)
 	while log.size() > 6:
 		log.pop_front()
+	said.emit(msg)
 
 
 func _new_stack(pos: Vector2) -> int:
 	var id := next_id
 	next_id += 1
+	pos = _clamp_pos(pos)      # 卡不出桌子
 	stacks[id] = {"x": pos.x, "y": pos.y, "holder": 0, "cards": [], "progress": 0.0}
 	return id
 
@@ -86,36 +95,40 @@ func held_by(peer: int) -> int:
 	return -1
 
 
+## 手上的一摞不管怎么脱手（放下、去拿别的、掉线），都按“放下”算：只有一条路
 func release(peer: int) -> void:
-	var sid := held_by(peer)
-	if sid != -1:
-		stacks[sid].holder = 0
+	drop(peer)
 
 
 ## 拿起一张卡会连同它下面（牌摞里排在它之后）的所有卡一起拿走；拿最上面一张就是整摞。
 ## 新的拿取总是成功并覆盖旧持有者（抢夺）。
 func take(peer: int, cid: int) -> void:
+	release(peer)      # 先把手上的放下：放下可能把卡叠走、用掉，所以之后再看这张卡在哪
 	if result != "" or not cards.has(cid) or cards[cid].has("hostage"):      # 被扣着的人拿不动
 		return
 	var sid: int = cards[cid].stack
 	var s: Dictionary = stacks[sid]
 	var idx: int = s.cards.find(cid)
-	release(peer)
 	if idx == 0:
 		s.holder = peer
 		s.progress = 0.0
+		s.from = Vector2(s.x, s.y)      # 从哪拿起来的：放不下去就回这里
 		return
 	var pos := Vector2(s.x, s.y + idx * Defs.STRIP)
 	var moved: Array = s.cards.slice(idx)
+	var dragged: bool = s.holder != 0
 	s.cards.resize(idx)
 	s.holder = 0   # 从别人拿着的牌摞里分走一部分，会取消对方的拖动
 	_touch(sid)
+	if dragged:      # 对方那一摞就地离了手：和放下一样，不压在别的摞正上方
+		_settle(sid)
 	var nsid := _new_stack(pos)
 	for c in moved:
 		stacks[nsid].cards.append(c)
 		cards[c].stack = nsid
 	_touch(nsid)
 	stacks[nsid].holder = peer
+	stacks[nsid].from = pos
 
 
 func move(peer: int, pos: Vector2) -> void:
@@ -130,7 +143,9 @@ func move(peer: int, pos: Vector2) -> void:
 ## 框选后一起搬：手里那摞原地放下，其余各摞平移同样的距离。
 ## 整组只挪位置，不叠放、不买卖、不交付。
 func group_drop(peer: int, sids: Array, delta: Vector2) -> void:
-	release(peer)
+	var lead := held_by(peer)      # 一起搬是纯搬动：带头的那一摞不走“放下”的叠放，只松手
+	if lead != -1:
+		stacks[lead].holder = 0
 	for sid in sids:
 		if not stacks.has(sid):
 			continue
@@ -140,6 +155,9 @@ func group_drop(peer: int, sids: Array, delta: Vector2) -> void:
 		var p := _clamp_pos(Vector2(s.x, s.y) + delta)
 		s.x = p.x
 		s.y = p.y
+	for sid in sids + [lead]:      # 都搬完了再看：谁也不压在别的摞正上方
+		if stacks.has(sid):
+			_settle(sid)
 
 
 ## center 压着哪一摞（sid 自己、拿在手里的、收起来的除外）。没有就是 -1
@@ -178,9 +196,16 @@ func drop(peer: int) -> void:
 	var s: Dictionary = stacks[sid]
 	s.holder = 0
 	_dropped(sid, _under(sid, Vector2(s.x, s.y) + Vector2(Defs.CARD_W, Defs.CARD_H) * 0.5))
+	_settle(sid)
+
+
+## 放下以后的总规矩：没叠成的一摞不压在别的摞正上方。子类说挪到哪
+func _settle(_sid: int) -> void:
+	pass
 
 
 func intent(peer: int, kind: String, arg: Variant) -> void:
+	acting.emit(peer, kind, arg)
 	if kind != "leave" and not peers.has(peer) and peers.size() < 2:
 		peers[peer] = true
 		if peers.size() > 1:
@@ -210,8 +235,10 @@ func intent(peer: int, kind: String, arg: Variant) -> void:
 			release(peer)
 			cursors.erase(peer)
 			_ball_release(peer)
+			_left(peer)
 		_:
 			_intent(peer, kind, arg)
+	acted.emit(peer, kind, arg)
 
 
 func tick(dt: float) -> void:
@@ -225,6 +252,7 @@ func tick(dt: float) -> void:
 		phys_acc -= Defs.BALL_STEP
 		if not balls.is_empty():
 			_ball_step(Defs.BALL_STEP)
+	ticked.emit()
 
 
 # ---------------------------------------------------------------- 子类给的
@@ -239,6 +267,10 @@ func _intent(_peer: int, _kind: String, _arg: Variant) -> void:
 	pass
 
 func _joined() -> void:
+	pass
+
+## 这名玩家走了
+func _left(_peer: int) -> void:
 	pass
 
 ## 手里那摞刚放下，压着 target（-1 = 没压着）

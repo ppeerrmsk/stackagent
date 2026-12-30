@@ -99,5 +99,17 @@
   "surya": {"type": "hawala", "after": "", "home": ["in"], "cities": ["mumbai", "delhi", "nairobi"], "name": {"zh": "苏利耶汇款", "en": "Surya Remit", "ja": "スーリヤ送金"}},
   "bosphorus": {"type": "hawala", "after": "", "home": ["tr"], "cities": ["istanbul", "ankara", "berlin"], "name": {"zh": "海峡兑换", "en": "Bosphorus Change", "ja": "ボスポラス両替"}},
   "harmattan": {"type": "hawala", "after": "", "home": ["ng"], "cities": ["lagos", "accra", "paris"], "name": {"zh": "哈马丹汇兑", "en": "Harmattan Transfer", "ja": "ハルマッタン送金"}},
-  "seorabeol": {"type": "hawala", "after": "", "home": ["kr", "jp"], "cities": ["busan", "osaka", "danang"], "name": {"zh": "徐罗伐换钱所", "en": "Seorabeol Change", "ja": "ソラボル両替所"}}
+  "seorabeol": {"type": "hawala", "after": "", "home": ["kr", "jp"], "cities": ["busan", "osaka", "danang"], "name": {"zh": "徐罗伐换钱所", "en": "Seorabeol Change", "ja": "ソラボル両替所"}},
+  "lockhart": {"type": "defense", "after": "", "home": ["en"], "cities": ["newyork", "omaha", "dubai"], "name": {"zh": "洛克哈特防务", "en": "Lockhart Martial", "ja": "ロックハート防衛"}},
+  "raythorn": {"type": "defense", "after": "", "home": ["en"], "cities": ["boston", "memphis", "riyadh"], "name": {"zh": "雷索恩导弹", "en": "Raythorn Missiles", "ja": "レイソーン・ミサイル"}},
+  "baysystems": {"type": "defense", "after": "", "home": ["en"], "cities": ["london", "leeds", "abudhabi"], "name": {"zh": "贝氏系统", "en": "BAY Systems", "ja": "ベイ・システムズ"}},
+  "thalos": {"type": "defense", "after": "", "home": ["fr"], "cities": ["paris", "marseille", "cairo"], "name": {"zh": "塔洛斯电子战", "en": "Thalos", "ja": "タロス"}},
+  "mitsubara": {"type": "defense", "after": "", "home": ["jp"], "cities": ["tokyo", "yokohama", "jakarta"], "name": {"zh": "三菱原重工", "en": "Mitsubara Heavy", "ja": "三菱原重工"}},
+  "sahib": {"type": "defense", "after": "", "home": ["in"], "cities": ["singapore", "mumbai", "hanoi"], "name": {"zh": "新科弹药", "en": "ST Ordnance", "ja": "STオードナンス"}},
+  "nvidra": {"type": "chips", "after": "", "home": ["en"], "cities": ["seattle", "chicago", "taipei"], "name": {"zh": "英伟德拉", "en": "Nvidra", "ja": "エヌビドラ"}},
+  "tsnc": {"type": "chips", "after": "", "home": ["cn"], "cities": ["taipei", "shanghai", "osaka"], "name": {"zh": "台集电", "en": "TSNC", "ja": "台集電"}},
+  "asmr": {"type": "chips", "after": "", "home": ["de"], "cities": ["rotterdam", "berlin", "seoul"], "name": {"zh": "阿斯麦尔光刻", "en": "ASMR Lithography", "ja": "ASMRリソグラフィ"}},
+  "samsong-chips": {"type": "chips", "after": "", "home": ["kr"], "cities": ["seoul", "busan", "hanoi"], "name": {"zh": "三昇电子", "en": "Samsong Semi", "ja": "サムソング電子"}},
+  "infinion": {"type": "chips", "after": "", "home": ["de"], "cities": ["berlin", "hamburg", "singapore"], "name": {"zh": "英飞宁", "en": "Infinion", "ja": "インフィニオーン"}},
+  "foxcon": {"type": "chips", "after": "", "home": ["cn"], "cities": ["hangzhou", "hongkong", "chennai"], "name": {"zh": "富土康", "en": "Foxcon", "ja": "フォックスコーン"}}
 }

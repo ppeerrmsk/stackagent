@@ -9,6 +9,7 @@ const YELLOW := Color("e4ff00")
 const PAGE := Color("0a0a0b")      # 桌面、菜单的底
 const BOARD := Color("19191b")     # 桌面上的一块区域
 const TILE := Color("2d2d31")      # 面板；桌面上你的卡
+const STAFF := Color("cbcfd6")     # 你组织里不知情的人手：在外面的白和你的黑之间
 const SHADE := Color(0, 0, 0, 0.5)    # 拿起来的卡底下那一块
 const DIM := 0.62                  # 次要文字 = 同一个颜色降低不透明度，只有这一档
 const OFF := 0.4                   # 现在用不了的东西
@@ -25,6 +26,15 @@ const KIND := {
 	"target": Color("20d0ff"),                                   # 可下手 = 你查出来的、能派人去动的东西。亮青，和送上门的「机会」分开
 }
 const TRACED := Color("a9f0b4")     # 被追踪的现金 = 浅绿：对谁都花不了，要洗
+## 桌上一片地方出了大事，那一片染成什么颜色。kill 没了，abduct 被带走，hold 扣着，purge 清洗，blast 炸了，raid 强夺，org 整家归你，found 查到事务所
+const ACT := {"kill": Color("ff4f4f"), "found": Color("ff4f4f"), "abduct": Color("d34fcb"), "hold": Color("d34fcb"), "purge": Color("ffffff"),
+	"blast": Color("ff8a2b"), "raid": Color("ff8a2b"), "org": Color("9c74ff"),
+	"boom": Color("ffc21a"), "flop": Color("8c8c93")}      # 热点：中了、落空
+## 十件热点各有一个颜色，只用在它那一栏的框、画面和横幅上。卡本身还是「机会」的金色
+const BUZZ := {"crypto": Color("2fe0a0"), "fight": Color("ff7a3d"), "wreck": Color("4a8dff"), "hoard": Color("d09a5c"), "safe": Color("a9bccd"),
+	"scandal": Color("ff5fa8"), "bounty": Color("20d0ff"), "insider": Color("a07cff"), "debris": Color("ff9f6b"), "relief": Color("8fe3b0")}
+const ACT_R := 210.0                # 染色的那一片比卡往外多多少
+const TIDE := 0.32                  # 热点卡涨上来的那层颜色有多浓
 const WARN_W := 7.0                 # 警告条纹：一圈有多宽
 const WARN_STEP := 9.0              # 一道斜纹有多宽
 const KIND_SAME := {"place": "facility", "holding": "asset", "cause": "right"}      # 主张用棕米：它不是组织，不和组织同色      # 地点是场所
@@ -71,6 +81,16 @@ const T_STAGGER := 0.045
 const T_FOLD := 0.22               # 卡收进别的东西里、从里面出来
 const T_GONE := 0.3                # 卡没了
 const T_FLIP := 0.28               # 翻面
+const T_STRIKE := 0.7              # 特工换名字：旧名字划掉要多久，划完翻面
+const T_NAMED := 3.2               # 从开始划掉到新名字的小牌收走
+const T_ACT := 1.5                 # 出了大事：那一片亮起来到暗下去
+const T_BUZZ := 5.0                # 热点来了、收场了：画面顶上的横幅停多久
+const T_FINISH := 1.7              # 热点收场：框里的画面演多久
+const BUZZ_NEAR := 10.0            # 热点刚来的这么多秒、快收场的这么多秒，画面边上有箭头指着
+const T_CUT := 0.9                 # 被除掉、被毁掉的卡怎么没的
+const T_TRAIL := 1.2               # 飞得远的卡身后留的线多久淡完
+const T_BLINK := 0.9               # 教学的框闪一下
+const TRAIL_MIN := 220.0           # 飞得比这远才留线
 const LIFT := 0.05                 # 拿起来的卡放大多少
 const LIFT_Y := 6.0                # 拿起来的卡抬高多少
 
@@ -82,6 +102,7 @@ const FONT_FILES := {
 static var _fonts := {}
 static var _boxes := {}
 static var _bears := {}
+static var _glow: GradientTexture2D = null
 static var base := Transform2D.IDENTITY      # 正在画的东西整体的缩放和位移（抓起、翻面、飞进飞出）
 
 
@@ -227,6 +248,14 @@ static func cap_fade(ci: CanvasItem, r: Rect2, a: Color, b: Color, full: float) 
 	fade(ci, Rect2(r.end - low, low), b, b)
 
 
+## 卡的右边一列整个染上颜色，和卡顶那一条连成一片：从 a 渐变到 b，右下角跟着卡是圆的。r 从色条下面开始
+static func flood(ci: CanvasItem, r: Rect2, a: Color, b: Color) -> void:
+	var c := float(R_CARD)
+	fill(ci, Rect2(r.end - Vector2(c, c) * 2.0, Vector2(c, c) * 2.0), b)
+	fade(ci, r.grow_individual(0, 0, -c, 0), a, b)
+	ci.draw_rect(Rect2(r.end.x - c, r.position.y, c, r.size.y - c), b)
+
+
 ## 卡顶上的一条：只有上面两个角是圆的。
 static func cap(ci: CanvasItem, r: Rect2, color: Color, radius := R_CARD) -> void:
 	if r.size.x <= 0.5:
@@ -256,6 +285,24 @@ static func ring(ci: CanvasItem, r: Rect2, color: Color, gap := 3.0, w := 2.0, r
 	ci.draw_style_box(_boxes[key], r.grow(gap + w))
 
 
+## 一片地方染上颜色：中间浓，往外淡到没有。只用在“这里正要出事、刚出了事”。
+static func glow(ci: CanvasItem, r: Rect2, color: Color) -> void:
+	if color.a <= 0.005:
+		return
+	if _glow == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		g.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.0)])
+		_glow = GradientTexture2D.new()
+		_glow.gradient = g
+		_glow.width = 256
+		_glow.height = 256
+		_glow.fill = GradientTexture2D.FILL_RADIAL
+		_glow.fill_from = Vector2(0.5, 0.5)
+		_glow.fill_to = Vector2(1.0, 0.5)
+	ci.draw_texture_rect(_glow, r, false, color)
+
+
 ## 警告条纹：沿着 r 的四边画一圈斜纹，a、b 两色相间。警戒的卡、暴露的卡用它：这张卡被盯着。
 static func hazard(ci: CanvasItem, r: Rect2, a: Color, b: Color) -> void:
 	var w := WARN_W
@@ -281,9 +328,14 @@ static func hazard(ci: CanvasItem, r: Rect2, a: Color, b: Color) -> void:
 
 
 ## 黄色的框：外面包一圈黑，压在白卡上也看得清。
-static func ring_yellow(ci: CanvasItem, r: Rect2, gap := 1.0) -> void:
-	ring(ci, r, BLACK, gap, 6.0)
-	ring(ci, r, YELLOW, gap + 1.0, 4.0)
+static func ring_yellow(ci: CanvasItem, r: Rect2, gap := 1.0, a := 1.0) -> void:
+	ring(ci, r, Color(BLACK, a), gap, 6.0)
+	ring(ci, r, Color(YELLOW, a), gap + 1.0, 4.0)
+
+
+## 教学的框现在有多亮：亮一阵、暗一阵。所有的框同时闪
+static func blink(t: float) -> float:
+	return snappedf(0.15 + 0.85 * clampf(1.6 * cos(t / T_BLINK * TAU) + 0.6, 0.0, 1.0), 0.05)
 
 
 # ---------------------------------------------------------------- 动效曲线

@@ -12,6 +12,7 @@ const DEAL_MAX := 8         # 一次飞出来很多张，只听得见前几张
 const OVER := {
 	"brief": ["alert", "good", "out", "cash", "lit", "found"], "solved": ["in", "gone", "cash", "lit", "found", "out"],
 	"answer": ["lit", "found"], "good": ["flip"], "stack": ["drop"], "cut": ["slack"], "in": ["cash"],
+	"buzz_won": ["good", "bad", "cash", "out", "in", "gone", "drop"], "buzz_lost": ["good", "bad", "out", "in", "gone", "drop"],
 }
 
 var view: Node
@@ -55,6 +56,8 @@ func hear(into: Dictionary) -> void:
 		_cards(into)
 		_links(snap)
 		_yarn()
+		if view.buzz.get("late", -1.0) == view.clock:
+			say("buzz_late")
 	balls.hear(snap.balls, view.clock)
 	var mute := {}
 	for w in said:
@@ -87,9 +90,19 @@ func _effects(snap: Dictionary) -> void:
 		if f[0] > fx_seen:
 			fx_seen = f[0]
 			match f[1]:
-				"link": say("good", f[2])
+				"link", "name": say("good", f[2])
 				"hit": say("bad", f[2])
 				"pan": say("alert")
+				"buzz": say("buzz_" + f[4])      # 热点来了：不分左右，在哪儿都听得见
+				"act":      # 整家归你、强夺得手是好事；别的都沉下去
+					if f[4].begins_with("boom"):
+						say("buzz_won")
+					elif f[4].begins_with("flop"):
+						say("buzz_lost")
+					elif f[4].begins_with("org") or f[4].begins_with("raid"):
+						say("good", f[2])
+					else:
+						say("bad", f[2], 0.8, 3.0)
 
 
 ## 拿起、放下、叠上去。拿得越多越沉，叠得越高越脆。
