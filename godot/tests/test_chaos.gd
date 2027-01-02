@@ -32,13 +32,18 @@ func _init() -> void:
 		_idle(s, true)
 		_wild(s, steps, [1])
 		_wild(s + 100, steps, [1, 2])
+		_wild(s + 200, steps, [1], true)
 	if journal != null:
 		journal.close("这一局完了")
 	for k in bad:
 		print("  FAIL  ", k, "　", bad[k])
 	print("  试放：没圈 %d 次，圈了别人的卡 %d 次，圈了自己的卡 %d 次" % tried)
+	print("  后期的桌面：", met)
 	print("test_chaos: ", "OK" if bad.is_empty() else "%d FAILED" % bad.size())
 	quit(1 if not bad.is_empty() else 0)
+
+
+var met := {"hackers": 0, "hacked": 0, "banked": 0, "unbanked": 0, "wallet_paid": 0, "shopped": 0, "otc": 0}      # 后期那几局里这些事各发生了几次：一次都没有，就是没点到
 
 
 func _note(rule: String, what: String) -> void:
@@ -79,22 +84,64 @@ func _idle(seed_value: int, started: bool) -> void:
 
 
 ## 乱点：随机拿、随机放、随机拉线、随机收起、随机改名
-func _wild(seed_value: int, steps: int, peers: Array) -> void:
-	var st = _start(seed_value, "wild%d" % peers.size())
+## late：指挥所建成以后的桌面，摆上后期才有的卡（收纳的卡、币、场外交易点、花钱筹建、货架），中途来一个黑客
+func _wild(seed_value: int, steps: int, peers: Array, late := false) -> void:
+	var st = _start(seed_value, "late" if late else "wild%d" % peers.size())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919
-	if seed_value % 2 == 0:
+	if late:
+		st.skip_intro()
+		st._open_market()
+		st.stage = Defs.S_DONE
+		st.world.objs[st.hub].hq = {}
+		st.world.objs[st.hub].tier = 1
+		st._open_project()
+		st._open_plans()
+		st._give_method("kill", Vector2.ZERO)
+		st._give_method("trade", Vector2.ZERO)
+		st._give("cash", 14, Defs.DESK)
+		st._give("goods", 3, Defs.DESK, "info")
+		for row in [{"what": "place", "does": "otc", "sub": "场外交易点"}, {"what": "thing", "key": "account", "sub": "安全账户"}, {"what": "thing", "key": "wallet", "sub": "加密钱包"},
+				{"what": "thing", "key": "account", "sub": "安全账户"}, {"what": "made", "does": "rig"}, {"what": "made", "does": "rig"}, {"what": "made", "does": "rig"},
+				{"what": "made", "does": "rig"}, {"what": "made", "does": "rig"}, {"what": "made", "does": "rig"}]:
+			var c: int = st._pay_card(row)
+			st.cards[c].own = true
+			if Defs.WALLETS.has(st.cards[c].sub):
+				st.cards[c].holds = 3
+			st._add_to_stack(c, st._new_stack(st._desk_spot()))
+		st._stock()
+	elif seed_value % 2 == 0:
 		st.skip_intro()
 		st._open_market()
 		st._open_project()
 		st._open_buzz(Defs.BUZZ.keys()[seed_value % Defs.BUZZ.size()])
 		st._give_method("kill", Vector2.ZERO)
 	for i in steps:
+		if late and i % 300 == 150 and not st.hacked():      # 隔一阵来一个黑客
+			st.luck = 0.0
+			st.hack_t = 0.0
+			for c in range(maxi(0, int(Defs.HACK.at) - st.coins())):
+				var k: int = st._pay_card({"what": "made", "does": "rig"})
+				st.cards[k].own = true
+				st._add_to_stack(k, st._new_stack(st._desk_spot()))
+			for t in 40:
+				if st.hacked():
+					break
+				st.hack_t = 0.0
+				st._hackers(0.1)
+			st.luck = -1.0
+		if late and i % 300 == 0:      # 过一阵他走了：没人锁着的时候存钱、买东西也要点到
+			for h in st.hunts.keys():
+				if st.cards[h].sub == Defs.HACKER:
+					st._call_off(h)
 		_act(st, rng, peers[rng.randi_range(0, peers.size() - 1)])
 		st.tick(rng.randf_range(0.05, 1.5))
 		if i % every == 0:
 			_audit(st, "乱点 世界 %d 第 %d 步（%d 人）%s" % [seed_value, i, peers.size(), last])
 			_try_drops(st, rng, "乱点 世界 %d 第 %d 步" % [seed_value, i])
+	if late:
+		for k in met:
+			met[k] += int(st.tale.get(k, 0))
 
 
 func _act(st, rng: RandomNumberGenerator, peer: int) -> void:
@@ -119,7 +166,9 @@ func _act(st, rng: RandomNumberGenerator, peer: int) -> void:
 			if not mine.is_empty():
 				st.intent(peer, "link", [mine[rng.randi_range(0, mine.size() - 1)], b])
 		7:
-			st.intent(peer, "fold", a)
+			st.intent(peer, "open", a)      # 点一下：组织收起、摆开，收纳的卡弹出一张
+			if rng.randf() < 0.3:
+				st.intent(peer, "mark", b)
 		8:
 			st.intent(peer, "name", [a, "名字%d" % rng.randi_range(0, 99)])
 		9:
@@ -145,6 +194,10 @@ func _try_drops(st, rng: RandomNumberGenerator, where: String) -> void:
 		c.restore(st.dump().duplicate(true))
 		var b: int = c.stacks[to_].cards[0]
 		var was: float = c.stacks[to_].progress
+		var idle = State.new(1)      # 什么都不放，让它自己走一步：本来就在动的，不算是这一放引起的
+		idle.restore(st.dump().duplicate(true))
+		idle._step(0.01)
+		var going: bool = idle.stacks.has(to_) and (idle.stacks[to_].progress > 0.0 or idle.training(to_) != -1)
 		var before: bool = c.stacks[to_].cards.size() > 1 and c.takeable(b) and c.reach(b, c.stacks[to_].cards.slice(1)) >= c.price(b)
 		var top: int = c.stacks[from].cards[0]
 		c.take(1, top)
@@ -161,10 +214,10 @@ func _try_drops(st, rng: RandomNumberGenerator, where: String) -> void:
 		if quick:
 			continue
 		c._step(0.01)
-		var runs: bool = c.stacks.has(to_) and (c.stacks[to_].progress > 0.0 or c.training(to_) != -1)
+		var runs: bool = c.stacks.has(to_) and ((c.stacks[to_].progress > 0.0 and c.stacks[to_].progress != was) or c.training(to_) != -1)      # 停着等素材的不算在动
 		if takes and not before and said != runs:
 			_note("圈出来的就是放下去会动的（别人的卡）", "%s　圈了 %s，动了 %s" % [what, said, runs])
-		if not takes and not said and was == 0.0 and runs:
+		if not takes and not said and not going and runs:
 			_note("放下去会动的都圈出来了（自己的卡）", what)
 		tried[0 if not said else 1 if takes else 2] += 1
 
@@ -185,6 +238,11 @@ func _audit(st, where: String) -> void:
 	for l in st.links.values():
 		if not st.cards.has(l.a) or not st.cards.has(l.b):
 			_note("调查的线两头的卡都在", where)
+	for c in st.cards:      # 收纳的卡：存的张数在 0 和容量之间；锁着的卡不在谁手里
+		if Defs.WALLETS.has(st.cards[c].sub) and (int(st.cards[c].get("holds", 0)) < 0 or int(st.cards[c].get("holds", 0)) > int(Defs.WALLETS[st.cards[c].sub].cap)):
+			_note("收纳的卡存的张数在 0 和容量之间", "%s %d" % [where, int(st.cards[c].holds)])
+		if st.locked(c) and st.stacks[st.cards[c].stack].holder != 0:
+			_note("被锁住的卡拿不起来", "%s %s" % [where, st.cards[c].name])
 	for h in st.hunts:
 		if not st.cards.has(h) or not st.cards.has(st.hunts[h].tied):
 			_note("来人和他找的卡都在", where)
@@ -199,12 +257,12 @@ func _audit(st, where: String) -> void:
 	for k in st.zones.size():      # 三块栏不压着别的栏，也不出桌子（板子跟着卡长大不算挪）
 		if k > 0 and st._zone_shown(k) and not Rect2(Vector2.ZERO, Defs.TABLE_SIZE).encloses(st.zone_rect(k)):
 			_note("栏都在桌子里", "%s 栏 %d %s" % [where, k, st.zone_rect(k)])
-	for k in [1, 2]:
-		if st._zone_shown(3) and st._zone_shown(k) and st.zone_rect(k).intersects(st.zone_rect(3)):
-			_note("热点那一栏不压着别的栏", "%s 栏 %d" % [where, k])
+	for two in [[1, 2], [1, 3], [2, 3]]:
+		if two.all(func(k): return st._zone_shown(k)) and st.zone_rect(two[0]).intersects(st.zone_rect(two[1])):
+			_note("黑市、收购、热点三栏谁也不压着谁", "%s 栏 %s" % [where, two])
 	for c in st.cards:
 		if st.cards[c].has("buzz") and st.stacks[st.cards[c].stack].holder == 0 and not st.zone_rect(3).has_point(st.card_center(c)):
-			_note("热点只待在它那一栏里", where)
+			_note("热点只待在它那一栏里", "%s 栏 %s 卡 %s" % [where, st.zone_rect(3), st.card_pos(c)])
 	if st._zone_shown(2) and st.zone_rect(1).intersects(st.zone_rect(2)):
 		_note("黑市和收购不叠着", where)
 	for sid in st.stacks:      # 组织只由人带着：你的一摞最底下不是人，上面就没有组织
@@ -239,6 +297,10 @@ func _audit(st, where: String) -> void:
 				and st.price(c) > maxi(int(st.cards[c].shelf_cash) + Defs.OFFER_REACH, Defs.OFFER_FLOOR):
 			_note("货架上摆的是摆的时候够得着的价", "%s：%s 价 %d，当时现金 %d" % [where, st.cards[c].name, st.price(c), int(st.cards[c].shelf_cash)])
 	var snap: Dictionary = st.snapshot()
+	if snap != st._snapshot():      # 快照把问过的记下来不重问（memo）；不记、句句重问，画出来得一模一样
+		_note("记着查和重新查，快照一样", where)
+	if not st.memo.is_empty():
+		_note("快照画完，记下的都清掉", where)
 	for c in st.cards:      # 能查的卡都画着问号，画几个就能查几次
 		if st.cards[c].own or st._hidden(c) or st.open_slots(c).is_empty() or st.base(c) != c:
 			continue

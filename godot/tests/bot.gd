@@ -95,11 +95,6 @@ func payroll() -> int:
 	return st.my_people().filter(func(p): return not st.cards[p].has("train")).reduce(func(n, p): return n + st.points(p), 0)
 
 
-## 指挥所建成了、自己的主张还没建立：氛围和名声先留着不用，凑成名声叠到指挥所上
-func saving() -> bool:
-	return st.built() and st.creed == ""
-
-
 ## 主张最大的那一家
 func crown() -> int:
 	return st.world.orgs.filter(func(o): return int(st.world.objs[o].level) == Defs.LEVELS.max())[0]
@@ -163,7 +158,7 @@ func crew_for(target: int, cash: int, red: bool) -> Array:
 		var all: Array = hands if style != "hermit" else hands.filter(func(p): return not st.tied(p, target))
 		var rows: Array = st.tally(target, all)
 		groups.append(all.filter(func(p): return rows.any(func(r): return r[0] == p and r[1] + r[2] > 0)))
-	var stuff := things().filter(func(i): return st.cards[i].sub != Defs.FAKE and (st.cards[i].sub != Defs.BOMB or style == "force") and not (saving() and st.cards[i].has("mood"))) + orgs()
+	var stuff := things().filter(func(i): return st.cards[i].sub != Defs.FAKE and (st.cards[i].sub != Defs.BOMB or style == "force")) + orgs()
 	for g in groups:
 		if g.is_empty():
 			continue
@@ -247,13 +242,33 @@ func step() -> String:
 		var b: int = st.base(p)
 		if b != p and not st.cards[b].own and st.cards[b].type != "job" and st.stacks[st.cards[b].stack].progress == 0.0 and st.stacks[st.cards[b].stack].holder == 0:
 			return _recall(p)
-	var did := "" if _miss() else _use_things()
+	for c in st.cards.keys():      # 方法卡压在自己的卡上、又什么都没在进行（用完落回去的）：拿下来。压着就带不出去，敌对的人永远除不掉
+		if st.cards[c].has("method") and st.mine(c) and st.base(c) != c and st.cards[st.base(c)].own and st.cards[st.base(c)].type != "person" \
+				and st.stacks[st.cards[c].stack].holder == 0 and st.stacks[st.cards[c].stack].progress == 0.0 and st.bars(st.cards[c].stack).is_empty():
+			_lift(c)
+			_say("move", st._desk_spot())
+			_say("drop")
+			return "clear"
+	var did := ""
+	if _siege() and not _miss():      # 指挥所被盯上：查明一个就先打发一个，不等全查明（一个个查完再动手，时间不够）
+		did = _guard()
+		if did != "":
+			return did
+	did = "" if _miss() else _identify()      # 来了身份不明的人：先查明
+	if did != "":
+		return did
+	did = "" if _miss() else _guard()      # 有人在查指挥所：别的都放下
+	if did != "":
+		return did
+	did = "" if _miss() else _use_things()
 	if did != "":
 		return did
 	did = "" if _miss() else _cover()
 	if did != "":
 		return did
 	did = "" if _miss() else _build()      # 大目标先喂饱，再去扩张
+	if did == "" and not _miss():
+		did = _bazaar()
 	if did != "":
 		return did
 	did = "" if _miss() else _take()
@@ -275,15 +290,45 @@ func step() -> String:
 	did = "" if _miss() else _work()
 	if did != "":
 		return did
+	did = _leave_den()
+	if did != "":
+		return did
 	return _probe()
+
+
+## 人手少（能干活的特工不超过两名）：先招人，钱可以花得紧一些
+func _few() -> bool:
+	return st.my_people().filter(func(p): return not st.cards[p].has("train")).size() <= 2
+
+
+## 别的都没得做了，还有人干坐在安全屋里：不暴露、不在受训、不是在躲狙击手，屋里也没有别的东西在办，就出来
+func _leave_den() -> String:
+	for p in st.my_people():
+		var b: int = st.base(p)
+		if b == p or not st.mine(b) or not Defs.TRAINS.has(st.cards[b].does) or st.cards[p].has("hot") or st.cards[p].has("train") or _sniped(p):
+			continue
+		if st.stacks[st.cards[b].stack].cards.slice(1).all(func(k): return k == p or st.cards[k].sub == Defs.ID_KIT):
+			return _recall(p)
+	return ""
 
 
 ## 掩护：暴露的人去安全屋躲；没人管的组织拉一根线；被追踪的现金拿去洗
 func _cover() -> String:
 	var dens: Array = st.cards.keys().filter(func(c): return st.mine(c) and Defs.TRAINS.has(st.cards[c].does) \
 		and not st.stacks[st.cards[c].stack].cards.slice(1).any(func(k): return st.cards[k].type == "person"))
-	for p in st.my_people():      # 暴露了：手上在查的先放下，去安全屋躲
-		if not st.cards[p].has("hot") or st.cards[p].has("train") or dens.is_empty() or (st.mine(st.base(p)) and st.cards[st.base(p)].type == "place" and not st.cards[st.base(p)].has("buzz")):
+	var tailed := func(p): return st.hunts.values().any(func(h): return h.tied == p)
+	var hot: Array = st.my_people().filter(func(p): return st.cards[p].has("hot") and not st.cards[p].has("train"))
+	var sniped := func(p): return st.hunts.keys().any(func(h): return st.hunts[h].tied == p and st.cards[h].sub == Defs.SNIPER and _sees(h) and not st.unknown(h))      # 狙击手盯着的：只有安全屋躲得过
+	hot.sort_custom(func(x, y): return (int(sniped.call(x)) * 2 + int(tailed.call(x))) > (int(sniped.call(y)) * 2 + int(tailed.call(y))))      # 有人追着的先躲，狙击手盯着的最先
+	if dens.is_empty() and not hot.is_empty() and tailed.call(hot[0]) and not Defs.TRAINS.has(st.cards[st.base(hot[0])].does):      # 安全屋里坐着没人追的：让出来
+		for d in st.cards.keys():
+			if not (st.mine(d) and Defs.TRAINS.has(st.cards[d].does)):
+				continue
+			var inside: Array = st.stacks[st.cards[d].stack].cards.slice(1).filter(func(k): return st.cards[k].type == "person")
+			if inside.size() == 1 and not st.cards[inside[0]].has("train") and not tailed.call(inside[0]):
+				return _recall(inside[0])
+	for p in hot:      # 暴露了：手上在查的先放下，去安全屋躲。指挥所正被盯着的时候不躲：人要留着对付来人
+		if _siege() or not st.cards[p].has("hot") or st.cards[p].has("train") or dens.is_empty() or st.sheltered(p) or (not sniped.call(p) and st.mine(st.base(p)) and st.cards[st.base(p)].type == "place" and not st.cards[st.base(p)].has("buzz")):
 			continue
 		for lid in st.links.keys():
 			if st.links[lid].a == p:
@@ -343,22 +388,89 @@ func _cover() -> String:
 			_onto(hands[-1], dens[0])
 			manned = [dens[0]]
 		if not manned.is_empty():
-			for d in dirty:
-				if st.cards.has(d) and st.stacks[st.cards[manned[0]].stack].cards.size() < Defs.STACK_MAX:
-					_onto(d, manned[0])
-			return "wash"
+			var room: int = Defs.STACK_MAX - st.stacks[st.cards[manned[0]].stack].cards.size()
+			var put := 0
+			if room >= mini(dirty.size(), 4):      # 一次放一把，放完去干别的；不是洗掉一张补一张地守着
+				for d in dirty:
+					if st.cards.has(d) and st.stacks[st.cards[manned[0]].stack].cards.size() < Defs.STACK_MAX and _onto(d, manned[0]):
+						put += 1
+			if put > 0:
+				return "wash"
+	return ""
+
+
+## 身份不明的来人：看见了就派一名特工拉线查明，冲着指挥所来的、快查完的先查。没查明以前不对付他，也不知道他是不是狙击手。
+## 没有闲着的人：把一个在查别的东西的人叫下来，再不行把一个在地点上干活的人叫回来
+func _identify() -> String:
+	var office: int = st.card_of.get(st.hub, -1) if st.hub != -1 else -1
+	var marks: Array = st.hunts.keys().filter(func(h): return st.unknown(h) and _sees(h) and not st.links.values().any(func(l): return l.b == h))
+	if marks.is_empty():
+		return ""
+	marks.sort_custom(func(x, y): return [int(st.hunts[x].tied != office), st.hunts[x].left] < [int(st.hunts[y].tied != office), st.hunts[y].left])
+	for lid in st.links.keys():      # 刚查明一个的那根线还挂在他身上（接着翻他的「?」）：还有没查明的，先去查那个
+		var l0: Dictionary = st.links[lid]
+		if st.hunts.has(l0.b) and not st.unknown(l0.b) and st.my_people().has(l0.a):
+			_say("unlink", lid)
+			_say("link", [l0.a, marks[0]])
+			return "identify"
+	var tailed := func(p): return st.hunts.values().any(func(h): return h.tied == p)
+	var free: Array = idle().filter(func(p): return not tailed.call(p))
+	if free.is_empty():
+		free = idle()
+	if not free.is_empty():
+		_say("link", [free[0], marks[0]])
+		return "identify"
+	for lid in st.links.keys():      # 在查别的东西的：先放下
+		var l: Dictionary = st.links[lid]
+		if st.my_people().has(l.a) and not st.hunts.has(l.b):
+			_say("unlink", lid)
+			_say("link", [l.a, marks[0]])
+			return "identify"
+	for p in st.my_people():      # 在地点上干活的：叫回来
+		var b: int = st.base(p)
+		if b != p and st.mine(b) and st.cards[b].type == "place" and not st.cards[p].has("train") and (not st.sheltered(p) or (_siege() and not _sniped(p))):      # 指挥所被盯上：躲着的也叫出来
+			return _recall(p)
+	return ""
+
+
+## 有人在查指挥所（查到就输）
+func _siege() -> bool:
+	return st.hub != -1 and st.card_of.has(st.hub) and st.hunts.values().any(func(h): return h.tied == st.card_of[st.hub])
+
+
+func _sniped(p: int) -> bool:
+	return st.hunts.keys().any(func(h): return st.hunts[h].tied == p and st.cards[h].sub == Defs.SNIPER)
+
+
+## 有人在查指挥所（查到就输）：看见了就先对付他，洗钱、做工都往后排
+func _guard() -> String:
+	if st.hub == -1 or not st.card_of.has(st.hub):
+		return ""
+	for h in st.hunts.keys():
+		if st.hunts[h].tied != st.card_of[st.hub] or not st.cards.has(h) or not _sees(h) or st.unknown(h) or st.stacks[st.cards[h].stack].cards.size() > 1:
+			continue
+		var crew := crew_for(h, st.purse().size(), true)
+		if not crew.is_empty():
+			take_down(h, crew)
+			return "guard"
+		for p in st.my_people():      # 手头的人不够：在地点上干活的、在安全屋躲着的，都叫回来（躲狙击手的除外）
+			var b: int = st.base(p)
+			if b != p and st.mine(b) and st.cards[b].type == "place" and not st.cards[p].has("train") and not _sniped(p):
+				return _recall(p)
+	for h in st.hunts.keys():      # 冲着还在受训的人来的：他出不了安全屋，那里也放不了武器，只能把来人打发走
+		var who: int = st.hunts[h].tied
+		if not st.cards.has(h) or not st.cards.has(who) or not st.cards[who].has("train") or not st.takeable(h) or not _sees(h) or st.unknown(h) or st.stacks[st.cards[h].stack].cards.size() > 1:
+			continue
+		var crew2 := crew_for(h, st.purse().size(), true)
+		if not crew2.is_empty():
+			take_down(h, crew2)
+			return "guard"
 	return ""
 
 
 ## 手里的道具：用得上就放上去
 func _use_things() -> String:
 	var hunted: Array = st.hunts.values().map(func(h): return h.tied).filter(func(c): return st.cards.has(c) and st.mine(c) and not st._hidden(c))
-	if saving() and st.card_of.has(st.hub):      # 手里有名声：叠到指挥所上，建立自己的主张
-		var office: int = st.card_of[st.hub]
-		for c in things():
-			if st.cards[c].has("fame") and st.cards[st.base(c)].type == "item" and st.founds(office, [c]) and st.stacks[st.cards[office].stack].cards.size() == 1:
-				_onto(c, office)
-				return "found"
 	for c in things():
 		if not st.cards.has(c) or st.cards[st.base(c)].type != "item":
 			continue
@@ -366,14 +478,16 @@ func _use_things() -> String:
 		var spots: Array = []
 		if Defs.BOOSTS.has(key):
 			var agents: Array = st.my_people()
-			spots = {"agent": agents, "own": hunted, "place": hunted, "market": st.cards.keys().filter(func(m): return st.cards[m].does == "market"),
+			spots = {"agent": agents, "own": hunted, "hunted": hunted, "place": hunted, "market": st.cards.keys().filter(func(m): return st.cards[m].does == "market"),
 				"office": [st.card_of[st.hub]] if st.card_of.has(st.hub) and st.pay_left >= 0.0 and st.pay_left < 60.0 else [],
 				"org": st.cards.keys().filter(func(o): return st.cards[o].type == "org" and not st.cards[o].own and not st._hidden(o) and visible_targets().any(func(t): return st.org_of(st.cards[t].obj) == st.cards[o].obj))}[Defs.BOOSTS[key]]
 			spots = spots.filter(func(t): return st.boost_at(st.cards[t].stack, key) == t)
 		elif key == "drone":
 			spots = visible_targets().filter(func(t): return st.open_slots(t).size() >= 2)
 		elif key == "idkit":
-			spots = st.my_people().filter(func(a): return st.cards[a].has("hot"))
+			spots = st.cards.keys().filter(func(d): return st.mine(d) and Defs.TRAINS.has(st.cards[d].does) \
+				and st.stacks[st.cards[d].stack].cards.any(func(k): return st.cards[k].type == "person" and st.cards[k].has("hot")) \
+				and not st.stacks[st.cards[d].stack].cards.any(func(k): return st.cards[k].sub == Defs.ID_KIT))      # 蛰伏要一本：送到有暴露的人躲着的安全屋
 		elif key == "deed":
 			spots = st.cards.keys().filter(func(p): return st.cards[p].own and st.cards[p].type == "place" and st.cards[p].has("hot"))
 		elif key == "modular" or key == "armor":
@@ -445,7 +559,7 @@ func _train() -> String:
 			if not idle().is_empty() and _onto(idle()[0], at):
 				return "train"
 			continue
-		var tone: Array = things().filter(func(i): return st.cards[i].has("mood") and not saving() and st.cards[st.base(i)].type == "item" and st.cards[i].icon != st.best_icon(n))
+		var tone: Array = things().filter(func(i): return st.cards[i].has("mood") and st.cards[st.base(i)].type == "item" and st.cards[i].icon != st.best_icon(n))
 		if not st.cards[n].has("second") and not s.any(func(c): return st.cards[c].has("mood")) and not tone.is_empty():      # 手里有氛围或名声：放上去，定他的副属性
 			tone.sort_custom(func(x, y): return int(st.cards[x].has("left")) > int(st.cards[y].has("left")))
 			if _onto(tone[0], at):
@@ -480,7 +594,8 @@ func _shop() -> String:
 		for p in st.my_people():
 			if st.base(p) != p and st.mine(st.base(p)) and st.cards[st.base(p)].type == "place" and not st.cards[p].has("hot") and not st.cards[p].has("train"):
 				return _recall(p)
-	if free.size() < (1 if lack != "" and not shelf.is_empty() else 2):      # 留一个人干正事
+	var kitless: bool = st.my_people().any(func(a): return st.cards[a].has("hot")) and not st.cards.values().any(func(k): return k.own and k.sub == Defs.ID_KIT)
+	if free.size() < (1 if kitless or _few() or (lack != "" and not shelf.is_empty()) else 2):      # 留一个人干正事；缺护照、人手少时一个人也去买
 		return ""
 	var coins: Array = st.cards.keys().filter(func(c): return st.cards[c].has("marked") and st.mine(c) and st.cards[st.base(c)].type == "cash")      # 黑市收被追踪的：先花它
 	coins.append_array(st.purse().filter(func(c): return st.cards[st.base(c)].type == "cash"))
@@ -499,9 +614,16 @@ func _shop() -> String:
 			var have: Array = things().filter(func(i): return st.cards[i].get("fame", "") == c.fame and st.cards[st.base(i)].type == "item")
 			if not have.is_empty():      # 有就带上，少付一点；没有也买
 				fame = have[0]
+		if c.has("must"):      # 不带那一种名声不卖：没有就不买
+			var have_: Array = things().filter(func(i): return st.cards[i].get("fame", "") == c.must and st.cards[st.base(i)].type == "item")
+			if have_.is_empty():
+				continue
+			fame = have_[0]
 		var want := false
 		if c.type == "item" and asked.has(c.sub):      # 有单子收它：买来交单
 			want = true
+		elif c.type == "item" and c.sub == Defs.ID_KIT:      # 有人暴露、手里没有护照：买一本去蛰伏
+			want = st.my_people().any(func(a): return st.cards[a].has("hot")) and not st.cards.values().any(func(k): return k.own and k.sub == Defs.ID_KIT)
 		elif c.type == "item" and gaps().has(c.icon):      # 扩建要的
 			want = true
 		elif c.type == "place" and str(c.does).begins_with("shop_") and gaps().has(str(c.does).trim_prefix("shop_")) and not mine_does.has(c.does):      # 扩建要的那一种，自己还没有车间做
@@ -555,7 +677,7 @@ func _take() -> String:
 	var last: int = crown()
 	all.sort_custom(func(a, b): return _worth(a, last) > _worth(b, last))
 	for t in all:
-		if not _sees(t):      # 还没发现来了人
+		if not _sees(t) or st.unknown(t):      # 还没发现来了人；身份不明的先查明
 			continue
 		var hunter: bool = st.hunts.has(t) or st.cards[t].has("foe")      # 敌对的人和来人一样对付：动武
 		var open: int = st.open_slots(t).filter(func(s): return st.slot_state(st.cards[t].obj, s) == "q").size()
@@ -589,8 +711,10 @@ func gaps() -> Dictionary:
 
 ## 筹建卡（没有就是 -1）
 func _project() -> int:
+	if st.built() and st.org_cap() > st.world.orgs.size():      # 名额已经比世上的组织还多：不再扩建，人手和东西留着去拿剩下的卡（不然造了喂、喂了造，永远轮不到查和拿）
+		return -1
 	for c in st.cards:
-		if st.cards[c].does == "project":
+		if st.cards[c].does == "project" and not st.cards[c].has("plan") and not st.cards[c].has("shop"):
 			return c
 	return -1
 
@@ -603,6 +727,45 @@ func _build() -> String:
 	for c in st.cards.keys():
 		if st.cards[c].type == "item" and st.mine(c) and st.cards[st.base(c)].type == "item" and st.stores(b, c) and _onto(c, b):
 			return "build"
+	if spare() > 0 and st.lacks(b).has("cash"):      # 扩建还要现金：多余的一张一张投进去，掩护费留着
+		for c in st.purse():
+			if st.stacks[st.cards[c].stack].cards[-1] == c and st.cards[st.base(c)].type == "cash" and st.stacks[st.cards[c].stack].holder == 0 and _onto(c, b):
+				return "build"
+	return ""
+
+
+## 扩建黑市：指挥所的扩建不要的东西、多余的现金和素材、冷酷、币，一张一张投进去。隐士不理它
+func _bazaar() -> String:
+	if OS.get_environment("NO_BAZAAR") != "":
+		return ""
+	if style == "hermit" or not st.hunts.is_empty():
+		return ""
+	var jobs: Array = st.cards.keys().filter(func(c): return st.cards[c].has("shop"))
+	if jobs.is_empty() or st.stacks[st.cards[jobs[0]].stack].cards.size() > 1 or st.stacks[st.cards[jobs[0]].stack].holder != 0:
+		return ""
+	var b: int = jobs[0]
+	var hq := _project()
+	if st.purse().size() < payroll() * 2 + 2:      # 手头紧：东西留着卖钱，先不扩建
+		return ""
+	var loose := func(c: int, type: String) -> bool:      # 闲放着的：自己一摞，或者和同类码在一起
+		return st.mine(c) and st.base(c) != b and st.cards[st.base(c)].type == type and st.stacks[st.cards[c].stack].holder == 0 and st.stacks[st.cards[c].stack].cards[-1] == c
+	var give: Array = st.cards.keys().filter(func(c): return st.cards[c].type != "cash" and st.stores(b, c) and loose.call(c, str(st.cards[c].type)) \
+		and not (st.cards[c].type == "item" and hq != -1 and st.stores(hq, c)))      # 指挥所也要的，先给指挥所
+	var lack: Dictionary = st.lacks(b)
+	var have := {}
+	for c in give:
+		var k: String = st._feeds(b, c)
+		have[k] = int(have.get(k, 0)) + (st.worth(c) if Defs.ICONS.has(k) else 1)
+	have["goods"] = int(have.get("goods", 0)) - 4      # 素材留几份干活
+	have["cash"] = 0 if hq != -1 and st.lacks(hq).has("cash") else spare() - payroll() - 4      # 掩护费之外再留一笔应付来人
+	if lack.keys().any(func(k): return int(have.get(k, 0)) < int(lack[k])):      # 凑不齐这一级就一张都不投：投进去拿不回来
+		return ""
+	for c in give:
+		if _onto(c, b):
+			return "bazaar"
+	for c in st.purse():
+		if loose.call(c, "cash") and _onto(c, b):
+			return "bazaar"
 	return ""
 
 
@@ -640,6 +803,10 @@ func _work() -> String:
 		can_.sort_custom(func(x, y): return gap[x] > gap[y])
 		if not can_.is_empty():
 			need = can_[0]
+	if need == "" and st.stage == Defs.S_PLACE:      # 第四段等的是车间做出一件东西：有钱也得去做
+		var shops: Array = st.cards.values().filter(func(c): return c.own and str(c.does).begins_with("shop_"))
+		if not shops.is_empty():
+			need = str(shops[0].does).trim_prefix("shop_")
 	var poor: bool = st.purse().size() < payroll() * 1.5
 	var alone: bool = _next_probe().is_empty()      # 没别的可查：只有一个人也去干活
 	var rich: bool = need == "" and st.purse().size() >= payroll() * 2 + 2
@@ -651,14 +818,14 @@ func _work() -> String:
 			continue
 		var s: Array = st.stacks[st.cards[p].stack].cards
 		var hand: Array = s.filter(func(c): return st.cards[c].type == "person")
-		if s.any(func(c): return st.cards[c].has("train") or st.cards[c].has("method")):      # 在受训、在对它用方法：别动
+		if s.any(func(c): return st.cards[c].has("train") or st.cards[c].has("method") or (st.cards[c].type == "person" and st.cards[c].has("hot") and st.sheltered(c))):      # 在受训、在对它用方法、躲在安全屋里：别动
 			continue
 		if rich:      # 钱够了：把人叫回来干正事
 			if not hand.is_empty() and not s.any(func(c): return st.cards[c].has("marked")):      # 正在洗钱的不叫：叫回来又会被派去，来回打转
 				return _recall(hand[0])
 			continue
 		var does: String = st.cards[p].does
-		var sell := things().filter(func(c): return st.cards[st.base(c)].type != "place" and st.carries(c).has("item") and (need == "" or st.cards[c].icon != need) and not gaps().has(st.cards[c].icon) and not (style == "force" and st.cards[c].icon == "force") and not st.cards[c].has("mood") and not Defs.WORTH.has(st.cards[c].sub))
+		var sell := things().filter(func(c): return st.cards[st.base(c)].type != "place" and st.carries(c).has("item") and (need == "" or st.cards[c].icon != need) and not gaps().has(st.cards[c].icon) and not (style == "force" and st.cards[c].icon == "force") and not st.cards[c].has("mood") and not Defs.WORTH.has(st.cards[c].sub) and st.cards[c].sub != Defs.ID_KIT)      # 假护照留着蛰伏用
 		if sell.size() <= 2 and not poor:
 			sell = []
 		if ["market", "depot", "exchange"].has(does):      # 收东西的，不用人
@@ -672,7 +839,7 @@ func _work() -> String:
 			if hand.is_empty() and free.size() > (0 if alone else 1) and pile < 4:
 				_onto(free[-1], p)
 				return "work"
-			if not hand.is_empty() and (pile >= 6 or free.is_empty() and st.my_people().size() < 3):
+			if not hand.is_empty() and (pile >= 6 or free.is_empty() and st.my_people().size() < 3 and not alone):      # 没别的可查时不叫回来：引导里常常只有一个人，叫回来又派去，一份也做不出
 				return _recall(hand[0])
 		elif Defs.WORKS.has(does) and does != "order":
 			var did := _craft(p, need, poor, free, 1 if alone else 2)
@@ -754,7 +921,7 @@ func _want(row: Dictionary, need: String, poor: bool) -> float:
 			if row.has("small"):
 				return 0.5 if need != "" and Defs.THINGS[row.key].get("icon", "") == need else 0.0
 			var hot: bool = not st.hunts.is_empty()
-			return {"report": 3.0, "drone": 3.0, "idkit": 3.0, "deed": 2.0, "sniper": 3.0, "modular": 2.5, "breaker": 2.0, "chip": 2.4, "stim": 2.0, "booster": 2.0, "camera": 2.0, "ransom": 2.0,
+			return {"report": 3.0, "drone": 3.0, "idkit": 4.5 if st.my_people().any(func(a): return st.cards[a].has("hot")) else 3.0, "deed": 2.0, "sniper": 3.0, "modular": 2.5, "breaker": 2.0, "chip": 2.4, "stim": 2.0, "booster": 2.0, "camera": 2.0, "ransom": 2.0,
 				"jammer": 2.6 if hot else 0.0, "gas": 2.6 if hot else 0.0, "ticker": 1.5, "armor": 1.2, "bomb": 2.0 if style == "force" else 0.0}.get(row.key, 0.0)
 	return 0.0
 
@@ -775,6 +942,8 @@ func _lacking() -> String:
 
 
 func _recall(who: int) -> String:
+	if st.sheltered(who) and st.hunts.keys().any(func(h): return st.hunts[h].tied == who and st.cards[h].sub == Defs.SNIPER):      # 躲着狙击手的：谁叫也不出来
+		return ""
 	_lift(who)
 	_say("move", st._desk_spot())
 	_say("drop")

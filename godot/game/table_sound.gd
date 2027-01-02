@@ -23,7 +23,8 @@ var fx_seen := -1
 var last_t := -1.0
 var before := {}            # 上一帧的几个数
 var yarn := {}              # 正在拉的线 {len, hit}
-var picked := false         # 上一帧有没有框选
+var rushed := {}            # 哪几个来人已经到了最后几秒：只提醒一次
+var picked := false        # 上一帧有没有框选
 
 
 func _init(v: Node) -> void:
@@ -55,6 +56,7 @@ func hear(into: Dictionary) -> void:
 		_hands(snap)
 		_cards(into)
 		_links(snap)
+		_raids(snap)
 		_yarn()
 		if view.buzz.get("late", -1.0) == view.clock:
 			say("buzz_late")
@@ -196,6 +198,25 @@ func _links(snap: Dictionary) -> void:
 		if l[4] == "run" and not now.has(id) and view.was_at.has(l[1]) and view.was_at.has(l[2]):
 			var mid: Vector2 = (view.was_at[l[1]] + view.was_at[l[2]] + view.CARD) * 0.5
 			say("found" if l[3] > 0.95 or said.any(func(w): return w[0] == "found" or w[0] == "answer") else "cut", mid)
+
+
+## 有人来查你：不分左右，镜头在哪儿都听得见；同一刻来几个只响一声。离动手只剩几秒时再响一声，高一些。
+func _raids(snap: Dictionary) -> void:
+	var old := {}
+	for l in view.was_links:
+		old[l[0]] = true
+	var now := {}
+	for l in snap.links:
+		if l[4] != "aim":
+			continue
+		if not old.has(l[0]):
+			say("alert")
+		var secs := int(view.ex.get(l[1], {}).get("secs", -1))
+		if secs >= 0 and secs <= UI.RAID_NEAR:
+			now[l[0]] = true
+			if not rushed.has(l[0]) and old.has(l[0]):
+				say("alert", null, 1.3)
+	rushed = now
 
 
 ## 手里正拉着的线：拿起线头、一格一格放线、停在能接的地方、松手没接上。

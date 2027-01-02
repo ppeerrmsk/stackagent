@@ -1,9 +1,9 @@
 extends RefCounted
-## 内容表：data/content/*.json，每张表是 {id: 行}。现在只剩专名（公司、城市、人名），三种语言写在同一行，见 data/names.gd。
+## 内容表：data/content/*.json，每张表是 {id: 行}。现在只剩专名（公司、城市、人名、称号），三种语言写在同一行，见 data/names.gd。
 ## 规则和数值都在 data/defs.gd，文字在 data/loc/。
 
 const DIR := "res://data/content/"
-const TABLES := ["cities", "people", "orgs"]
+const TABLES := ["cities", "people", "orgs", "titles"]
 
 static var _t := {}
 

@@ -219,3 +219,48 @@ class Btn extends BaseButton:
 			UI.write(self, Vector2(UI.PAD, UI.PAD + fs + 12.0 + UI.F_BODY * 0.88), note, UI.F_BODY, false, Color(ink, UI.DIM * ink.a))
 		else:
 			UI.write(self, Vector2(0, 2.0 + fs * 0.88), text, fs, true, ink)
+
+
+## 记录里的一条：几段字摆在各自的竖线上（时刻、那句话、下面的细节）。
+## 指得到卡的那一条，鼠标进来时黄色从左扫满、字变黑，点一下去看那张卡；指不到的只是字。
+class Entry extends BaseButton:
+	var live := false
+	var sweep := 0.0
+	var leaving := false
+	var tween: Tween
+	var inks: Array = []      # [那段字, 平时的颜色]
+
+	func _init(cb := Callable()) -> void:
+		focus_mode = Control.FOCUS_NONE
+		live = cb.is_valid()
+		if not live:
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
+			return
+		pressed.connect(cb)
+		mouse_entered.connect(_sweep.bind(false))
+		mouse_entered.connect(func(): Snd.play("hover"))
+		button_down.connect(func(): Snd.play("press"))
+		mouse_exited.connect(_sweep.bind(true))
+
+	## 放一段字，左上角在 at
+	func put(t: Txt, at: Vector2) -> void:
+		t.position = at
+		add_child(t)
+		inks.append([t, t.color])
+		custom_minimum_size = custom_minimum_size.max(at + t.custom_minimum_size)
+
+	func _sweep(out: bool) -> void:
+		if tween != null:
+			tween.kill()
+		leaving = out
+		tween = create_tween()
+		tween.tween_method(func(k: float):
+			sweep = 1.0 - UI.ease_out(k) if out else UI.ease_out(k)
+			for i in inks:
+				i[0].color = Color(UI.BLACK, 1.0 if i[1].a >= 1.0 else UI.DIM_LIGHT) if sweep > 0.5 else i[1]
+			queue_redraw(), 0.0, 1.0, UI.T_HOVER)
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size).grow_individual(6, 4, 6, 4)
+		var w := r.size.x * sweep
+		UI.fill(self, Rect2(r.position.x + (r.size.x - w if leaving else 0.0), r.position.y, w, r.size.y), UI.YELLOW, UI.R_CHIP)

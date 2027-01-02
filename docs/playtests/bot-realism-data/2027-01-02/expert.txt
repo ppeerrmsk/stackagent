@@ -1,0 +1,378 @@
+
+  plain 世界 1：win，40 分钟，第 11 段，{ "dug": 122, "probes": 98, "$case": 5, "+item": 28, "-item": 35, "$out": 205, "tailed": 1, "exposed": 28, "ropes": 28, "reborn": 3, "cleaned": 3, "taken": 95, "taken_item": 42, "$account": 79, "$job": 27, "taken_place": 19, "lines": 2, "taken_person": 34, "recruited": 10, "bought": 21, "managed": 5, "trained": 4, "+goods": 48, "src_parts": 28, "worked": 61, "src_info": 11, "-goods": 48, "made_idkit": 1, "deed_make": 19, "shop_plot": 16, "crafted": 19, "stored": 84, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 9, "$build": 60, "$sale": 42, "sold_dear": 4, "market": 19, "$cover": 64, "unpaid": 8, "$marked": 50, "income": 25, "shopped": 4, "$shop": 6, "$washed": 42, "washed": 42, "grown": 11, "$income": 9, "titled": 28, "alarm": 13, "identified": 24, "offloaded": 7, "$offload": 33, "sent_off": 23, "buzz": 6, "first_shop_tech.tech": 1, "path_calm": 0, "shop_tech": 3, "port": 3, "regrown": 12, "buzz_spent": 7, "buzz_won": 1, "buzz_won_wreck": 1, "mood_calm": 2, "first_shop_plot.plot": 1, "hq_2": 1, "plan_1": 1, "_hq2": 22, "covered": 9, "rivals": 10, "deed_purge": 1, "path_cold": 3, "purged": 1, "snatched": 6, "frozen": 0, "deed_spare": 3, "path_charm": 1, "buzz_part": 2, "buzz_part_relief": 1, "$buzz": 8, "buzz_part_scandal": 1, "deed_rescue": 4, "mood_charm": 3, "freed": 4, "vaults": 1, "+bars": 2, "sheltered": 2, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 38, "_people": 10, "_mins": 39.7150288248248, "_paydays": 11, "_cash": 40, "_feynman": 1 }
+    日志：2027-01-02_14-32-47_seed1_plain.log
+    手：现实 60 分钟，游戏里 40 分钟（暂停着 34%，停了 195 次）　拖卡和拉线 985 次，每次隔 3.7 秒现实时间　忘事 0 次　走神 14 次
+  plain 世界 1：win，33 分钟，第 11 段，{ "dug": 103, "probes": 85, "$case": 5, "+item": 23, "-item": 37, "$out": 223, "tailed": 1, "exposed": 13, "ropes": 13, "reborn": 2, "cleaned": 2, "taken": 87, "taken_item": 36, "$account": 57, "$job": 27, "taken_place": 19, "lines": 2, "taken_person": 32, "recruited": 5, "bought": 12, "managed": 6, "trained": 5, "+goods": 50, "src_parts": 25, "worked": 55, "src_info": 7, "-goods": 45, "made_idkit": 1, "deed_make": 17, "shop_plot": 13, "crafted": 17, "stored": 85, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 8, "$build": 60, "$sale": 58, "sold_dear": 7, "market": 18, "$cover": 92, "unpaid": 0, "$marked": 54, "income": 25, "shopped": 9, "$shop": 4, "$washed": 48, "washed": 46, "grown": 16, "titled": 22, "$income": 15, "deed_vice": 6, "path_cold": 4, "mood_cold": 2, "order": 3, "alarm": 12, "identified": 18, "offloaded": 6, "$offload": 27, "sent_off": 13, "covered": 9, "regrown": 8, "buzz": 4, "buzz_spent": 5, "buzz_part": 2, "buzz_part_wreck": 1, "$buzz": 9, "rivals": 5, "hq_2": 1, "plan_1": 1, "_hq2": 22, "vaults": 1, "+bars": 2, "sheltered": 2, "buzz_part_safe": 1, "port": 6, "first_shop_talk.talk": 1, "path_calm": 2, "shop_talk": 3, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 29, "warned": 2, "first_shop_plot.plot": 1, "mood_calm": 1, "first_shop_tech.tech": 1, "shop_tech": 1, "war": 1, "foiled": 1, "deed_spare": 1, "path_charm": 1, "_people": 6, "_mins": 32.9002609477749, "_paydays": 9, "_cash": 21, "_feynman": 1 }
+    日志：2027-01-02_14-33-05_seed1_plain.log
+    手：现实 55 分钟，游戏里 33 分钟（暂停着 40%，停了 180 次）　拖卡和拉线 882 次，每次隔 3.7 秒现实时间　忘事 0 次　走神 20 次
+  plain 世界 2：win，34 分钟，第 11 段，{ "dug": 102, "probes": 78, "$case": 5, "+item": 20, "-item": 31, "$out": 197, "tailed": 1, "exposed": 20, "ropes": 20, "reborn": 2, "cleaned": 2, "taken": 100, "taken_item": 42, "$account": 75, "$job": 21, "taken_place": 19, "lines": 2, "taken_person": 39, "recruited": 6, "bought": 13, "managed": 9, "+goods": 50, "src_info": 11, "worked": 52, "trained": 6, "src_parts": 15, "-goods": 42, "deed_make": 14, "shop_plot": 6, "crafted": 14, "made_idkit": 1, "$sale": 36, "market": 15, "stored": 62, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 7, "$build": 40, "$cover": 81, "unpaid": 2, "$marked": 47, "income": 23, "alarm": 16, "$washed": 37, "washed": 37, "identified": 24, "sent_off": 19, "titled": 29, "rivals": 7, "grown": 17, "regrown": 11, "covered": 12, "offloaded": 6, "$offload": 30, "deed_vice": 6, "path_cold": 4, "mood_cold": 3, "shopped": 4, "$shop": 4, "sold_dear": 3, "order": 3, "buzz": 5, "port": 6, "$income": 12, "snatched": 5, "deed_rescue": 5, "path_charm": 0, "mood_charm": 6, "freed": 5, "first_shop_force.force": 1, "path_calm": 0, "mood_calm": 1, "shop_force": 8, "hq_2": 1, "plan_1": 1, "_hq2": 26, "src_chem": 6, "buzz_spent": 8, "buzz_won": 1, "buzz_won_hoard": 1, "$buzz": 8, "sheltered": 3, "org_waits": 3, "_full": 30, "_full_stage": 11, "stood_down": 1, "org_sold": 2, "deed_spare": 3, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 34, "_people": 7, "_mins": 34.4307801292789, "_paydays": 9, "_cash": 27, "_feynman": 1 }
+    日志：2027-01-02_14-33-18_seed2_plain.log
+    手：现实 57 分钟，游戏里 34 分钟（暂停着 39%，停了 203 次）　拖卡和拉线 916 次，每次隔 3.7 秒现实时间　忘事 0 次　走神 13 次
+  plain 世界 2：win，36 分钟，第 11 段，{ "dug": 104, "probes": 82, "$case": 5, "+item": 32, "-item": 39, "$out": 237, "tailed": 1, "exposed": 27, "ropes": 27, "reborn": 2, "cleaned": 2, "taken": 103, "taken_item": 42, "$account": 74, "$job": 34, "taken_place": 19, "lines": 2, "taken_person": 42, "recruited": 7, "bought": 8, "managed": 9, "trained": 6, "+goods": 78, "src_info": 13, "worked": 85, "src_parts": 35, "-goods": 59, "made_idkit": 1, "deed_make": 23, "shop_plot": 17, "crafted": 23, "$sale": 34, "market": 20, "stored": 88, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 7, "$build": 60, "$cover": 111, "unpaid": 4, "$marked": 57, "income": 31, "alarm": 16, "$washed": 57, "washed": 55, "identified": 22, "covered": 16, "regrown": 13, "shopped": 5, "$shop": 10, "grown": 14, "titled": 32, "rivals": 7, "sent_off": 19, "buzz": 5, "inside": 2, "hq_2": 1, "plan_1": 1, "_hq2": 17, "first_shop_plot.plot": 1, "path_calm": 0, "mood_calm": 3, "buzz_spent": 12, "buzz_part": 3, "buzz_part_safe": 1, "$buzz": 20, "offloaded": 7, "$offload": 30, "port": 8, "deed_spare": 8, "path_charm": 0, "mood_charm": 7, "$income": 15, "snatched": 5, "deed_rescue": 3, "freed": 3, "fame_charm": 1, "killed": 1, "first_shop_force.force": 1, "shop_force": 2, "org_waits": 3, "_full": 30, "_full_stage": 11, "org_sold": 2, "deed_vice": 5, "path_cold": 2, "mood_cold": 3, "sold_dear": 2, "order": 2, "sheltered": 1, "buzz_part_insider": 1, "first_shop_talk.talk": 1, "shop_talk": 4, "fame_cold": 1, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 32, "src_chem": 6, "made_ticker": 1, "first_ticker": 1, "boost_ticker": 1, "buzz_part_hoard": 1, "war": 1, "turned": 1, "stood_down": 3, "_people": 8, "_mins": 36.250439796234, "_paydays": 10, "_cash": 30, "_feynman": 1 }
+    日志：2027-01-02_14-33-32_seed2_plain.log
+    手：现实 64 分钟，游戏里 36 分钟（暂停着 43%，停了 233 次）　拖卡和拉线 1088 次，每次隔 3.5 秒现实时间　忘事 0 次　走神 21 次
+  plain 世界 3：win，30 分钟，第 11 段，{ "dug": 101, "probes": 78, "$case": 5, "+item": 35, "-item": 47, "$out": 195, "tailed": 1, "exposed": 13, "ropes": 13, "reborn": 2, "cleaned": 2, "taken": 101, "taken_item": 38, "$account": 77, "$job": 13, "taken_place": 20, "lines": 2, "taken_person": 43, "bought": 14, "recruited": 8, "managed": 11, "trained": 7, "+goods": 53, "src_parts": 34, "worked": 72, "src_info": 13, "-goods": 51, "made_idkit": 2, "deed_make": 23, "shop_plot": 18, "crafted": 23, "$sale": 40, "market": 20, "stored": 54, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 2, "_hq1": 7, "$build": 30, "$cover": 94, "unpaid": 0, "$marked": 50, "income": 24, "$washed": 49, "washed": 48, "offloaded": 7, "$offload": 31, "grown": 15, "deed_vice": 5, "path_cold": 0, "shopped": 4, "$shop": 8, "mood_cold": 3, "sold_dear": 8, "order": 2, "inside": 4, "alarm": 8, "titled": 29, "identified": 23, "red": 10, "method_kill": 10, "method_grown": 2, "deed_refine": 2, "path_calm": 0, "killed_theirs": 10, "spoils": 4, "covered": 5, "$income": 17, "buzz": 4, "first_shop_talk.talk": 1, "mood_calm": 3, "shop_talk": 5, "made_ticker": 1, "first_ticker": 1, "boost_ticker": 1, "regrown": 9, "foes": 6, "sent_off": 13, "buzz_spent": 3, "buzz_won": 1, "buzz_won_relief": 1, "mood_charm": 5, "port": 2, "rivals": 1, "snatched": 3, "turned": 2, "deed_spare": 9, "path_charm": 4, "org_waits": 5, "_full": 23, "_full_stage": 11, "hq_2": 1, "plan_1": 1, "_hq2": 24, "org_sold": 2, "first_shop_plot.plot": 1, "first_idkit": 1, "hq_3": 1, "founded": 1, "surfaced": 1, "_people": 9, "_mins": 30.2952281928111, "_paydays": 8, "_cash": 36, "_feynman": 1 }
+    日志：2027-01-02_14-33-47_seed3_plain.log
+    手：现实 57 分钟，游戏里 30 分钟（暂停着 47%，停了 210 次）　拖卡和拉线 1237 次，每次隔 2.8 秒现实时间　忘事 0 次　走神 10 次
+  plain 世界 3：win，28 分钟，第 11 段，{ "dug": 98, "probes": 83, "$case": 5, "+item": 23, "-item": 26, "$out": 203, "tailed": 1, "exposed": 23, "ropes": 23, "reborn": 2, "cleaned": 2, "taken": 96, "taken_item": 37, "$account": 71, "$job": 23, "taken_place": 20, "lines": 2, "taken_person": 39, "bought": 13, "+goods": 57, "src_parts": 9, "worked": 56, "recruited": 8, "managed": 6, "trained": 4, "src_info": 11, "-goods": 41, "deed_make": 15, "shop_plot": 10, "crafted": 15, "stored": 85, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 8, "$build": 58, "$sale": 7, "market": 7, "grown": 15, "titled": 24, "$cover": 61, "unpaid": 7, "$marked": 44, "income": 22, "$washed": 44, "washed": 44, "identified": 15, "sent_off": 14, "inside": 2, "covered": 9, "regrown": 9, "port": 8, "$income": 18, "offloaded": 6, "$offload": 32, "alarm": 9, "rivals": 7, "buzz": 3, "red": 8, "method_kill": 8, "method_grown": 2, "deed_refine": 2, "path_calm": 0, "mood_calm": 3, "killed_theirs": 8, "spoils": 2, "snatched": 3, "frozen": 5, "foes": 6, "deed_spare": 8, "path_charm": 1, "buzz_spent": 3, "buzz_part": 1, "buzz_part_safe": 1, "$buzz": 3, "org_waits": 2, "_full": 21, "_full_stage": 11, "org_sold": 1, "mood_charm": 3, "hq_2": 1, "plan_1": 1, "_hq2": 22, "stood_down": 1, "buzz_won": 1, "buzz_won_relief": 1, "first_shop_force.force": 1, "shop_force": 2, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 25, "made_idkit": 1, "first_idkit": 1, "warned": 1, "first_shop_plot.plot": 1, "src_chem": 13, "made_camera": 3, "first_camera": 1, "boost_camera": 3, "first_shop_tech.tech": 1, "shop_tech": 3, "war": 1, "killed": 1, "_people": 9, "_mins": 27.7471583851379, "_paydays": 7, "_cash": 0, "_feynman": 1 }
+    日志：2027-01-02_14-34-02_seed3_plain.log
+    手：现实 48 分钟，游戏里 28 分钟（暂停着 43%，停了 156 次）　拖卡和拉线 877 次，每次隔 3.3 秒现实时间　忘事 0 次　走神 15 次
+plain     赢 6 输 0 卡住 0 / 6　用时 28–40 分钟　每局拿下 97.0 张：带人进去 1%　花现金 13%　动武 3%　每局来人 20.7　被抓走 3.7 张　长 14.7 次　欠薪 3.5 人次
+          掩护：每局暴露 20.7 次（没付上掩护费 3.5）　躲过风头 2.2　躲过狙击 1.3　组织出钱 25.0 张　洗钱 45.3 张　对手长回 10.3 个
+          方法：绑架 0.0　暗杀 3.0　狙击 0.0　清洗 0.2　学会 0.0　长级 0.7　查明死因 6/6
+          产业：挖币 0.0　制毒 0.0　消音武器 0.0　高价卖出 4.0　脱手设施 6.5
+          资金：每局进 236.5 张（委托 24.2　账户 72.2　卖东西 36.2　赎金 0.0　脱手 30.5　组织 14.3　开局 5.0　洗出 46.2）　出 210.0 张（掩护费 83.8　其余 126.2）　被追踪的进 50.3　局末剩 25.7
+          资源：素材 进 56.0 用 47.7　东西 进 26.8 用 35.8　每局 33.6 分钟，清查 9.0 次，局末 8.2 人
+          造的：行情终端 0.3　针孔相机 0.5　假护照 1.2　加工 实验室 0.0 会所 0.0 药房 0.0 军械铺 0.0 保管库 0.0　码头 0.0 暗港 5.5　假钞卖出 0.0 张
+          黑市：每局买货 4.3 件花 5.3 张　交单 1.7　氛围 恶名 1.8 达观 2.2 感召 4.0　名声 冷酷 0.2 进步 0.0 威望 0.2　费曼得到 6/6
+          热点：每局来 4.5 件　投满 0.7　没投满 1.3　投进 6.3 张　得现金 8.0 张　crypto 0/0　fight 0/0　wreck 1/2　hoard 1/2　safe 0/3　scandal 0/1　bounty 0/0　insider 0/1　debris 0/0　convoy 0/0　turf 0/0　break 0/0　relief 2/3
+          手（expert）：每局现实 57 分钟，游戏里 34 分钟（暂停着 41%，每分钟现实时间停 3.5 次）　每局拖卡和拉线 998 次，每次隔 3.4 秒现实时间、2.0 秒游戏时间
+          错（1 倍）：每局拖歪 5.8 次　挑的不是最省的 2.2 次　漏掉一类事 123.3 次　发现来人平均晚 4.7 秒
+          误差（6 局；± 后面是局与局之间的标准差，括号里是平均数的 95% 区间）：
+            通关 100%（61%–100%）
+            一局几分钟 33.56 ± 4.26（30.15–36.97）
+            每分钟进账 7.09 ± 0.60（6.61–7.57）
+            每分钟掩护费 2.52 ± 0.58（2.06–2.98）
+            每 10 分钟来人 6.14 ± 1.76（4.73–7.55）
+            每 10 分钟暴露 6.14 ± 1.76（4.73–7.55）
+            欠掩护费人次 3.50 ± 3.45（0.74–6.26）
+            被抓走的卡 3.67 ± 2.16（1.94–5.40）
+            拿下的卡 97.00 ± 5.76（92.39–101.61）
+  特工的时间花在哪（每局 100 个特工分钟）：
+    干活 11%　闲着 36%　拿 14%　蛰伏 14%　查 11%　在地点上没干活 5%　热点 4%　对付来人 3%　带教 2%　洗钱 1%　买货 1%
+    另有待训的人每局 27 个人分钟：在受训 2，等着（没钱、没带教的、安全屋占着） 25
+  有几名特工的时候（能干活的，不算待训）：
+    特工  占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分
+       1    12%      4.2     2.87    0.00   2.87        2.87     1.67     1.67     0.48      0.31       69%      0.05      5%      2.39      0.00
+       2    37%     12.3     3.52    1.06   2.47        1.76     1.42     1.53     3.01      0.68       54%      0.33     14%      2.30      0.41
+       3    18%      6.2     7.27    2.50   4.77        2.42     3.74     4.77     0.16      0.99       39%      1.02     33%      7.27      1.08
+       4    16%      5.4     9.91    3.88   6.03        2.48     4.72     5.53     0.84      1.36       27%      1.18     33%     11.49      2.49
+       5    10%      3.3    15.74    4.99  10.75        3.15     4.69     4.18     3.31      1.84       24%      1.49     50%     15.29      3.06
+       6     4%      1.2    16.10    9.24   6.86        2.68     5.04     3.92     2.24      2.37       18%      0.81     24%      5.60      0.00
+       7     3%      1.0    12.26    7.12   5.13        1.75     2.32     1.66     5.13      3.45       10%      0.69     28%      3.31      0.00
+  各段：
+     段   占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分　平均特工
+       -2     0%      0.2     0.00    0.00   0.00        0.00     0.00     0.00     0.00      0.28       72%      0.00      0%      0.00      0.00　  1.00
+       -1     2%      0.8     3.63    0.00   3.63        3.63     1.21     3.63     0.00      0.32       68%      0.00      0%      0.00      0.00　  1.00
+        0     1%      0.4     0.00    0.00   0.00        0.00     2.79     0.00     0.00      0.53       47%      0.54     54%     27.89      0.00　  1.00
+        1     1%      0.3    12.60    0.00  12.60       12.60    -3.15     0.00     0.00      0.58       42%      0.00      0%      0.00      0.00　  1.00
+        2     2%      0.5     3.94    0.00   3.94        3.94     1.64     3.94     0.00      0.27       73%      0.00      0%      0.00      0.00　  1.00
+        3     2%      0.5     0.00    0.00   0.00        0.00     4.06     2.81     0.00      0.21       79%      0.00      0%      0.00      0.00　  1.00
+        4     7%      2.4     1.23    0.00   1.23        0.88     1.23     0.21     4.17      0.25       78%      0.00      0%      0.00      0.00　  1.39
+        5     4%      1.3     0.00    0.00   0.00        0.00     0.00     0.00     3.23      1.48       25%      0.00      0%      0.00      0.00　  2.00
+        6     3%      1.0     0.66    0.00   0.66        0.33     0.00     0.99     3.45      1.17       30%      0.00      0%      0.00      0.00　  2.00
+        7     4%      1.5     2.55    1.99   0.55        1.27     0.55     0.77     5.64      0.34       76%      0.10     10%      2.21      1.11　  2.00
+        8     3%      1.0     4.79    0.00   4.79        2.39     0.83     0.83     6.77      0.16       84%      0.33     11%      1.65      0.00　  2.00
+        9     6%      2.0     3.18    1.59   1.59        1.49     1.42     2.09     2.76      0.82       44%      0.43     12%      5.02      1.67　  2.13
+       10     9%      3.0     4.55    1.72   2.83        1.97     3.94     4.77     0.17      0.79       48%      0.46      8%      2.22      0.00　  2.31
+       11    55%     18.5    10.53    3.91   6.62        2.69     3.96     4.13     1.30      1.41       32%      1.11     38%      9.35      1.62　  3.92
+  设施（每局）：有过这种设施的局数、在手里几分钟、其中在干活的比例、做成几次
+    src_parts   6/6 局有　在手里   31.6 分钟　在干活  14%　做成  24.3 次　占   4.5 个特工分钟
+    shop_plot   6/6 局有　在手里   30.9 分钟　在干活   7%　做成  13.3 次　占   2.2 个特工分钟
+    src_info    6/6 局有　在手里   29.0 分钟　在干活   7%　做成  11.0 次　占   2.1 个特工分钟
+    port        6/6 局有　在手里   19.2 分钟　在干活   2%　做成   5.5 次　占   0.0 个特工分钟
+    src_chem    6/6 局有　在手里   18.8 分钟　在干活   5%　做成   4.2 次　占   0.9 个特工分钟
+    assembly    6/6 局有　在手里   16.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    shop_tech   6/6 局有　在手里   13.0 分钟　在干活   2%　做成   1.2 次　占   0.2 个特工分钟
+    shop_force  6/6 局有　在手里   12.0 分钟　在干活   3%　做成   2.0 次　占   0.3 个特工分钟
+    shop_talk   6/6 局有　在手里   12.0 分钟　在干活   3%　做成   2.0 次　占   0.3 个特工分钟
+    cook        5/6 局有　在手里   10.1 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    press       6/6 局有　在手里    7.5 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    club        4/6 局有　在手里    7.1 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    barracks    4/6 局有　在手里    6.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    lab         6/6 局有　在手里    6.5 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    armory      4/6 局有　在手里    4.8 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    rig         2/6 局有　在手里    4.7 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    dock        4/6 局有　在手里    4.4 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    vault       2/6 局有　在手里    3.8 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    depot       2/6 局有　在手里    1.8 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    market     做成  16.5 次　不占人
+    order      做成   1.7 次　不占人
+  每局动手（按一步算）：（没事可做） 218　take 122　build 79　recall 49　probe 49　hide 38　craft 27　identify 23　train 19　wash 18　sell 16　answer 15　pick 13　buzz 11　manage 8　offload 7　work 6　recruit 5　clear 5　buy 4　sell_org 4　use 4　guard 3　order 2　fence 1　name 1　purge 1
+RESULT: OK
+
+  plain 世界 4：win，34 分钟，第 11 段，{ "dug": 108, "probes": 77, "$case": 5, "+item": 49, "-item": 58, "$out": 180, "tailed": 1, "exposed": 48, "ropes": 48, "reborn": 4, "cleaned": 4, "taken": 98, "taken_item": 40, "$account": 70, "$job": 18, "taken_place": 20, "taken_person": 38, "recruited": 8, "trained": 6, "lines": 2, "bought": 11, "managed": 9, "+goods": 89, "src_parts": 49, "worked": 125, "src_info": 34, "-goods": 84, "made_idkit": 2, "deed_make": 40, "shop_plot": 20, "crafted": 40, "stored": 95, "death_known": 1, "built": 4, "hq_1": 1, "plan_0": 1, "_tier": 4, "_hq1": 8, "$build": 60, "$sale": 43, "sold_dear": 4, "market": 22, "made_burner": 1, "$cover": 66, "unpaid": 13, "$marked": 59, "income": 26, "deed_vice": 2, "shopped": 5, "$shop": 7, "order": 2, "$washed": 55, "offloaded": 5, "$offload": 22, "grown": 18, "alarm": 16, "identified": 31, "sent_off": 20, "titled": 36, "rivals": 15, "washed": 54, "covered": 11, "first_shop_tech.tech": 1, "path_calm": 0, "shop_tech": 11, "inside": 1, "buzz": 5, "regrown": 9, "first_shop_force.force": 1, "mood_calm": 2, "shop_force": 4, "hq_2": 1, "plan_1": 1, "_hq2": 19, "first_shop_plot.plot": 1, "made_ransom": 3, "first_ransom": 1, "boost_ransom": 3, "first_shop_talk.talk": 1, "shop_talk": 5, "snatched": 10, "turned": 2, "red": 13, "method_kill": 13, "method_grown": 2, "deed_refine": 2, "killed_theirs": 13, "spoils": 3, "foes": 10, "hq_3": 1, "founded": 1, "surfaced": 1, "made_ticker": 1, "first_ticker": 1, "_hq3": 23, "boost_ticker": 1, "deed_spare": 14, "path_charm": 3, "mood_charm": 6, "vaults": 1, "+bars": 1, "$income": 5, "war": 5, "buzz_spent": 3, "buzz_won": 1, "buzz_won_relief": 1, "fame_charm": 1, "sheltered": 9, "killed": 4, "deed_rescue": 2, "freed": 2, "blasted": 1, "warned": 3, "foiled": 3, "first_idkit": 1, "hq_4": 1, "_hq4": 30, "port": 2, "_people": 7, "_mins": 33.8946667362571, "_paydays": 9, "_cash": 37, "_feynman": 1 }
+    日志：2027-01-02_14-32-47_seed4_plain.log
+    手：现实 65 分钟，游戏里 34 分钟（暂停着 48%，停了 239 次）　拖卡和拉线 1285 次，每次隔 3.0 秒现实时间　忘事 0 次　走神 23 次
+  plain 世界 4：win，35 分钟，第 11 段，{ "dug": 119, "probes": 96, "$case": 5, "+item": 67, "-item": 68, "$out": 220, "tailed": 1, "exposed": 18, "ropes": 18, "reborn": 6, "cleaned": 6, "taken": 92, "taken_item": 42, "$account": 85, "$job": 15, "taken_place": 20, "taken_person": 30, "recruited": 9, "trained": 6, "lines": 2, "bought": 9, "managed": 8, "+goods": 130, "src_parts": 63, "worked": 170, "src_info": 36, "-goods": 121, "made_idkit": 5, "deed_make": 56, "shop_plot": 35, "crafted": 56, "stored": 90, "death_known": 1, "built": 4, "hq_1": 1, "plan_0": 1, "_tier": 4, "_hq1": 8, "$build": 60, "$sale": 61, "sold_dear": 15, "market": 31, "$cover": 98, "unpaid": 1, "$marked": 66, "income": 26, "deed_vice": 2, "shopped": 4, "$shop": 7, "order": 1, "$washed": 66, "offloaded": 5, "$offload": 20, "grown": 14, "alarm": 15, "washed": 65, "identified": 23, "titled": 29, "rivals": 9, "covered": 8, "made_burner": 1, "first_burner": 1, "path_calm": 4, "shop_tech": 12, "first_shop_tech.tech": 1, "mood_calm": 2, "sent_off": 16, "buzz": 5, "regrown": 9, "src_chem": 7, "hq_2": 1, "plan_1": 1, "_hq2": 19, "buzz_spent": 3, "buzz_part": 2, "buzz_part_scandal": 1, "$buzz": 5, "first_shop_plot.plot": 1, "made_molotov": 1, "first_molotov": 1, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 23, "warned": 8, "buzz_part_insider": 1, "sheltered": 3, "war": 8, "snatched": 4, "deed_spare": 7, "path_charm": 6, "mood_charm": 2, "turned": 1, "port": 8, "blasted": 1, "first_idkit": 1, "first_shop_talk.talk": 1, "shop_talk": 9, "made_ransom": 5, "first_ransom": 1, "made_ticker": 2, "first_ticker": 1, "boost_ransom": 5, "boost_ticker": 1, "stood_down": 2, "buzz_won": 1, "buzz_won_relief": 1, "hq_4": 1, "_hq4": 33, "$income": 3, "vaults": 1, "+bars": 1, "_people": 10, "_mins": 35.28687661479, "_paydays": 9, "_cash": 39, "_feynman": 1 }
+    日志：2027-01-02_14-33-05_seed4_plain.log
+    手：现实 62 分钟，游戏里 35 分钟（暂停着 43%，停了 220 次）　拖卡和拉线 1203 次，每次隔 3.1 秒现实时间　忘事 0 次　走神 15 次
+  plain 世界 5：lose，30 分钟，第 11 段，{ "dug": 84, "probes": 78, "$case": 5, "+item": 27, "-item": 31, "$out": 86, "tailed": 1, "exposed": 12, "ropes": 12, "reborn": 2, "cleaned": 2, "taken": 54, "taken_item": 20, "$account": 30, "$job": 10, "taken_place": 17, "lines": 2, "taken_person": 17, "bought": 5, "recruited": 2, "managed": 2, "trained": 1, "+goods": 45, "src_info": 6, "worked": 58, "src_parts": 33, "-goods": 42, "made_idkit": 1, "deed_make": 17, "shop_plot": 17, "crafted": 17, "$sale": 23, "market": 16, "stored": 48, "death_known": 1, "built": 2, "hq_1": 1, "plan_0": 1, "_tier": 2, "_hq1": 7, "made_burner": 1, "$build": 30, "$cover": 36, "unpaid": 2, "$marked": 8, "income": 12, "made_keycard": 1, "offloaded": 2, "$offload": 8, "regrown": 10, "shopped": 1, "$shop": 0, "$washed": 8, "washed": 8, "grown": 6, "titled": 8, "alarm": 7, "hq_2": 1, "plan_1": 1, "_hq2": 16, "identified": 6, "buzz": 4, "covered": 4, "$income": 4, "buzz_spent": 8, "buzz_won": 2, "buzz_won_wreck": 1, "mood_calm": 1, "sold_dear": 1, "rivals": 5, "port": 2, "sent_off": 5, "deed_spare": 5, "path_charm": 2, "mood_charm": 2, "buzz_won_relief": 1, "snatched": 3, "killed": 1, "_people": 1, "_mins": 29.6485098111937, "_paydays": 8, "_cash": 2, "_feynman": 0 }
+    日志：2027-01-02_14-33-21_seed5_plain.log
+    手：现实 40 分钟，游戏里 30 分钟（暂停着 26%，停了 113 次）　拖卡和拉线 433 次，每次隔 5.6 秒现实时间　忘事 0 次　走神 11 次
+  plain 世界 5：win，35 分钟，第 11 段，{ "dug": 139, "probes": 115, "$case": 5, "+item": 35, "-item": 47, "$out": 262, "tailed": 1, "exposed": 30, "ropes": 30, "reborn": 3, "cleaned": 3, "taken": 101, "taken_item": 40, "$account": 74, "$job": 24, "taken_place": 20, "lines": 2, "taken_person": 41, "bought": 17, "recruited": 9, "managed": 12, "trained": 8, "+goods": 85, "src_info": 19, "worked": 89, "src_parts": 27, "-goods": 75, "made_idkit": 2, "deed_make": 25, "shop_plot": 15, "crafted": 25, "$sale": 35, "market": 18, "stored": 57, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 2, "_hq1": 7, "$build": 30, "grown": 16, "$cover": 104, "unpaid": 8, "$marked": 60, "income": 32, "offloaded": 9, "$offload": 45, "titled": 27, "$income": 20, "regrown": 14, "$washed": 59, "washed": 59, "alarm": 15, "identified": 24, "rivals": 13, "sent_off": 28, "deed_spare": 15, "path_charm": 0, "mood_charm": 12, "port": 11, "buzz": 4, "buzz_spent": 16, "buzz_part": 1, "buzz_part_wreck": 1, "$buzz": 13, "covered": 9, "org_waits": 10, "_full": 20, "_full_stage": 11, "org_sold": 5, "buzz_won": 2, "buzz_won_hoard": 1, "mood_cold": 1, "snatched": 5, "frozen": 5, "fame_charm": 2, "sold_dear": 3, "deed_rescue": 2, "freed": 2, "shopped": 3, "$shop": 10, "hq_2": 1, "plan_1": 1, "_hq2": 30, "first_shop_plot.plot": 1, "path_calm": 2, "made_burner": 2, "first_burner": 1, "mood_calm": 3, "shop_tech": 5, "src_chem": 6, "vaults": 1, "+bars": 2, "first_shop_tech.tech": 1, "first_shop_talk.talk": 1, "shop_talk": 2, "first_idkit": 1, "made_camera": 2, "first_camera": 1, "fame_calm": 1, "boost_camera": 2, "buzz_won_relief": 1, "deed_vice": 1, "path_cold": 2, "first_shop_force.force": 1, "shop_force": 3, "made_fake": 1, "press": 1, "$fake": 2, "hq_3": 1, "founded": 1, "surfaced": 1, "_people": 9, "_mins": 35.1464326098481, "_paydays": 10, "_cash": 15, "_feynman": 1 }
+    日志：2027-01-02_14-33-30_seed5_plain.log
+    手：现实 65 分钟，游戏里 35 分钟（暂停着 46%，停了 236 次）　拖卡和拉线 1282 次，每次隔 3.0 秒现实时间　忘事 0 次　走神 9 次
+  plain 世界 6：win，32 分钟，第 11 段，{ "dug": 90, "probes": 76, "$case": 5, "+item": 22, "-item": 31, "$out": 162, "tailed": 1, "exposed": 15, "ropes": 15, "reborn": 5, "cleaned": 5, "taken": 91, "taken_item": 40, "$account": 89, "$job": 24, "taken_place": 19, "taken_person": 32, "recruited": 8, "lines": 2, "trained": 7, "+goods": 25, "src_parts": 9, "worked": 39, "managed": 9, "src_info": 6, "-goods": 25, "made_idkit": 1, "deed_make": 13, "shop_plot": 5, "crafted": 12, "stored": 52, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 2, "_hq1": 8, "$build": 30, "$sale": 8, "market": 8, "grown": 14, "$cover": 88, "unpaid": 0, "$marked": 51, "income": 27, "alarm": 14, "$washed": 50, "washed": 50, "bought": 8, "titled": 23, "offloaded": 8, "$offload": 35, "shopped": 6, "$shop": 6, "$income": 18, "covered": 9, "identified": 14, "sent_off": 11, "deed_spare": 3, "path_charm": 2, "mood_charm": 3, "rivals": 5, "buzz": 4, "regrown": 8, "hq_2": 1, "plan_1": 1, "_hq2": 23, "first_shop_force.force": 1, "path_calm": 2, "mood_calm": 3, "shop_force": 6, "first_shop_tech.tech": 1, "shop_tech": 1, "first_shop_plot.plot": 1, "src_chem": 10, "made_molotov": 1, "first_molotov": 1, "made_gas": 1, "first_gas": 1, "first_cook.talk": 1, "cook": 1, "stood_down": 3, "org_waits": 5, "_full": 27, "_full_stage": 11, "org_sold": 2, "drilled": 1, "barracks": 1, "buzz_spent": 0, "buzz_won": 1, "buzz_won_safe": 1, "deed_vice": 1, "path_cold": 0, "mood_cold": 1, "hq_3": 1, "founded": 1, "surfaced": 1, "_people": 9, "_mins": 32.0186033848993, "_paydays": 8, "_cash": 67, "_feynman": 1 }
+    日志：2027-01-02_14-33-48_seed6_plain.log
+    手：现实 58 分钟，游戏里 32 分钟（暂停着 44%，停了 177 次）　拖卡和拉线 1221 次，每次隔 2.8 秒现实时间　忘事 0 次　走神 15 次
+  plain 世界 6：lose，17 分钟，第 11 段，{ "dug": 46, "probes": 38, "$case": 5, "+item": 13, "-item": 16, "$out": 50, "tailed": 1, "exposed": 8, "ropes": 8, "reborn": 2, "cleaned": 2, "$job": 9, "taken": 34, "taken_item": 12, "$account": 22, "taken_place": 11, "taken_person": 11, "recruited": 1, "lines": 1, "bought": 9, "managed": 2, "trained": 1, "+goods": 15, "src_parts": 9, "worked": 20, "src_info": 6, "-goods": 9, "made_idkit": 1, "deed_make": 5, "shop_plot": 5, "crafted": 5, "made_burner": 1, "$sale": 9, "market": 2, "stored": 20, "death_known": 1, "built": 1, "hq_1": 1, "plan_0": 1, "_tier": 1, "_hq1": 7, "$build": 10, "$cover": 15, "unpaid": 1, "$marked": 3, "income": 6, "deed_vice": 2, "shopped": 1, "$shop": 0, "alarm": 4, "sold_dear": 1, "order": 1, "$washed": 3, "washed": 3, "identified": 8, "sent_off": 5, "grown": 4, "titled": 9, "$income": 3, "regrown": 5, "offloaded": 1, "$offload": 3, "covered": 1, "rivals": 1, "buzz": 1, "red": 1, "method_kill": 1, "method_grown": 1, "deed_refine": 1, "path_calm": 3, "killed_theirs": 1, "spoils": 1, "snatched": 2, "turned": 1, "foes": 2, "found": 1, "_people": 1, "_mins": 16.5906178372723, "_paydays": 4, "_cash": 4, "_feynman": 0 }
+    日志：2027-01-02_14-34-02_seed6_plain.log
+    手：现实 24 分钟，游戏里 17 分钟（暂停着 32%，停了 78 次）　拖卡和拉线 274 次，每次隔 5.3 秒现实时间　忘事 0 次　走神 4 次
+plain     赢 4 输 2 卡住 0 / 6　用时 32–35 分钟　每局拿下 78.3 张：带人进去 0%　花现金 12%　动武 2%　每局来人 21.8　被抓走 4.0 张　长 12.0 次　欠薪 4.2 人次
+          掩护：每局暴露 21.8 次（没付上掩护费 4.2）　躲过风头 3.7　躲过狙击 2.0　组织出钱 21.5 张　洗钱 39.8 张　对手长回 9.2 个
+          方法：绑架 0.0　暗杀 2.3　狙击 0.0　清洗 0.0　学会 0.0　长级 0.5　查明死因 6/6
+          产业：挖币 0.0　制毒 0.2　消音武器 0.0　高价卖出 4.0　脱手设施 5.0
+          资金：每局进 187.7 张（委托 16.7　账户 61.7　卖东西 29.8　赎金 0.0　脱手 22.2　组织 8.8　开局 5.0　洗出 40.2）　出 160.0 张（掩护费 67.8　其余 92.2）　被追踪的进 41.2　局末剩 27.3
+          资源：素材 进 64.8 用 59.3　东西 进 35.5 用 41.8　每局 30.4 分钟，清查 8.0 次，局末 6.2 人
+          造的：一次性手机 1.0　燃烧瓶 0.3　门禁卡 0.2　行情终端 0.5　针孔相机 0.3　假护照 2.0　勒索软件 1.3　催泪瓦斯 0.2　假钞 0.2　加工 实验室 0.0 会所 0.0 药房 0.0 军械铺 0.0 保管库 0.0　码头 0.0 暗港 3.8　假钞卖出 0.3 张
+          黑市：每局买货 3.3 件花 5.0 张　交单 0.7　氛围 恶名 0.3 达观 1.8 感召 4.2　名声 冷酷 0.0 进步 0.2 威望 0.5　费曼得到 4/6
+          热点：每局来 3.8 件　投满 1.2　没投满 0.5　投进 5.0 张　得现金 3.0 张　crypto 0/0　fight 0/0　wreck 1/2　hoard 1/1　safe 1/1　scandal 0/1　bounty 0/0　insider 0/1　debris 0/0　convoy 0/0　turf 0/0　break 0/0　relief 4/4
+          手（expert）：每局现实 52 分钟，游戏里 30 分钟（暂停着 42%，每分钟现实时间停 3.4 次）　每局拖卡和拉线 950 次，每次隔 3.3 秒现实时间、1.9 秒游戏时间
+          错（1 倍）：每局拖歪 8.3 次　挑的不是最省的 3.7 次　漏掉一类事 109.5 次　发现来人平均晚 4.5 秒
+          误差（6 局；± 后面是局与局之间的标准差，括号里是平均数的 95% 区间）：
+            通关 67%（30%–90%）
+            一局几分钟 30.43 ± 7.11（24.74–36.12）
+            每分钟进账 5.84 ± 2.17（4.11–7.58）
+            每分钟掩护费 2.09 ± 0.88（1.39–2.79）
+            每 10 分钟来人 6.89 ± 3.90（3.77–10.01）
+            每 10 分钟暴露 6.89 ± 3.90（3.77–10.01）
+            欠掩护费人次 4.17 ± 5.19（0.01–8.32）
+            被抓走的卡 4.00 ± 3.41（1.27–6.73）
+            拿下的卡 78.33 ± 27.59（56.26–100.41）
+  特工的时间花在哪（每局 96 个特工分钟）：
+    干活 15%　闲着 36%　拿 12%　查 11%　蛰伏 10%　在地点上没干活 7%　热点 3%　对付来人 2%　带教 2%　洗钱 2%
+    另有待训的人每局 23 个人分钟：在受训 2，等着（没钱、没带教的、安全屋占着） 21
+  有几名特工的时候（能干活的，不算待训）：
+    特工  占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分
+       1    13%      3.8     2.85    0.22   2.63        2.85     1.66     1.62     0.00      0.29       71%      0.19     19%      4.38      0.44
+       2    45%     13.8     3.19    1.03   2.16        1.59     1.76     2.45     2.57      0.69       55%      0.29     13%      2.78      0.24
+       3    12%      3.6     7.76    3.31   4.45        2.59     3.54     5.05     0.55      0.88       42%      1.54     44%     12.86      3.21
+       4     4%      1.2    11.24    0.84  10.40        2.81     3.93     4.50     1.55      1.75       23%      0.72     37%      5.62      0.00
+       5     8%      2.4    11.33    4.44   6.89        2.27     4.71     4.23     1.64      2.00       22%      1.46     46%     10.92      0.00
+       6     8%      2.3    12.03    3.02   9.00        2.00     3.74     5.98     3.96      2.13       20%      1.56     44%     18.00      5.04
+       7     8%      2.6    10.49    5.31   5.18        1.50     3.69     3.82    10.55      2.18       19%      1.36     38%     16.19      5.18
+       8     2%      0.6     9.57    7.17   2.39        1.20     0.60     0.00     4.18      4.85        0%      0.70      0%      0.00      0.00
+  各段：
+     段   占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分　平均特工
+       -2     0%      0.1     0.00    0.00   0.00        0.00     0.00     0.00     0.00      0.00      100%      0.00      0%      0.00      0.00　  1.00
+       -1     3%      0.9     3.45    0.00   3.45        3.45     1.15     3.45     0.00      0.38       62%      0.00      0%      0.00      0.00　  1.00
+        0     1%      0.3     0.00    0.00   0.00        0.00     3.31     0.00     0.00      0.41       59%      0.69     69%     33.14      0.00　  1.00
+        1     1%      0.3    11.09    0.00  11.09       11.09    -4.43     0.55     0.00      0.58       42%      0.00      0%      0.00      0.00　  1.00
+        2     2%      0.5     5.19    0.00   5.19        5.19     2.27     3.90     0.00      0.23       77%      0.00      0%      0.00      0.00　  1.00
+        3     2%      0.5     0.00    0.00   0.00        0.00     5.41     0.00     0.00      0.29       71%      0.00      0%      0.00      0.00　  1.00
+        4     7%      2.2     1.21    0.00   1.21        0.71     1.14     0.38     5.61      0.30       77%      0.00      0%      0.00      0.00　  1.70
+        5     4%      1.4     0.00    0.00   0.00        0.00     0.00     0.00     2.93      1.46       25%      0.00      0%      0.00      0.00　  2.00
+        6     4%      1.1     0.44    0.00   0.44        0.22     0.00     0.88     2.80      1.29       30%      0.00      0%      0.00      0.00　  2.00
+        7     5%      1.5     3.66    2.22   1.44        1.83     1.22     1.66     3.99      0.66       57%      0.00      0%      0.00      0.00　  2.00
+        8     3%      0.9     3.95    0.00   3.95        1.97     1.61     1.61     5.74      0.30       77%      0.18      6%      3.59      0.00　  2.00
+        9     7%      2.1     4.47    2.00   2.47        2.12     2.08     4.39     2.08      0.78       47%      0.01      0%      0.00      0.00　  2.10
+       10    10%      3.0     5.13    1.67   3.46        2.16     4.29     5.24     0.33      0.70       52%      0.52     28%     10.04      1.67　  2.37
+       11    51%     15.6     9.01    3.54   5.46        2.05     3.24     3.96     3.03      1.56       34%      1.30     42%     11.20      2.35　  4.40
+  设施（每局）：有过这种设施的局数、在手里几分钟、其中在干活的比例、做成几次
+    src_info    6/6 局有　在手里   28.1 分钟　在干活  12%　做成  17.8 次　占   3.3 个特工分钟
+    shop_plot   6/6 局有　在手里   27.9 分钟　在干活  10%　做成  16.2 次　占   2.7 个特工分钟
+    src_parts   6/6 局有　在手里   27.5 分钟　在干活  21%　做成  31.7 次　占   5.7 个特工分钟
+    src_chem    6/6 局有　在手里   18.2 分钟　在干活   4%　做成   3.8 次　占   0.8 个特工分钟
+    cook        6/6 局有　在手里   16.1 分钟　在干活   0%　做成   0.2 次　占   0.1 个特工分钟
+    assembly    6/6 局有　在手里   14.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    shop_tech   5/6 局有　在手里   13.0 分钟　在干活   6%　做成   4.8 次　占   0.8 个特工分钟
+    shop_force  5/6 局有　在手里   10.0 分钟　在干活   4%　做成   2.2 次　占   0.4 个特工分钟
+    club        5/6 局有　在手里    9.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    port        4/6 局有　在手里    8.4 分钟　在干活   4%　做成   3.8 次　占   0.0 个特工分钟
+    dock        4/6 局有　在手里    8.3 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    shop_talk   4/6 局有　在手里    7.7 分钟　在干活   6%　做成   2.7 次　占   0.4 个特工分钟
+    exchange    2/6 局有　在手里    7.2 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    press       3/6 局有　在手里    7.1 分钟　在干活   1%　做成   0.2 次　占   0.1 个特工分钟
+    barracks    4/6 局有　在手里    6.6 分钟　在干活   1%　做成   0.2 次　占   0.1 个特工分钟
+    rig         4/6 局有　在手里    5.9 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    depot       2/6 局有　在手里    3.7 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    vault       4/6 局有　在手里    3.4 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    armory      1/6 局有　在手里    3.2 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    pharmacy    1/6 局有　在手里    1.0 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    lab         1/6 局有　在手里    0.7 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    market     做成  16.2 次　不占人
+    order      做成   0.7 次　不占人
+  每局动手（按一步算）：（没事可做） 204　take 98　build 62　probe 51　recall 38　craft 32　hide 26　wash 20　identify 19　train 17　sell 15　answer 14　offload 12　clear 12　pick 11　buzz 9　use 9　manage 7　work 7　sell_org 6　buy 3　guard 3　recruit 2　fence 1　name 1　order 1　purge 0
+RESULT: OK
+
+  plain 世界 7：win，29 分钟，第 11 段，{ "dug": 108, "probes": 76, "$case": 5, "+item": 15, "-item": 22, "$out": 170, "tailed": 1, "exposed": 28, "ropes": 28, "reborn": 3, "cleaned": 3, "taken": 97, "taken_item": 38, "$account": 71, "$job": 27, "taken_place": 20, "lines": 2, "taken_person": 39, "recruited": 3, "managed": 11, "trained": 3, "+goods": 13, "src_info": 6, "worked": 15, "src_parts": 7, "-goods": 4, "made_idkit": 1, "deed_make": 2, "shop_plot": 2, "crafted": 2, "stored": 84, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 8, "$build": 60, "$sale": 26, "market": 5, "grown": 15, "$cover": 61, "unpaid": 5, "$marked": 54, "income": 20, "$washed": 42, "washed": 42, "identified": 32, "titled": 37, "regrown": 8, "hq_2": 1, "plan_1": 1, "_hq2": 15, "alarm": 12, "covered": 8, "sent_off": 21, "vaults": 1, "+bars": 2, "bought": 9, "red": 11, "foes": 7, "sold_dear": 3, "buzz": 3, "method_kill": 10, "method_grown": 2, "deed_refine": 2, "path_calm": 0, "mood_calm": 2, "killed_theirs": 10, "spoils": 3, "snatched": 7, "frozen": 6, "deed_spare": 12, "path_charm": 9, "mood_charm": 2, "$income": 8, "buzz_spent": 0, "buzz_part": 1, "buzz_part_safe": 1, "$buzz": 1, "turned": 4, "shopped": 2, "$shop": 3, "offloaded": 3, "$offload": 14, "rivals": 5, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 25, "warned": 1, "foiled": 1, "order": 1, "_people": 5, "_mins": 28.7042267140027, "_paydays": 7, "_cash": 24, "_feynman": 1 }
+    日志：2027-01-02_14-32-47_seed7_plain.log
+    手：现实 48 分钟，游戏里 29 分钟（暂停着 40%，停了 166 次）　拖卡和拉线 801 次，每次隔 3.6 秒现实时间　忘事 0 次　走神 8 次
+  plain 世界 7：win，36 分钟，第 11 段，{ "dug": 142, "probes": 104, "$case": 5, "+item": 59, "-item": 69, "$out": 249, "tailed": 1, "exposed": 25, "ropes": 25, "reborn": 6, "cleaned": 6, "taken": 101, "taken_item": 39, "$account": 80, "$job": 32, "taken_place": 21, "taken_person": 41, "lines": 2, "recruited": 11, "managed": 10, "trained": 6, "+goods": 127, "src_info": 32, "worked": 160, "src_parts": 64, "-goods": 114, "made_idkit": 5, "deed_make": 51, "shop_plot": 28, "crafted": 51, "stored": 95, "death_known": 1, "built": 4, "hq_1": 1, "plan_0": 1, "_tier": 4, "_hq1": 8, "$build": 60, "$sale": 55, "market": 28, "grown": 15, "$cover": 91, "unpaid": 6, "$marked": 57, "income": 27, "$washed": 57, "washed": 56, "identified": 38, "bought": 14, "titled": 43, "regrown": 15, "alarm": 11, "hq_2": 1, "plan_1": 1, "_hq2": 14, "sent_off": 28, "snatched": 10, "deed_rescue": 1, "path_charm": 7, "mood_charm": 4, "freed": 1, "deed_spare": 17, "covered": 7, "vaults": 1, "+bars": 2, "sold_dear": 9, "turned": 3, "buzz": 4, "$income": 13, "offloaded": 6, "$offload": 30, "deed_vice": 2, "path_cold": 0, "shopped": 3, "$shop": 7, "mood_cold": 1, "order": 1, "first_shop_plot.plot": 1, "path_calm": 0, "mood_calm": 3, "buzz_spent": 3, "buzz_part": 1, "buzz_part_scandal": 1, "$buzz": 5, "first_idkit": 1, "first_shop_talk.talk": 1, "shop_talk": 14, "src_chem": 4, "frozen": 5, "first_shop_force.force": 1, "shop_force": 9, "killed": 2, "rivals": 7, "inside": 1, "made_camera": 1, "first_camera": 1, "boost_camera": 1, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 25, "warned": 8, "war": 6, "hq_4": 1, "_hq4": 29, "port": 9, "buzz_won": 1, "buzz_won_relief": 1, "made_armor": 1, "first_armor": 1, "foiled": 2, "made_ticker": 3, "first_ticker": 1, "boost_ticker": 1, "_people": 13, "_mins": 36.0622527305825, "_paydays": 9, "_cash": 27, "_feynman": 1 }
+    日志：2027-01-02_14-32-59_seed7_plain.log
+    手：现实 69 分钟，游戏里 36 分钟（暂停着 48%，停了 260 次）　拖卡和拉线 1285 次，每次隔 3.2 秒现实时间　忘事 0 次　走神 19 次
+  plain 世界 8：win，32 分钟，第 11 段，{ "dug": 95, "probes": 81, "$case": 5, "+item": 25, "-item": 39, "$out": 188, "tailed": 1, "exposed": 12, "ropes": 12, "reborn": 4, "cleaned": 4, "taken": 87, "taken_item": 36, "$account": 61, "$job": 30, "taken_place": 18, "taken_person": 33, "bought": 9, "recruited": 8, "lines": 2, "managed": 9, "trained": 7, "+goods": 42, "src_parts": 35, "worked": 61, "src_info": 7, "-goods": 38, "made_idkit": 1, "deed_make": 19, "shop_plot": 15, "crafted": 19, "stored": 61, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "$build": 38, "_tier": 3, "_hq1": 8, "$sale": 41, "sold_dear": 4, "market": 18, "$cover": 107, "unpaid": 0, "$marked": 48, "income": 32, "shopped": 6, "$shop": 11, "grown": 17, "titled": 20, "regrown": 7, "$washed": 38, "washed": 38, "alarm": 10, "identified": 14, "inside": 1, "sent_off": 10, "deed_spare": 2, "path_charm": 0, "mood_charm": 3, "buzz": 4, "offloaded": 6, "$offload": 30, "covered": 5, "$income": 25, "org_waits": 2, "_full": 19, "_full_stage": 11, "hq_2": 1, "plan_1": 1, "_hq2": 19, "org_sold": 1, "buzz_spent": 0, "buzz_part": 2, "buzz_part_safe": 1, "$buzz": 5, "snatched": 4, "blasted": 1, "first_shop_plot.plot": 1, "path_calm": 2, "mood_calm": 1, "first_shop_talk.talk": 1, "shop_talk": 4, "rivals": 2, "deed_rescue": 3, "freed": 3, "vaults": 1, "+bars": 2, "buzz_part_scandal": 1, "order": 1, "deed_vice": 1, "path_cold": 2, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 32, "_people": 8, "_mins": 32.0620903373287, "_paydays": 8, "_cash": 47, "_feynman": 1 }
+    日志：2027-01-02_14-33-22_seed8_plain.log
+    手：现实 64 分钟，游戏里 32 分钟（暂停着 50%，停了 243 次）　拖卡和拉线 1423 次，每次隔 2.7 秒现实时间　忘事 0 次　走神 20 次
+  plain 世界 8：win，42 分钟，第 11 段，{ "dug": 93, "probes": 76, "$case": 5, "+item": 65, "-item": 78, "$out": 266, "tailed": 1, "exposed": 14, "ropes": 14, "reborn": 3, "cleaned": 3, "taken": 92, "taken_item": 37, "$account": 63, "$job": 51, "taken_place": 18, "taken_person": 37, "bought": 12, "recruited": 11, "lines": 2, "managed": 10, "trained": 11, "+goods": 124, "src_parts": 68, "worked": 168, "src_info": 11, "-goods": 109, "made_idkit": 1, "deed_make": 53, "shop_plot": 26, "crafted": 48, "stored": 96, "death_known": 1, "built": 4, "hq_1": 1, "plan_0": 1, "_tier": 4, "_hq1": 8, "$build": 60, "$sale": 99, "market": 33, "$cover": 130, "unpaid": 0, "$marked": 68, "income": 46, "$washed": 68, "washed": 68, "grown": 11, "deed_vice": 13, "shopped": 12, "$shop": 19, "path_cold": 2, "mood_cold": 5, "sold_dear": 10, "order": 5, "alarm": 10, "titled": 29, "stood_down": 3, "first_shop_force.force": 1, "path_calm": 6, "mood_calm": 5, "shop_force": 10, "buzz": 6, "$income": 26, "regrown": 11, "first_shop_plot.plot": 1, "made_burner": 2, "first_burner": 1, "buzz_spent": 0, "buzz_part": 1, "buzz_part_insider": 1, "$buzz": 1, "offloaded": 6, "$offload": 31, "covered": 9, "identified": 17, "hq_2": 1, "plan_1": 1, "_hq2": 22, "sheltered": 2, "snatched": 3, "killed": 1, "sent_off": 14, "deed_spare": 3, "path_charm": 0, "mood_charm": 2, "blasted": 1, "red": 9, "method_kill": 6, "method_grown": 2, "deed_refine": 2, "killed_theirs": 6, "foes": 4, "spoils": 2, "vaults": 1, "+bars": 2, "rivals": 5, "src_chem": 30, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 31, "war": 2, "deed_rescue": 1, "freed": 1, "warned": 1, "foiled": 1, "first_shop_tech.tech": 1, "shop_tech": 4, "made_stim": 2, "first_stim": 1, "shop_talk": 8, "boost_stim": 2, "first_shop_talk.talk": 1, "first_rig.tech": 1, "rig": 1, "plan_2": 1, "drilled": 1, "barracks": 1, "hq_4": 1, "_hq4": 39, "dock": 5, "first_cook.talk": 1, "cook": 4, "_people": 11, "_mins": 41.5700006385846, "_paydays": 11, "_cash": 78, "_feynman": 1 }
+    日志：2027-01-02_14-33-36_seed8_plain.log
+    手：现实 86 分钟，游戏里 42 分钟（暂停着 52%，停了 292 次）　拖卡和拉线 2151 次，每次隔 2.4 秒现实时间　忘事 0 次　走神 13 次
+  plain 世界 9：win，34 分钟，第 11 段，{ "dug": 93, "probes": 73, "$case": 5, "+item": 25, "-item": 39, "$out": 186, "tailed": 1, "exposed": 14, "ropes": 14, "reborn": 4, "cleaned": 4, "taken": 89, "taken_item": 32, "$account": 58, "$job": 24, "taken_place": 19, "taken_person": 38, "bought": 12, "recruited": 7, "lines": 2, "managed": 9, "trained": 7, "+goods": 49, "src_parts": 34, "worked": 66, "src_info": 9, "-goods": 42, "made_idkit": 1, "deed_make": 17, "shop_plot": 15, "crafted": 17, "stored": 55, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 2, "_hq1": 8, "$build": 30, "$sale": 32, "market": 11, "$cover": 78, "unpaid": 0, "$marked": 44, "income": 25, "deed_vice": 8, "shopped": 9, "$shop": 18, "sold_dear": 3, "order": 3, "regrown": 11, "$washed": 40, "washed": 40, "alarm": 11, "identified": 20, "offloaded": 5, "$offload": 15, "sent_off": 9, "grown": 12, "$income": 23, "titled": 28, "inside": 2, "path_cold": 2, "mood_cold": 2, "buzz": 4, "sheltered": 9, "covered": 9, "snatched": 3, "killed": 2, "buzz_spent": 13, "buzz_part": 2, "buzz_part_wreck": 1, "$buzz": 10, "deed_spare": 3, "path_charm": 1, "red": 4, "foes": 2, "rivals": 2, "blasted": 1, "method_kill": 2, "method_grown": 1, "deed_refine": 1, "path_calm": 0, "mood_calm": 2, "stood_down": 3, "killed_theirs": 2, "hq_2": 1, "plan_1": 1, "_hq2": 25, "buzz_part_hoard": 1, "mood_charm": 3, "buzz_won": 1, "buzz_won_relief": 1, "org_waits": 4, "_full": 31, "_full_stage": 11, "org_sold": 1, "src_chem": 6, "first_shop_force.force": 1, "shop_force": 2, "made_molotov": 2, "first_molotov": 1, "hq_3": 1, "founded": 1, "surfaced": 1, "_people": 7, "_mins": 33.6254443568408, "_paydays": 9, "_cash": 21, "_feynman": 1 }
+    日志：2027-01-02_14-34-11_seed9_plain.log
+    手：现实 52 分钟，游戏里 34 分钟（暂停着 35%，停了 169 次）　拖卡和拉线 865 次，每次隔 3.6 秒现实时间　忘事 0 次　走神 9 次
+  plain 世界 9：win，30 分钟，第 11 段，{ "dug": 81, "probes": 66, "$case": 5, "+item": 32, "-item": 45, "$out": 147, "tailed": 1, "exposed": 13, "ropes": 13, "reborn": 4, "cleaned": 4, "taken": 85, "taken_item": 32, "$account": 57, "$job": 15, "taken_place": 19, "taken_person": 34, "bought": 10, "recruited": 7, "lines": 2, "managed": 10, "trained": 7, "+goods": 57, "src_parts": 41, "worked": 78, "src_info": 14, "-goods": 50, "made_idkit": 2, "deed_make": 21, "shop_plot": 19, "crafted": 21, "stored": 52, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 2, "_hq1": 8, "$build": 30, "$sale": 45, "market": 18, "$cover": 62, "unpaid": 0, "$marked": 46, "income": 18, "deed_vice": 7, "shopped": 7, "$shop": 3, "sold_dear": 6, "order": 3, "$washed": 45, "washed": 45, "path_cold": 0, "inside": 3, "mood_cold": 3, "offloaded": 6, "$offload": 26, "grown": 12, "alarm": 11, "titled": 24, "buzz": 3, "first_shop_force.force": 1, "path_calm": 3, "mood_calm": 3, "shop_force": 2, "identified": 15, "covered": 7, "$income": 13, "regrown": 5, "sheltered": 5, "first_shop_plot.plot": 1, "first_idkit": 1, "buzz_spent": 8, "buzz_won": 2, "buzz_won_relief": 1, "mood_charm": 4, "snatched": 2, "killed": 1, "sent_off": 5, "blasted": 1, "rivals": 4, "red": 3, "deed_spare": 2, "path_charm": 2, "org_waits": 6, "_full": 23, "_full_stage": 11, "hq_2": 1, "plan_1": 1, "_hq2": 23, "org_sold": 3, "foes": 2, "method_kill": 2, "method_grown": 2, "deed_refine": 2, "killed_theirs": 2, "stood_down": 2, "buzz_won_wreck": 1, "src_chem": 2, "hq_3": 1, "founded": 1, "surfaced": 1, "_people": 7, "_mins": 29.5267297199201, "_paydays": 7, "_cash": 59, "_feynman": 1 }
+    日志：2027-01-02_14-34-21_seed9_plain.log
+    手：现实 49 分钟，游戏里 30 分钟（暂停着 40%，停了 167 次）　拖卡和拉线 897 次，每次隔 3.3 秒现实时间　忘事 0 次　走神 10 次
+plain     赢 6 输 0 卡住 0 / 6　用时 29–42 分钟　每局拿下 91.8 张：带人进去 1%　花现金 11%　动武 4%　每局来人 17.7　被抓走 4.8 张　长 13.7 次　欠薪 1.8 人次
+          掩护：每局暴露 17.7 次（没付上掩护费 1.8）　躲过风头 4.0　躲过狙击 2.7　组织出钱 28.0 张　洗钱 48.2 张　对手长回 9.5 个
+          方法：绑架 0.0　暗杀 3.3　狙击 0.0　清洗 0.0　学会 0.0　长级 1.2　查明死因 6/6
+          产业：挖币 0.2　制毒 0.7　消音武器 0.0　高价卖出 5.8　脱手设施 5.3
+          资金：每局进 243.8 张（委托 29.8　账户 65.0　卖东西 49.7　赎金 0.0　脱手 24.3　组织 18.0　开局 5.0　洗出 48.3）　出 201.0 张（掩护费 88.2　其余 112.8）　被追踪的进 52.8　局末剩 42.7
+          资源：素材 进 68.7 用 59.5　东西 进 36.8 用 48.7　每局 33.6 分钟，清查 8.5 次，局末 8.5 人
+          造的：一次性手机 0.3　燃烧瓶 0.3　行情终端 0.5　提神药 0.3　针孔相机 0.2　假护照 1.8　护甲 0.2　加工 实验室 0.0 会所 0.0 药房 0.0 军械铺 0.0 保管库 0.0　码头 0.8 暗港 1.5　假钞卖出 0.0 张
+          黑市：每局买货 6.5 件花 10.2 张　交单 2.3　氛围 恶名 1.8 达观 2.7 感召 3.0　名声 冷酷 0.0 进步 0.0 威望 0.0　费曼得到 6/6
+          热点：每局来 4.0 件　投满 0.7　没投满 1.2　投进 4.0 张　得现金 3.7 张　crypto 0/0　fight 0/0　wreck 1/2　hoard 0/1　safe 0/2　scandal 0/2　bounty 0/0　insider 0/1　debris 0/0　convoy 0/0　turf 0/0　break 0/0　relief 3/3
+          手（expert）：每局现实 61 分钟，游戏里 34 分钟（暂停着 45%，每分钟现实时间停 3.5 次）　每局拖卡和拉线 1237 次，每次隔 3.0 秒现实时间、1.6 秒游戏时间
+          错（1 倍）：每局拖歪 6.2 次　挑的不是最省的 3.5 次　漏掉一类事 114.2 次　发现来人平均晚 5.8 秒
+          误差（6 局；± 后面是局与局之间的标准差，括号里是平均数的 95% 区间）：
+            通关 100%（61%–100%）
+            一局几分钟 33.59 ± 4.74（29.80–37.39）
+            每分钟进账 7.20 ± 0.74（6.60–7.79）
+            每分钟掩护费 2.59 ± 0.53（2.17–3.01）
+            每 10 分钟来人 5.39 ± 2.48（3.41–7.38）
+            每 10 分钟暴露 5.39 ± 2.48（3.41–7.38）
+            欠掩护费人次 1.83 ± 2.86（-0.45–4.12）
+            被抓走的卡 4.83 ± 3.06（2.38–7.28）
+            拿下的卡 91.83 ± 6.15（86.92–96.75）
+  特工的时间花在哪（每局 117 个特工分钟）：
+    干活 14%　闲着 40%　拿 12%　查 9%　蛰伏 8%　在地点上没干活 6%　热点 4%　洗钱 2%　对付来人 2%　带教 2%　买货 1%
+    另有待训的人每局 27 个人分钟：在受训 2，等着（没钱、没带教的、安全屋占着） 25
+  有几名特工的时候（能干活的，不算待训）：
+    特工  占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分
+       1    12%      3.9     3.18    0.00   3.18        3.18     1.81     1.98     0.00      0.30       70%      0.06      9%      3.01      0.00
+       2    35%     11.6     2.90    0.96   1.93        1.45     1.61     1.58     3.28      0.83       49%      0.10      6%      1.29      0.29
+       3    14%      4.7     8.03    2.89   5.14        2.68     3.71     4.28     0.14      0.94       39%      0.95     37%      7.14      0.00
+       4    13%      4.3    11.79    3.04   8.76        2.95     4.44     4.90     0.58      1.51       26%      0.91     37%     11.29      1.56
+       5     9%      3.1    11.19    4.63   6.55        2.24     4.37     3.89     1.44      2.43       17%      1.07     33%      7.46      0.00
+       6     7%      2.2    12.99    4.96   8.04        2.17     3.68     4.66     6.91      1.82       27%      0.50     42%      9.01      0.00
+       7     8%      2.6    10.18    6.92   3.26        1.45     2.41     4.63     5.74      3.40       10%      1.20     37%      8.48      3.26
+       8     1%      0.3    16.33    0.00  16.33        2.04     3.57     2.04     8.16      4.42        7%      0.32     16%      5.10      0.00
+       9     1%      0.4     6.93    9.24  -2.31        0.77     0.00     0.00     6.93      4.42        0%      0.00      0%      0.00      0.00
+      11     1%      0.5    19.92    8.69  11.23        1.81     0.00     0.00    19.56      3.79        0%      0.00      0%      0.00      0.00
+  各段：
+     段   占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分　平均特工
+       -2     0%      0.1     0.00    0.00   0.00        0.00     0.00     0.00     0.00      0.13       87%      0.00      0%      0.00      0.00　  1.00
+       -1     2%      0.8     3.59    0.00   3.59        3.59     1.20     3.59     0.00      0.33       67%      0.00      0%      0.00      0.00　  1.00
+        0     1%      0.4     0.00    0.00   0.00        0.00     2.83     0.00     0.00      0.49       51%      0.66     66%     28.26      0.00　  1.00
+        1     1%      0.3    14.67    0.00  14.67       14.67    -3.67     0.00     0.00      0.48       52%      0.00      0%      0.00      0.00　  1.00
+        2     1%      0.5     4.04    0.00   4.04        4.04     2.02     4.04     0.00      0.21       79%      0.00      0%      0.00      0.00　  1.00
+        3     2%      0.5     0.00    0.00   0.00        0.00     2.56     3.83     0.00      0.19       81%      0.00      0%      0.00      0.00　  1.00
+        4     7%      2.5     1.36    0.00   1.36        0.88     1.50     0.07     5.17      0.24       78%      0.00      0%      0.00      0.00　  1.54
+        5     6%      2.0     0.00    0.00   0.00        0.00     0.00     0.00     0.66      1.97        1%      0.00      0%      0.00      0.00　  2.00
+        6     3%      1.1     0.00    0.00   0.00        0.00     0.00     0.87     2.46      1.28       23%      0.00      0%      0.00      0.00　  2.00
+        7     4%      1.5     2.10    1.77   0.33        1.05     0.22     2.33     5.54      0.42       73%      0.11     11%      2.21      2.21　  2.00
+        8     3%      1.0     2.65    0.00   2.65        1.32     1.49     2.48     6.95      0.22       82%      0.01      1%      0.00      0.00　  2.00
+        9     6%      2.0     5.18    2.09   3.09        2.59     2.67     2.17     3.01      0.74       46%      0.00      0%      0.00      0.00　  2.00
+       10     9%      3.0     6.62    2.17   4.45        2.66     4.89     4.28     0.00      0.91       42%      0.24     17%      3.89      0.00　  2.49
+       11    53%     17.9    10.81    4.19   6.62        2.20     3.49     3.96     2.98      1.97       26%      0.91     36%      8.40      0.84　  4.90
+  设施（每局）：有过这种设施的局数、在手里几分钟、其中在干活的比例、做成几次
+    shop_plot   6/6 局有　在手里   31.2 分钟　在干活   9%　做成  17.5 次　占   2.9 个特工分钟
+    src_parts   6/6 局有　在手里   30.5 分钟　在干活  24%　做成  41.5 次　占   7.4 个特工分钟
+    src_info    6/6 局有　在手里   27.5 分钟　在干活   9%　做成  13.2 次　占   2.5 个特工分钟
+    shop_force  6/6 局有　在手里   18.7 分钟　在干活   3%　做成   3.8 次　占   0.6 个特工分钟
+    exchange    6/6 局有　在手里   15.8 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    src_chem    6/6 局有　在手里   15.6 分钟　在干活   9%　做成   7.0 次　占   1.4 个特工分钟
+    assembly    6/6 局有　在手里   15.5 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    cook        6/6 局有　在手里   14.0 分钟　在干活   2%　做成   0.7 次　占   0.3 个特工分钟
+    shop_tech   6/6 局有　在手里   12.7 分钟　在干活   1%　做成   0.7 次　占   0.1 个特工分钟
+    club        6/6 局有　在手里   11.2 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    shop_talk   6/6 局有　在手里   10.3 分钟　在干活   7%　做成   4.3 次　占   0.7 个特工分钟
+    vault       4/6 局有　在手里    8.4 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    rig         6/6 局有　在手里    8.4 分钟　在干活   1%　做成   0.2 次　占   0.0 个特工分钟
+    depot       2/6 局有　在手里    7.2 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    dock        2/6 局有　在手里    6.4 分钟　在干活   4%　做成   0.8 次　占   0.2 个特工分钟
+    barracks    2/6 局有　在手里    5.0 分钟　在干活   1%　做成   0.2 次　占   0.1 个特工分钟
+    lab         2/6 局有　在手里    3.1 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    pharmacy    2/6 局有　在手里    3.0 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    armory      2/6 局有　在手里    2.8 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    press       2/6 局有　在手里    2.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    port        2/6 局有　在手里    2.2 分钟　在干活   6%　做成   1.5 次　占   0.0 个特工分钟
+    market     做成  18.8 次　不占人
+    order      做成   2.3 次　不占人
+  每局动手（按一步算）：（没事可做） 209　take 112　build 76　recall 68　probe 50　wash 40　hide 38　craft 33　train 24　identify 24　sell 18　answer 17　pick 15　buzz 11　offload 10　manage 10　use 10　clear 8　work 8　buy 7　recruit 6　guard 4　fence 3　order 2　sell_org 1　name 1　purge 1
+RESULT: OK
+
+  plain 世界 10：win，35 分钟，第 11 段，{ "dug": 91, "probes": 69, "$case": 5, "+item": 27, "-item": 38, "$out": 191, "tailed": 1, "exposed": 16, "ropes": 16, "reborn": 3, "cleaned": 3, "taken": 91, "taken_item": 36, "$account": 70, "$job": 27, "taken_place": 19, "lines": 2, "taken_person": 36, "recruited": 10, "managed": 5, "trained": 4, "+goods": 49, "src_info": 9, "worked": 53, "src_parts": 25, "-goods": 41, "made_idkit": 1, "deed_make": 14, "shop_plot": 12, "crafted": 14, "stored": 91, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 7, "$build": 60, "$sale": 41, "sold_dear": 5, "market": 11, "$cover": 80, "unpaid": 1, "$marked": 47, "income": 22, "shopped": 5, "$shop": 4, "$washed": 47, "washed": 45, "alarm": 12, "identified": 22, "sent_off": 18, "deed_vice": 5, "path_cold": 0, "mood_cold": 2, "order": 2, "hq_2": 1, "plan_1": 1, "_hq2": 13, "bought": 10, "titled": 29, "rivals": 6, "grown": 15, "covered": 8, "$income": 7, "buzz": 5, "offloaded": 7, "$offload": 35, "regrown": 9, "buzz_spent": 8, "buzz_part": 2, "buzz_part_debris": 1, "$buzz": 7, "buzz_won": 1, "buzz_won_relief": 1, "mood_charm": 2, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 24, "war": 6, "warned": 4, "vaults": 1, "+bars": 2, "snatched": 2, "deed_spare": 4, "path_charm": 3, "deed_rescue": 1, "freed": 1, "buzz_part_wreck": 1, "sheltered": 2, "turned": 1, "stood_down": 2, "port": 5, "first_shop_talk.talk": 1, "path_calm": 2, "shop_talk": 2, "foiled": 1, "_people": 9, "_mins": 35.0585583972475, "_paydays": 9, "_cash": 46, "_feynman": 1 }
+    日志：2027-01-02_14-32-47_seed10_plain.log
+    手：现实 59 分钟，游戏里 35 分钟（暂停着 41%，停了 209 次）　拖卡和拉线 934 次，每次隔 3.8 秒现实时间　忘事 0 次　走神 12 次
+  plain 世界 10：win，34 分钟，第 11 段，{ "dug": 90, "probes": 73, "$case": 5, "+item": 31, "-item": 47, "$out": 218, "tailed": 1, "exposed": 18, "ropes": 18, "reborn": 5, "cleaned": 5, "taken": 93, "taken_item": 33, "$account": 59, "$job": 33, "taken_place": 19, "lines": 2, "taken_person": 41, "recruited": 8, "managed": 7, "trained": 5, "+goods": 49, "src_info": 15, "worked": 71, "src_parts": 32, "-goods": 47, "made_idkit": 3, "deed_make": 22, "shop_plot": 22, "crafted": 22, "stored": 85, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 7, "$build": 60, "$sale": 65, "sold_dear": 8, "market": 16, "$cover": 86, "unpaid": 1, "$marked": 47, "income": 27, "shopped": 9, "$shop": 14, "$washed": 45, "washed": 45, "alarm": 12, "identified": 17, "deed_vice": 8, "path_cold": 0, "mood_cold": 6, "order": 4, "titled": 30, "rivals": 9, "sent_off": 15, "bought": 14, "grown": 14, "$income": 13, "first_idkit": 1, "path_calm": 0, "mood_calm": 4, "first_shop_plot.plot": 1, "buzz": 5, "covered": 9, "regrown": 9, "offloaded": 7, "$offload": 33, "buzz_spent": 3, "buzz_part": 2, "buzz_part_safe": 1, "$buzz": 7, "deed_spare": 5, "path_charm": 2, "red": 11, "method_kill": 8, "method_grown": 3, "deed_refine": 3, "killed_theirs": 8, "spoils": 2, "hq_2": 1, "plan_1": 1, "_hq2": 22, "buzz_won": 1, "buzz_won_relief": 1, "mood_charm": 4, "foes": 6, "sheltered": 1, "buzz_part_scandal": 1, "method_abduct": 1, "abducted": 1, "vaults": 1, "+bars": 2, "stood_down": 3, "org_waits": 1, "_full": 31, "_full_stage": 11, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 31, "org_sold": 1, "war": 1, "warned": 2, "foiled": 2, "src_chem": 2, "_people": 8, "_mins": 34.0995285064776, "_paydays": 9, "_cash": 42, "_feynman": 1 }
+    日志：2027-01-02_14-33-02_seed10_plain.log
+    手：现实 56 分钟，游戏里 34 分钟（暂停着 39%，停了 189 次）　拖卡和拉线 939 次，每次隔 3.5 秒现实时间　忘事 0 次　走神 17 次
+  plain 世界 11：win，31 分钟，第 11 段，{ "dug": 106, "probes": 89, "$case": 5, "+item": 41, "-item": 53, "$out": 186, "tailed": 1, "exposed": 25, "ropes": 25, "reborn": 3, "cleaned": 3, "taken": 94, "taken_item": 41, "$account": 75, "$job": 23, "taken_place": 19, "lines": 2, "taken_person": 34, "bought": 13, "recruited": 10, "managed": 7, "trained": 6, "+goods": 71, "src_info": 22, "worked": 103, "src_parts": 49, "-goods": 64, "made_idkit": 2, "deed_make": 32, "shop_plot": 27, "crafted": 32, "$sale": 38, "market": 22, "stored": 91, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 6, "sold_dear": 3, "$build": 60, "$cover": 58, "unpaid": 6, "$marked": 49, "income": 26, "shopped": 5, "$shop": 10, "$washed": 35, "washed": 27, "deed_vice": 5, "path_cold": 4, "mood_cold": 2, "order": 2, "alarm": 13, "identified": 17, "sent_off": 16, "grown": 10, "covered": 12, "$income": 19, "first_shop_plot.plot": 1, "path_calm": 6, "mood_calm": 1, "first_shop_tech.tech": 1, "shop_tech": 2, "hq_2": 1, "plan_1": 1, "_hq2": 16, "regrown": 9, "titled": 24, "first_shop_force.force": 1, "shop_force": 3, "buzz": 4, "offloaded": 5, "$offload": 25, "first_idkit": 1, "rivals": 7, "stood_down": 2, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 28, "snatched": 1, "frozen": 5, "deed_spare": 5, "path_charm": 0, "warned": 2, "mood_charm": 2, "war": 1, "buzz_spent": 0, "buzz_part": 1, "buzz_part_scandal": 1, "$buzz": 3, "foiled": 1, "_people": 11, "_mins": 31.4801892908872, "_paydays": 9, "_cash": 29, "_feynman": 1 }
+    日志：2027-01-02_14-33-18_seed11_plain.log
+    手：现实 59 分钟，游戏里 31 分钟（暂停着 47%，停了 247 次）　拖卡和拉线 1104 次，每次隔 3.2 秒现实时间　忘事 0 次　走神 12 次
+  plain 世界 11：win，33 分钟，第 11 段，{ "dug": 118, "probes": 92, "$case": 5, "+item": 58, "-item": 67, "$out": 238, "tailed": 1, "exposed": 15, "ropes": 15, "reborn": 2, "cleaned": 2, "taken": 102, "taken_item": 39, "$account": 68, "$job": 32, "taken_place": 19, "lines": 2, "taken_person": 44, "bought": 23, "recruited": 8, "managed": 7, "trained": 5, "+goods": 107, "src_info": 32, "worked": 151, "src_parts": 66, "-goods": 104, "made_idkit": 1, "deed_make": 46, "shop_plot": 30, "crafted": 46, "$sale": 51, "market": 30, "stored": 98, "death_known": 1, "built": 4, "hq_1": 1, "plan_0": 1, "_tier": 4, "_hq1": 7, "sold_dear": 4, "$build": 60, "$cover": 82, "unpaid": 1, "$marked": 55, "income": 25, "shopped": 4, "$shop": 0, "$washed": 55, "washed": 55, "deed_vice": 4, "path_cold": 0, "mood_cold": 4, "order": 2, "alarm": 12, "identified": 26, "sent_off": 19, "titled": 32, "rivals": 10, "covered": 9, "grown": 17, "first_shop_plot.plot": 1, "path_calm": 4, "offloaded": 7, "$offload": 36, "buzz": 4, "$income": 10, "regrown": 10, "first_shop_tech.tech": 1, "mood_calm": 4, "shop_tech": 4, "made_armor": 1, "first_armor": 1, "shop_force": 7, "hq_2": 1, "plan_1": 1, "_hq2": 18, "buzz_spent": 11, "buzz_won": 2, "buzz_won_hoard": 1, "$buzz": 8, "fame_cold": 1, "src_chem": 6, "snatched": 6, "frozen": 5, "red": 10, "method_kill": 9, "method_grown": 2, "deed_refine": 2, "killed_theirs": 9, "spoils": 6, "first_shop_force.force": 1, "first_shop_talk.talk": 1, "shop_talk": 5, "foes": 3, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 26, "inside": 1, "warned": 4, "foiled": 2, "war": 3, "deed_spare": 5, "path_charm": 1, "killed": 3, "mood_charm": 3, "dock": 1, "turned": 1, "hq_4": 1, "_hq4": 33, "buzz_won_relief": 1, "_people": 9, "_mins": 33.1496664957397, "_paydays": 9, "_cash": 27, "_feynman": 1 }
+    日志：2027-01-02_14-33-36_seed11_plain.log
+    手：现实 64 分钟，游戏里 33 分钟（暂停着 48%，停了 230 次）　拖卡和拉线 1261 次，每次隔 3.1 秒现实时间　忘事 0 次　走神 19 次
+  plain 世界 12：lose，47 分钟，第 11 段，{ "dug": 137, "probes": 104, "$case": 5, "+item": 37, "-item": 47, "$out": 268, "tailed": 1, "exposed": 29, "ropes": 29, "reborn": 5, "cleaned": 5, "taken": 94, "taken_item": 37, "$account": 70, "$job": 55, "taken_place": 21, "lines": 2, "taken_person": 36, "recruited": 5, "trained": 2, "managed": 4, "+goods": 76, "src_info": 6, "worked": 64, "src_parts": 9, "-goods": 76, "made_idkit": 4, "deed_make": 26, "shop_plot": 16, "crafted": 26, "stored": 94, "death_known": 1, "built": 4, "hq_1": 1, "plan_0": 1, "_tier": 4, "_hq1": 8, "$build": 60, "$sale": 31, "market": 7, "$cover": 110, "unpaid": 7, "$marked": 47, "income": 32, "alarm": 17, "$washed": 47, "washed": 46, "identified": 33, "grown": 13, "shopped": 4, "$shop": 0, "titled": 39, "rivals": 20, "covered": 11, "$income": 30, "regrown": 13, "bought": 12, "sent_off": 35, "deed_spare": 25, "path_charm": 1, "mood_charm": 6, "offloaded": 7, "$offload": 36, "port": 19, "deed_vice": 4, "path_cold": 0, "mood_cold": 2, "sold_dear": 4, "order": 2, "first_idkit": 1, "path_calm": 4, "mood_calm": 4, "src_chem": 4, "made_camera": 2, "first_camera": 1, "boost_camera": 2, "first_shop_plot.plot": 1, "buzz": 7, "sheltered": 2, "org_waits": 1, "_full": 23, "_full_stage": 11, "hq_2": 1, "plan_1": 1, "_hq2": 23, "snatched": 9, "killed": 5, "buzz_spent": 5, "buzz_won": 1, "buzz_won_wreck": 1, "red": 5, "foes": 4, "inside": 1, "method_kill": 4, "method_grown": 1, "deed_refine": 1, "killed_theirs": 4, "first_shop_force.force": 1, "shop_force": 5, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 34, "warned": 9, "frozen": 4, "war": 7, "turned": 1, "first_shop_tech.tech": 1, "shop_tech": 5, "made_jammer": 1, "first_jammer": 1, "boost_jammer": 1, "foiled": 1, "hq_4": 1, "_hq4": 45, "_people": 3, "_mins": 46.6778746603714, "_paydays": 13, "_cash": 5, "_feynman": 1 }
+    日志：2027-01-02_14-33-57_seed12_plain.log
+    手：现实 74 分钟，游戏里 47 分钟（暂停着 37%，停了 240 次）　拖卡和拉线 1208 次，每次隔 3.7 秒现实时间　忘事 0 次　走神 28 次
+  plain 世界 12：win，35 分钟，第 11 段，{ "dug": 133, "probes": 108, "$case": 5, "+item": 29, "-item": 37, "$out": 205, "tailed": 1, "exposed": 29, "ropes": 29, "reborn": 4, "cleaned": 4, "taken": 99, "taken_item": 43, "$account": 90, "$job": 28, "taken_place": 19, "lines": 2, "taken_person": 37, "recruited": 6, "bought": 14, "trained": 4, "managed": 7, "+goods": 66, "src_info": 6, "worked": 62, "src_parts": 9, "-goods": 60, "made_idkit": 3, "deed_make": 22, "shop_plot": 14, "crafted": 22, "stored": 52, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 2, "_hq1": 8, "$build": 30, "alarm": 15, "titled": 33, "identified": 25, "$cover": 68, "covered": 12, "unpaid": 7, "$marked": 42, "income": 24, "$washed": 42, "washed": 41, "grown": 13, "rivals": 6, "$sale": 37, "market": 12, "sent_off": 13, "regrown": 12, "offloaded": 9, "$offload": 43, "deed_spare": 9, "path_charm": 1, "$income": 22, "red": 10, "sheltered": 3, "deed_vice": 7, "path_cold": 0, "shopped": 5, "$shop": 13, "buzz": 4, "mood_cold": 5, "port": 13, "first_idkit": 1, "path_calm": 0, "sold_dear": 3, "order": 3, "foes": 7, "first_shop_plot.plot": 1, "mood_calm": 6, "mood_charm": 6, "method_kill": 9, "method_grown": 2, "deed_refine": 2, "killed_theirs": 9, "buzz_spent": 3, "buzz_won": 1, "buzz_won_relief": 1, "first_shop_force.force": 1, "shop_force": 8, "src_chem": 12, "made_sniper": 2, "first_sniper": 1, "fame_calm": 2, "made_camera": 4, "first_camera": 1, "boost_camera": 4, "made_molotov": 1, "first_molotov": 1, "made_armor": 1, "first_armor": 1, "spoils": 2, "hq_2": 1, "plan_1": 1, "_hq2": 24, "buzz_part": 1, "buzz_part_scandal": 1, "$buzz": 4, "org_waits": 5, "_full": 32, "_full_stage": 11, "org_sold": 2, "fame_charm": 1, "hq_3": 1, "founded": 1, "surfaced": 1, "_people": 7, "_mins": 35.2042505391433, "_paydays": 9, "_cash": 65, "_feynman": 1 }
+    日志：2027-01-02_14-34-20_seed12_plain.log
+    手：现实 59 分钟，游戏里 35 分钟（暂停着 40%，停了 211 次）　拖卡和拉线 1067 次，每次隔 3.3 秒现实时间　忘事 0 次　走神 15 次
+plain     赢 5 输 1 卡住 0 / 6　用时 31–35 分钟　每局拿下 95.5 张：带人进去 0%　花现金 15%　动武 6%　每局来人 22.0　被抓走 3.0 张　长 13.7 次　欠薪 3.8 人次
+          掩护：每局暴露 22.0 次（没付上掩护费 3.8）　躲过风头 3.7　躲过狙击 1.3　组织出钱 26.0 张　洗钱 43.2 张　对手长回 10.3 个
+          方法：绑架 0.2　暗杀 5.0　狙击 0.0　清洗 0.0　学会 0.0　长级 1.3　查明死因 6/6
+          产业：挖币 0.0　制毒 0.0　消音武器 0.0　高价卖出 4.5　脱手设施 7.0
+          资金：每局进 255.3 张（委托 33.0　账户 72.0　卖东西 43.8　赎金 0.0　脱手 34.7　组织 16.8　开局 5.0　洗出 45.2）　出 217.7 张（掩护费 80.7　其余 137.0）　被追踪的进 47.8　局末剩 35.7
+          资源：素材 进 69.7 用 65.3　东西 进 37.2 用 48.2　每局 35.9 分钟，清查 9.7 次，局末 7.8 人
+          造的：燃烧瓶 0.2　针孔相机 1.0　假护照 2.3　信号干扰器 0.2　护甲 0.3　狙击枪 0.3　加工 实验室 0.0 会所 0.0 药房 0.0 军械铺 0.0 保管库 0.0　码头 0.2 暗港 6.2　假钞卖出 0.0 张
+          黑市：每局买货 5.3 件花 6.8 张　交单 2.5　氛围 恶名 3.5 达观 3.2 感召 3.8　名声 冷酷 0.2 进步 0.3 威望 0.2　费曼得到 6/6
+          热点：每局来 4.8 件　投满 1.0　没投满 1.0　投进 5.0 张　得现金 4.8 张　crypto 0/0　fight 0/0　wreck 1/2　hoard 1/1　safe 0/1　scandal 0/3　bounty 0/0　insider 0/0　debris 0/1　convoy 0/0　turf 0/0　break 0/0　relief 4/4
+          手（expert）：每局现实 62 分钟，游戏里 36 分钟（暂停着 42%，每分钟现实时间停 3.6 次）　每局拖卡和拉线 1086 次，每次隔 3.4 秒现实时间、2.0 秒游戏时间
+          错（1 倍）：每局拖歪 6.3 次　挑的不是最省的 3.2 次　漏掉一类事 129.0 次　发现来人平均晚 4.9 秒
+          误差（6 局；± 后面是局与局之间的标准差，括号里是平均数的 95% 区间）：
+            通关 83%（44%–97%）
+            一局几分钟 35.95 ± 5.43（31.60–40.29）
+            每分钟进账 7.18 ± 0.77（6.56–7.80）
+            每分钟掩护费 2.23 ± 0.28（2.01–2.46）
+            每 10 分钟来人 6.13 ± 1.64（4.81–7.44）
+            每 10 分钟暴露 6.13 ± 1.64（4.81–7.44）
+            欠掩护费人次 3.83 ± 3.13（1.33–6.33）
+            被抓走的卡 3.00 ± 3.69（0.05–5.95）
+            拿下的卡 95.50 ± 4.14（92.19–98.81）
+  特工的时间花在哪（每局 107 个特工分钟）：
+    干活 13%　闲着 35%　蛰伏 14%　拿 13%　查 10%　在地点上没干活 5%　热点 3%　对付来人 3%　带教 1%　洗钱 1%　买货 1%
+    另有待训的人每局 31 个人分钟：在受训 1，等着（没钱、没带教的、安全屋占着） 30
+  有几名特工的时候（能干活的，不算待训）：
+    特工  占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分
+       1    10%      3.5     3.29    0.29   3.00        3.29     1.86     1.72     0.00      0.27       73%      0.12     14%      3.81      0.00
+       2    32%     11.4     3.05    0.87   2.19        1.53     0.92     1.35     3.74      0.69       55%      0.28     16%      3.08      0.15
+       3    26%      9.3     8.19    3.15   5.04        2.73     3.09     3.56     0.88      1.03       37%      0.90     32%      6.30      1.26
+       4    21%      7.6    10.14    3.15   6.98        2.53     3.99     5.04     2.32      1.39       26%      1.22     26%     10.51      3.07
+       5     8%      3.1    13.87    3.71  10.16        2.77     4.21     5.08     3.50      1.93       18%      0.54     42%      7.10      0.55
+       6     3%      0.9     9.01    2.65   6.36        1.50     4.95     3.53     4.24      2.37       14%      0.95     35%      7.07      0.00
+       7     0%      0.2    20.26    0.00  20.26        2.89     9.65     5.79     5.79      2.93        0%      1.70     73%     28.94      0.00
+  各段：
+     段   占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分　平均特工
+       -2     0%      0.1     0.00    0.00   0.00        0.00     0.00     0.00     0.00      0.05       95%      0.00      0%      0.00      0.00　  1.00
+       -1     2%      0.9     3.49    0.00   3.49        3.49     1.16     3.49     0.00      0.32       68%      0.00      0%      0.00      0.00　  1.00
+        0     1%      0.3     0.00    0.00   0.00        0.00     3.08     0.00     0.00      0.47       53%      0.64     64%     30.85      0.00　  1.00
+        1     1%      0.3    14.01    0.00  14.01       14.01    -3.50     0.00     0.00      0.52       48%      0.00      0%      0.00      0.00　  1.00
+        2     1%      0.5     4.03    0.00   4.03        4.03     2.02     4.03     0.00      0.21       79%      0.00      0%      0.00      0.00　  1.00
+        3     1%      0.5     0.00    0.00   0.00        0.00     5.81     0.00     0.00      0.21       79%      0.00      0%      0.00      0.00　  1.00
+        4     6%      2.1     1.25    0.00   1.25        0.72     0.93     0.47     6.07      0.27       81%      0.00      0%      0.00      0.00　  1.72
+        5     4%      1.6     0.00    0.00   0.00        0.00     0.00     0.00     1.60      1.77        7%      0.00      0%      0.00      0.00　  2.00
+        6     3%      1.0     0.35    0.00   0.35        0.17     0.00     1.04     5.38      0.78       45%      0.00      0%      0.00      0.00　  2.00
+        7     4%      1.5     3.78    2.00   1.78        1.89     0.56     2.00     5.22      0.53       64%      0.08      8%      2.22      0.00　  2.00
+        8     3%      1.0     3.32    0.00   3.32        1.66     1.00     1.33     6.48      0.27       83%      0.11     11%      1.66      0.00　  2.00
+        9     6%      2.0     3.58    1.91   1.66        1.79     1.41     1.58     3.16      0.75       47%      0.21     10%      4.99      0.00　  2.00
+       10     8%      3.0     6.32    1.88   4.43        2.60     3.27     2.99     0.17      0.89       46%      0.77     26%      6.10      0.00　  2.43
+       11    59%     21.2     9.75    3.09   6.67        2.61     3.48     4.21     1.99      1.30       32%      0.98     36%      8.35      1.81　  3.73
+  设施（每局）：有过这种设施的局数、在手里几分钟、其中在干活的比例、做成几次
+    shop_plot   6/6 局有　在手里   33.6 分钟　在干活  10%　做成  20.2 次　占   3.3 个特工分钟
+    src_info    6/6 局有　在手里   33.4 分钟　在干活   9%　做成  15.0 次　占   2.8 个特工分钟
+    src_parts   6/6 局有　在手里   28.0 分钟　在干活  21%　做成  31.7 次　占   5.7 个特工分钟
+    src_chem    6/6 局有　在手里   22.9 分钟　在干活   4%　做成   4.0 次　占   0.9 个特工分钟
+    shop_force  6/6 局有　在手里   20.1 分钟　在干活   4%　做成   3.8 次　占   0.7 个特工分钟
+    assembly    6/6 局有　在手里   16.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    shop_tech   6/6 局有　在手里   14.0 分钟　在干活   2%　做成   1.8 次　占   0.3 个特工分钟
+    cook        6/6 局有　在手里   12.4 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    exchange    4/6 局有　在手里   11.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    depot       4/6 局有　在手里   11.3 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    shop_talk   6/6 局有　在手里   10.7 分钟　在干活   2%　做成   1.2 次　占   0.2 个特工分钟
+    port        4/6 局有　在手里   10.6 分钟　在干活   5%　做成   6.2 次　占   0.0 个特工分钟
+    press       4/6 局有　在手里   10.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    dock        4/6 局有　在手里    7.1 分钟　在干活   1%　做成   0.2 次　占   0.0 个特工分钟
+    pharmacy    2/6 局有　在手里    6.8 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    armory      4/6 局有　在手里    6.4 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    rig         6/6 局有　在手里    3.8 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    club        2/6 局有　在手里    1.9 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    barracks    2/6 局有　在手里    1.0 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    vault       2/6 局有　在手里    0.8 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    lab         2/6 局有　在手里    0.3 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    market     做成  16.3 次　不占人
+    order      做成   2.5 次　不占人
+  每局动手（按一步算）：（没事可做） 232　take 122　build 87　recall 66　probe 55　hide 51　craft 35　identify 25　answer 18　wash 16　pick 16　train 16　sell 15　recruit 12　buzz 11　work 8　offload 8　use 7　manage 6　buy 6　guard 3　order 3　clear 2　fence 2　sell_org 2　purge 1　name 1
+RESULT: OK

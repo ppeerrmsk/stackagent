@@ -25,6 +25,7 @@ const KIND := {
 	"fund": Color("4a934a"),                                     # 钱 = 深绿，和一大片资源分开
 	"target": Color("20d0ff"),                                   # 可下手 = 你查出来的、能派人去动的东西。亮青，和送上门的「机会」分开
 }
+const SAFE := Color("3dff7a")       # 警戒的卡，你手上拿着的绕得过：条纹从红变成它。比红亮得多，分不清红绿的人也看得出变了
 const TRACED := Color("a9f0b4")     # 被追踪的现金 = 浅绿：对谁都花不了，要洗
 ## 桌上一片地方出了大事，那一片染成什么颜色。kill 没了，abduct 被带走，hold 扣着，purge 清洗，blast 炸了，raid 强夺，org 整家归你，found 查到事务所
 const ACT := {"kill": Color("ff4f4f"), "found": Color("ff4f4f"), "abduct": Color("d34fcb"), "hold": Color("d34fcb"), "purge": Color("ffffff"),
@@ -32,12 +33,13 @@ const ACT := {"kill": Color("ff4f4f"), "found": Color("ff4f4f"), "abduct": Color
 	"boom": Color("ffc21a"), "flop": Color("8c8c93")}      # 热点：中了、落空
 ## 十件热点各有一个颜色，只用在它那一栏的框、画面和横幅上。卡本身还是「机会」的金色
 const BUZZ := {"crypto": Color("2fe0a0"), "fight": Color("ff7a3d"), "wreck": Color("4a8dff"), "hoard": Color("d09a5c"), "safe": Color("a9bccd"),
-	"scandal": Color("ff5fa8"), "bounty": Color("20d0ff"), "insider": Color("a07cff"), "debris": Color("ff9f6b"), "relief": Color("8fe3b0")}
+	"scandal": Color("ff5fa8"), "bounty": Color("20d0ff"), "insider": Color("a07cff"), "debris": Color("ff9f6b"), "relief": Color("8fe3b0"),
+	"convoy": Color("ffd23f"), "turf": Color("ff4f4f"), "break": Color("c8f04a")}
 const ACT_R := 210.0                # 染色的那一片比卡往外多多少
 const TIDE := 0.32                  # 热点卡涨上来的那层颜色有多浓
 const WARN_W := 7.0                 # 警告条纹：一圈有多宽
 const WARN_STEP := 9.0              # 一道斜纹有多宽
-const KIND_SAME := {"place": "facility", "holding": "asset", "cause": "right"}      # 主张用棕米：它不是组织，不和组织同色      # 地点是场所
+const KIND_SAME := {"place": "facility", "holding": "asset", "cause": "right", "captive": "practice"}      # 主张用棕米：它不是组织，不和组织同色      # 地点是场所
 const KIND_NONE := Color("8c8c93")                                  # 扣着的牌：还不知道是哪一类
 const RARE := {      # 稀有卡的渐变变到哪个颜色：和类的颜色反差大、都偏冷，离荧光黄远
 	"resource": Color("3fd8f0"), "equipment": Color("c084ff"), "facility": Color("ff6fc8"), "asset": Color("8f94ff"),
@@ -87,9 +89,23 @@ const T_ACT := 1.5                 # 出了大事：那一片亮起来到暗下�
 const T_BUZZ := 5.0                # 热点来了、收场了：画面顶上的横幅停多久
 const T_FINISH := 1.7              # 热点收场：框里的画面演多久
 const BUZZ_NEAR := 10.0            # 热点刚来的这么多秒、快收场的这么多秒，画面边上有箭头指着
-const T_CUT := 0.9                 # 被除掉、被毁掉的卡怎么没的
+const RAID_NEAR := 10.0            # 来人离动手只剩这么多秒：箭头闪得快一倍，画面四边发红
+const T_SIFT := 0.35               # 鼠标在别人的卡上停这么久，你这边出不上力的卡才暗下去：路过不算
+const SIFT := 0.6                  # 暗下去的那些卡盖多浓的一层底色
+const T_CUT := 0.9                # 被除掉、被毁掉的卡怎么没的
 const T_TRAIL := 1.2               # 飞得远的卡身后留的线多久淡完
 const T_BLINK := 0.9               # 教学的框闪一下
+const T_WALK := 2.4                # 排查的人走过去，地上那串脚印多久淡完
+const WALK_STEP := 34.0            # 脚印隔多远一个
+const T_JAM := 1.8                 # 干扰圈：一道波从中心推到边上要多久
+const JAM_TICK := 0.09             # 干扰圈：边上的抖动和圈里的杂波多久换一次
+const LINE_FLOW := 70.0            # 线上会走的东西（查得快的箭头、黑客吸走的小块）一秒走多远
+const LINE_GAP := 30.0             # 它们隔多远一个
+const AIM_WIDE := 3.0              # 狙击手的准星：刚来时是 SCAN_R 的几倍大，查完缩到 SCAN_R
+const JAM_WAVE := 7.0               # 被干扰的追查线：电波起伏多高
+const JAM_DARK := 0.45              # 被干扰的追查线：红色压暗多少
+const JAM_CELL := 8.0               # 被干扰的追查线：线上的小方格多大
+const SCAN_R := 26.0               # 排查的人卡上那圈扫着的光比卡往外多多少
 const TRAIL_MIN := 220.0           # 飞得比这远才留线
 const LIFT := 0.05                 # 拿起来的卡放大多少
 const LIFT_Y := 6.0                # 拿起来的卡抬高多少

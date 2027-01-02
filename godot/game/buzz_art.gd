@@ -197,6 +197,45 @@ static func art(ci: CanvasItem, key: String, q: Rect2, c: Color, t: float, s: fl
 			for i in 3:
 				ci.draw_arc(dish, w * 0.48 * (i + 1) / 3.0, PI, TAU, 32, lit if s * 3.0 > i + 0.01 else low, 3.0, true)
 			ci.draw_line(dish, dish + Vector2.from_angle(PI + PI * (0.5 + 0.5 * sin(t * 1.2))) * w * 0.48, lit, 3.0, true)
+		"convoy":      # 押运车沿路开过来，前面一道路障；投得越多，路障越密
+			var road := o.y + h * 0.78
+			ci.draw_line(Vector2(o.x, road), Vector2(q.end.x, road), low, 3.0)
+			for i in 9:      # 路面的虚线往后退
+				var x := o.x + fposmod(w * i / 9.0 - t * 60.0, w)
+				ci.draw_line(Vector2(x, road + 14.0), Vector2(minf(x + 16.0, q.end.x), road + 14.0), low, 3.0)
+			var van := Vector2(o.x + w * (0.08 + 0.03 * sin(t * 1.3)), road - 46.0)
+			ci.draw_rect(Rect2(van, Vector2(64, 40)), lit)
+			ci.draw_rect(Rect2(van + Vector2(64, 14), Vector2(22, 26)), lit)
+			for i in 2:
+				ci.draw_circle(van + Vector2(14 + 50 * i, 44), 8.0, Color(UI.BOARD, a))
+				ci.draw_arc(van + Vector2(14 + 50 * i, 44), 8.0, 0.0, TAU, 16, lit, 3.0, true)
+			var bars := 1 + int(roundf(s * 4.0))
+			for i in 5:
+				var bx := q.end.x - 18.0 - i * 20.0
+				ci.draw_line(Vector2(bx, road), Vector2(bx - 14.0, road - 38.0), lit if i < bars else low, 5.0, true)
+		"turf":      # 两边对射：弹道横着飞，投得越多你这边的越密
+			var mine := 3 + int(roundf(s * 9.0))
+			for i in 16:
+				var ours := i < mine
+				var go := fposmod(t * (0.9 + 0.7 * _r(i)) + _r(i, 1), 1.0)
+				var y := o.y + h * (0.08 + 0.84 * _r(i, 2))
+				var x := o.x + w * (go if ours else 1.0 - go)
+				var len_ := 22.0 + 20.0 * _r(i, 3)
+				var from := clampf(x - (len_ if ours else -len_), o.x, q.end.x)
+				ci.draw_line(Vector2(from, y), Vector2(clampf(x, o.x, q.end.x), y), lit if ours else low, 3.0, true)
+			for i in 2:      # 两头的掩体
+				ci.draw_rect(Rect2(o.x + (0.0 if i == 0 else w - 12.0), o.y + h * 0.3, 12.0, h * 0.4), lit if i == 0 else low)
+		"break":      # 一排铁栏，探照灯来回扫；投得越多，撬开的越多
+			var n := 9
+			var bent := int(roundf(s * 5.0))
+			for i in n:
+				var x := o.x + w * (i + 0.5) / n
+				var open_ := i >= 2 and i < 2 + bent
+				ci.draw_line(Vector2(x, o.y), Vector2(x + (10.0 if open_ else 0.0), o.y + h * 0.5), lit if open_ else low, 5.0, true)
+				ci.draw_line(Vector2(x + (10.0 if open_ else 0.0), o.y + h * 0.5), Vector2(x, q.end.y), lit if open_ else low, 5.0, true)
+			var beam := o.x + w * (0.5 + 0.42 * sin(t * 0.9))
+			ci.draw_polygon(PackedVector2Array([Vector2(o.x + w * 0.5 - 3.0, o.y), Vector2(o.x + w * 0.5 + 3.0, o.y), Vector2(beam + w * 0.14, q.end.y), Vector2(beam - w * 0.14, q.end.y)]),
+				PackedColorArray([Color(c, 0.45 * a), Color(c, 0.45 * a), Color(c, 0.06 * a), Color(c, 0.06 * a)]))
 		"relief":      # 十字往上飘，投得越多飘起来的越多
 			var n := 5 + int(roundf(s * 13.0))
 			for i in n:

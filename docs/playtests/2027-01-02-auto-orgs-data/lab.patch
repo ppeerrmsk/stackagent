@@ -1,0 +1,631 @@
+diff --git a/core/table_state.gd b/core/table_state.gd
+index 0f7e1b1..a030ba3 100644
+--- a/core/table_state.gd
++++ b/core/table_state.gd
+@@ -15,7 +15,7 @@ const Names = preload("res://data/names.gd")
+ const Loc = preload("res://core/loc.gd")
+ 
+ const SAVE_VERSION := 11
+-const SAVE_SKIP := ["rng", "cursors", "peers", "fx", "log", "cause", "learnt", "memo"]
++const SAVE_SKIP := ["rng", "cursors", "peers", "fx", "log", "cause", "learnt", "memo", "lab"]
+ const EDGE_ID := 1000000      # 快照里线的编号：查明的边、对方的线，和正在查的线错开
+ const HUNT_ID := 2000000
+ const SENT_ID := 6000000      # 来查你的人和派他来的那家之间的线
+@@ -34,6 +34,9 @@ var boxed := {}        # 收在你自己的组织里的卡 -> 那家组织
+ var bosses := {}       # 你的组织 -> 带着它的那个人（权限）
+ var death := 0         # 陌生男人的死因：0 还没问，1 案子在桌上，2 查明了
+ var manage := {}       # 你的特工（卡） -> 他管的那家组织（卡）：一根留着不收的线
++var lab := _read_lab()     # 试验开关（环境变量 LAB，逗号分开）：auto 组织自己干活，merge 合并，slow=几倍慢，cap=成品攒到几件就停，keep 养组织要钱，raid 冲着组织来的进攻
++var autos := {}        # 试验：组织（对象）-> 管它的人眼下在做什么 {p 哪处设施, row, t}
++var raid_t := 0.0
+ var luck := -1.0       # 测试用：不小于 0 时，掷骰子都用这个数
+ var hunts := {}        # 来找你的人（卡） -> {org, tied, left, boss 派他来的那个人（对象）, hold 人已经扣在他手里}
+ var stranger := -1     # 开场那个陌生男人的卡；接上头以后就没有了
+@@ -69,6 +72,225 @@ func _init(seed_value: int = -1) -> void:
+ 	reset(seed_value)
+ 
+ 
++static func _read_lab() -> Dictionary:
++	var out := {}
++	for s in OS.get_environment("LAB").split(",", false):
++		var kv := s.split("=")
++		out[kv[0]] = float(kv[1]) if kv.size() > 1 else 1.0
++	return out
++
++
++## 试验：管这家的人在里面，这家自己干活。返回那个人，没有就是 -1
++func runner(org: int) -> int:
++	for a in manage:
++		if cards.has(a) and cards.has(manage[a]) and cards[manage[a]].obj == org and boxed.get(a, -1) == org and my_people().has(a):
++			return a
++	return -1
++
++
++## 自己干着活的组织（对象）
++func running() -> Array:
++	return my_orgs().filter(func(o): return runner(o) != -1) if lab.has("auto") else []
++
++
++## 一家并到了哪一家里；没并就是它自己
++func host(org: int) -> int:
++	return int(boxed[card_of[org]]) if card_of.has(org) and boxed.has(card_of[org]) else org
++
++
++## 把 a 这家并进 b：两家都得有人在里面管着
++func merge(a: int, b: int) -> bool:
++	if not lab.has("merge") or a == b or not cards.has(a) or not cards.has(b) or cards[a].type != "org" or cards[b].type != "org" or not cards[a].own or not cards[b].own:
++		return false
++	if runner(cards[b].obj) == -1 or (not lab.has("one") and runner(cards[a].obj) == -1) or stacks[cards[a].stack].cards.size() > 1 or boxed.has(a) or boxed.has(b) or inside(a).any(func(c): return cards[c].type == "org"):
++		return false
++	for c in cards.keys():      # 它名下闲着的地点和东西跟着收进去
++		if cards[c].own and not cards[c].has("pin") and not _hidden(c) and cards[c].obj != -1 and cards[c].type in (["place"] if lab.has("bare") else ["place", "item"]) and not (lab.has("den") and Defs.TRAINS.has(cards[c].does)) and org_of(cards[c].obj) == cards[a].obj and stacks[cards[c].stack].cards.size() == 1 and stacks[cards[c].stack].holder == 0:
++			boxed[c] = cards[a].obj
++	boxed[a] = cards[b].obj
++	_count("joined")
++	_fx_cards("in", [a], card_center(b))
++	return true
++
++
++func _auto(dt: float) -> void:
++	if not lab.has("auto"):
++		return
++	for c in boxed.keys():      # 用掉了的
++		if not cards.has(c):
++			boxed.erase(c)
++	for c in boxed.keys():      # 那家不归你了：里面的都出来
++		if cards.has(c) and boxed.has(c) and not (card_of.has(boxed[c]) and cards[card_of[boxed[c]]].own):
++			_unbox(boxed[c])
++	for org in autos.keys():
++		if runner(org) == -1:
++			autos.erase(org)
++	for org in running():
++		var h := host(org)
++		var oc: int = card_of[h]
++		if stacks[cards[oc].stack].holder != 0 or base(oc) != oc or hunts.values().any(func(x): return x.tied == oc or x.tied == card_of[org] or x.tied == runner(org)):
++			continue      # 被带出去了，或者正被人盯着：停工
++		_count("auto_dt", 1)
++		if not autos.has(org):
++			var todo := _auto_pick(org, h)
++			if todo.is_empty():
++				_count("auto_idle", 1)
++				if int(elapsed * 4) % 40 == 0:
++					_why(org, h)
++				continue
++			autos[org] = todo
++		var j: Dictionary = autos[org]
++		if not cards.has(j.p) or not cards[j.p].own or not _auto_ready(j.row, h):
++			autos.erase(org)
++			continue
++		j.t += dt / (float(j.row.time) * float(lab.get("slow", 2.0)))
++		if j.t >= 1.0:
++			autos.erase(org)
++			_auto_done(j.p, j.row, h, oc)
++
++
++## 这一摞眼下用得上的料：收在组织里的，和桌上散着的
++## 试验：停工是因为什么（只给统计看）
++func _why(org: int, h: int) -> void:
++	var spots: Array = cards.keys().filter(func(c): return cards[c].own and cards[c].type == "place" and cards[c].obj != -1 and org_of(cards[c].obj) == org)
++	if spots.is_empty():
++		_count("why_none")
++	elif spots.all(func(c): return stacks[cards[c].stack].cards.size() > 1):
++		_count("why_taken")
++	elif not spots.any(func(p): return rows_of(p).any(func(r): return r.needs.has("person"))):
++		_count("why_nohand")
++	elif spots.any(func(p): return rows_of(p).any(func(r): return r.needs.has("person") and r.out != "goods" and _auto_ready(r, h))):
++		_count("why_full")
++	else:
++		_count("why_mats")
++
++
++func _auto_pool(k: String, h: int) -> Array:
++	return cards.keys().filter(func(c): return cards[c].own and ["goods", "item"].has(cards[c].type) and not cards[c].has("method") and not cards[c].has("mood") and not locked(c) and int(carries(c).get(k, 0)) > 0 \
++		and (boxed.get(c, -1) == h or (not boxed.has(c) and cards[c].obj == -1 and stacks[cards[c].stack].holder == 0 and ["goods", "item"].has(cards[base(c)].type) and cards[base(c)].own)))
++
++
++func _auto_ready(row: Dictionary, h: int) -> bool:
++	return row.needs.keys().all(func(k): return k == "person" or _auto_pool(k, h).reduce(func(n, c): return n + int(carries(c)[k]), 0) >= int(row.needs[k]))
++
++
++func _auto_pick(org: int, h: int) -> Dictionary:
++	var spots: Array = cards.keys().filter(func(c): return cards[c].own and cards[c].type == "place" and cards[c].obj != -1 and my_orgs().has(org_of(cards[c].obj)) and host(org_of(cards[c].obj)) == h and stacks[cards[c].stack].cards.size() == 1 \
++		and not hunts.values().any(func(x): return x.tied == c) and not autos.values().any(func(j): return j.p == c))
++	var top := 0.0
++	var best := {}
++	for p in spots:
++		for row in rows_of(p):
++			if not row.needs.has("person") or row.out == "point" or row.needs.has("cash") or row.needs.has("money") or row.has("small"):
++				continue
++			var v := 1.0
++			if row.out == "goods":
++				var m: String = str(row.get("mat", ""))
++				if m == "" or _auto_pool(m, h).size() >= 4:
++					continue
++			else:
++				v = 3.0 if row.has("made") or row.out == "better" or row.get("key", "") == "fake" else 2.0
++				if row.out == "thing" and row.key != "fake" and cards.values().any(func(c): return c.own and c.sub == Defs.THINGS[row.key].sub):
++					continue
++				if row.out in ["item", "thing"]:
++					var name_: String = str(row.made) if row.has("made") else str(Defs.THINGS[row.key].sub) if row.out == "thing" else str(Defs.MADE[row.icon])
++					if cards.values().filter(func(c): return c.own and c.sub == name_).size() >= int(lab.get("cap", 3.0)):
++						continue
++			if v > top and _auto_ready(row, h):
++				top = v
++				best = {"p": p, "row": row, "t": 0.0}
++	return best
++
++
++func _auto_done(p: int, row: Dictionary, h: int, oc: int) -> void:
++	var at := card_center(oc)
++	var spent: Array = []
++	for k in row.needs:
++		if k != "person":
++			spent.append_array(_pay_in(_auto_pool(k, h), k, int(row.needs[k])))
++	var part := -1
++	for c in spent:
++		if basic(c):
++			part = c
++	var pts := worth(part) if part != -1 else 0
++	if row.out == "better":
++		spent.erase(part)
++	var mat: String = str(row.get("mat", ""))
++	for c in spent:
++		if mat == "" and cards[c].type == "goods":
++			mat = cards[c].mat
++	_use(spent, at)
++	_count("auto_done")
++	_count("auto_" + str(cards[p].does))
++	match str(row.out):
++		"goods":      # 素材留在里面
++			for i in int(row.get("n", 1)):
++				var c := _make("goods", mat)
++				_add_to_stack(c, _new_stack(at))
++				boxed[c] = h
++			_count("+goods", int(row.get("n", 1)))
++		"cash":
++			var n := rng.randi_range(1, 8)
++			_count("$sale", n)
++			_give("cash", n, at)
++		"better":
++			cards[part].worth = mini(Defs.CRAFT_CAP, pts + int(row.add))
++			cards[part].done = true
++		"thing":
++			_give_thing(str(row.key), int(row.get("n", 1)), at)
++		_:
++			var look: Dictionary = {"name": "@made." + str(cards[p].does), "sub": row.made} if row.has("made") else {}
++			if row.has("add"):
++				look.merge({"worth": mini(Defs.CRAFT_CAP, pts + int(row.add)), "done": true})
++			_give("item", int(row.get("n", 1)), at, str(row.icon), look)
++
++
++## 试验：冲着自己干活的组织来的进攻。干活的家数越多、级别越高，来的人越强；被盯着的那张卡整张停工，查完就少一处
++func _raids(dt: float) -> void:
++	if not lab.has("raid") or stage < Defs.S_DONE or result != "":
++		return
++	raid_t += dt
++	if raid_t < float(lab.get("every", 120.0)):
++		return
++	var on := running()
++	var hosts := {}
++	for o in on:
++		hosts[host(o)] = hosts.get(host(o), 0) + 1
++	var from: Array = world.orgs.filter(func(o): return not owned(o) and not _off().has(o))
++	if on.is_empty() or from.is_empty() or hunts.keys().any(func(x): return cards[x].has("raid")):
++		return
++	raid_t = 0.0
++	var hit: int = hosts.keys()[0]
++	for o in hosts:
++		if hosts[o] > hosts[hit]:
++			hit = o
++	from.sort_custom(func(a, b): return int(world.objs[a].level) > int(world.objs[b].level))
++	var was := hunts.keys()
++	_send_one(from[0] if at_war() else from[-1], card_of[hit], float(lab.get("left", 60.0)))
++	for x in hunts:
++		if not was.has(x):
++			cards[x].raid = true
++			cards[x].level += int(lab.raid) * on.size()
++			hunts[x].known = true
++	_count("raids")
++
++
++func _keep() -> void:
++	if not lab.has("keep"):
++		return
++	for org in running():
++		var cost := int(ceilf(int(world.objs[org].level) * float(lab.keep)))
++		var money := purse()
++		if money.size() >= cost:
++			_count("$keep", cost)
++			_use(money.slice(money.size() - cost), card_center(card_of[host(org)]))
++		else:
++			var a := runner(org)
++			_count("keep_unpaid")
++			_unbox(org)
++			_expose(a, -1)
++
++
+ func reset(seed_value: int = -1) -> void:
+ 	if seed_value < 0:
+ 		rng.randomize()
+@@ -981,6 +1203,11 @@ func _raw(cid: int) -> Dictionary:
+ 			if cards[k].type == "person":
+ 				for name in cards[k].icons:
+ 					out[name] = int(out.get(name, 0)) + int(cards[k].icons[name])
++			elif lab.has("merge") and cards[k].type == "org" and cards[k].own:
++				var more := _raw(k)
++				for name in more:
++					if Defs.ICONS.has(name):
++						out[name] = int(out.get(name, 0)) + int(more[name])
+ 	return out
+ 
+ 
+@@ -1111,7 +1338,7 @@ func worth(cid: int) -> int:
+ 
+ ## 收在这家组织里的卡
+ func inside(org_cid: int) -> Array:
+-	return boxed.keys().filter(func(c): return boxed[c] == cards[org_cid].obj)
++	return boxed.keys().filter(func(c): return cards.has(c) and boxed[c] == cards[org_cid].obj)
+ 
+ 
+ ## 这张卡在这一摞里能不能出力：人和东西都能；组织要有权限，也就是带着它的那个人也在这一摞里
+@@ -1427,6 +1654,8 @@ func can_open(who: int, target: int) -> bool:
+ func can_go(cid: int) -> bool:
+ 	if not mine(cid) or cards[cid].type != "person" or busy(cid) or cards[cid].has("staff") or cards[cid].has("train") or cards[cid].has("captive"):
+ 		return false
++	if boxed.has(cid):
++		return false
+ 	var b := base(cid)
+ 	return cards[b].own and cards[b].type != "place"
+ 
+@@ -1447,6 +1676,9 @@ func _intent(_peer: int, kind: String, arg: Variant) -> void:
+ 		"name":
+ 			if arg is Array and arg.size() == 2 and arg[1] is String:
+ 				rename(int(arg[0]), arg[1])
++		"merge":
++			if arg is Array and arg.size() == 2:
++				merge(int(arg[0]), int(arg[1]))
+ 		"open":
+ 			if cards.has(int(arg)) and wallet(int(arg)):
+ 				_pop(int(arg))
+@@ -1592,7 +1824,11 @@ func fold(org_cid: int) -> void:
+ 		var idle_: Array = cards.keys().filter(func(c): return cards[c].own and c != org_cid and not cards[c].has("pin") and not _hidden(c) \
+ 			and stacks[cards[c].stack].cards.size() == 1 and stacks[cards[c].stack].holder == 0 \
+ 			and ((org == hub and cards[c].has("staff") and not cards[c].has("able")) \
+-				or (cards[c].obj != -1 and cards[c].type in ["place", "item"] and org_of(cards[c].obj) == org)))
++				or (cards[c].obj != -1 and cards[c].type in (["place"] if lab.has("bare") else ["place", "item"]) and not (lab.has("den") and Defs.TRAINS.has(cards[c].does)) and org_of(cards[c].obj) == org)))
++		if lab.has("auto"):      # 管这家的人闲着：跟着进去，这家从此自己干活
++			for a in manage:
++				if manage[a] == org_cid and cards.has(a) and can_go(a) and stacks[cards[a].stack].cards.size() == 1 and not cards[a].has("hot"):
++					idle_.append(a)
+ 		for c in idle_:
+ 			boxed[c] = org
+ 		_fx_cards("in", idle_, at)
+@@ -2488,6 +2724,8 @@ func _step(dt: float) -> void:
+ 	_trade(dt)
+ 	_lodge(dt)
+ 	_hackers(dt)
++	_auto(dt)
++	_raids(dt)
+ 	if pay_left >= 0.0:
+ 		pay_left -= dt
+ 		if pay_left <= 0.0:
+@@ -4248,6 +4486,7 @@ func _payday_() -> void:
+ 		else:
+ 			_give_marked(gain, card_center(oc))
+ 		_count("income")
++	_keep()
+ 	_stock()      # 黑市换一批货
+ 	if paydays % Defs.REGROW_EVERY == 0:      # 别人的组织长回来：账户被拿走了开个新的，人没了来个新的。归你的组织不长
+ 		var names := {}
+diff --git a/tests/bot.gd b/tests/bot.gd
+index 2487bdf..4881b75 100644
+--- a/tests/bot.gd
++++ b/tests/bot.gd
+@@ -101,7 +101,7 @@ func crown() -> int:
+ 
+ 
+ func things() -> Array:
+-	return st.cards.keys().filter(func(c): return st.cards[c].type == "item" and st.mine(c) and st.mine(st.base(c)) and not st.cards[c].has("method"))
++	return st.cards.keys().filter(func(c): return not st.boxed.has(c) and st.cards[c].type == "item" and st.mine(c) and st.mine(st.base(c)) and not st.cards[c].has("method"))
+ 
+ 
+ ## 手里闲着的、对 target 用得上的方法卡（要 g 里有人带得动）。来人用“没了”的那种，别人用“扣着”的那种；没有就是 -1
+@@ -120,13 +120,13 @@ func _method(target: int, g: Array) -> int:
+ 
+ ## 手里散着的某样素材、东西，能拿去干活的
+ func _loose(k: String) -> Array:
+-	return st.cards.keys().filter(func(c): return ["goods", "item"].has(st.cards[c].type) and st.mine(c) and int(st.carries(c).get(k, 0)) > 0 \
++	return st.cards.keys().filter(func(c): return not st.boxed.has(c) and ["goods", "item"].has(st.cards[c].type) and st.mine(c) and int(st.carries(c).get(k, 0)) > 0 \
+ 		and ["goods", "item"].has(st.cards[st.base(c)].type) and not (k in Defs.MATS and st.cards[c].type == "item" and st.cards[c].icon != ""))
+ 
+ 
+ ## 你的组织：自己带点数，叠上去一起用，用完回来
+ func orgs() -> Array:
+-	return st.cards.keys().filter(func(c): return st.cards[c].type == "org" and st.mine(c) and st.stacks[st.cards[c].stack].cards.size() == 1)
++	return st.cards.keys().filter(func(c): return not st.boxed.has(c) and st.cards[c].type == "org" and st.mine(c) and st.stacks[st.cards[c].stack].cards.size() == 1)
+ 
+ 
+ func visible_targets() -> Array:
+@@ -249,7 +249,9 @@ func step() -> String:
+ 			_say("move", st._desk_spot())
+ 			_say("drop")
+ 			return "clear"
+-	var did := ""
++	var did := "" if not st.lab.has("auto") else _orgs_step()
++	if did != "":
++		return did
+ 	if _siege() and not _miss():      # 指挥所被盯上：查明一个就先打发一个，不等全查明（一个个查完再动手，时间不够）
+ 		did = _guard()
+ 		if did != "":
+@@ -296,6 +298,60 @@ func step() -> String:
+ 	return _probe()
+ 
+ 
++## 试验：该让哪家自己干活、该把谁叫出来、该并哪两家
++var calm := 0.0      # 刚把人叫出来：过一阵再放回去，不来回打转
++
++func _orgs_step() -> String:
++	var on: Array = st.running()
++	for o in on:      # 管事的人被盯上、暴露，或者指挥所出事、手头没人：叫出来
++		var a: int = st.runner(o)
++		if st.cards[a].has("hot") or st.hunts.values().any(func(h): return h.tied == a) or (_siege() and idle().size() < 2):
++			calm = st.elapsed + 90.0
++			_say("open", st.card_of[st.host(o)])
++			return "pull"
++	if st.lab.has("raid"):
++		for h in st.hunts.keys():
++			if not st.cards[h].has("raid") or st.stacks[st.cards[h].stack].cards.size() > 1:
++				continue
++			var crew := crew_for(h, st.purse().size(), true)
++			if not crew.is_empty():
++				take_down(h, crew)
++				return "repel"
++	if st.stage < Defs.S_DONE or _siege() or st.elapsed < calm:
++		return ""
++	if on.size() < int(st.lab.get("men", 9.0)) and st.my_people().filter(func(p): return not st.cards[p].has("train")).size() - on.size() > int(st.lab.get("out", 3.0)):
++		for a in st.manage:
++			var oc: int = st.manage[a]
++			if not st.cards.has(oc) or not st.mine(oc) or st.boxed.has(oc) or not st.can_go(a) or st.cards[a].has("hot") or st.stacks[st.cards[a].stack].cards.size() != 1 or st.stacks[st.cards[oc].stack].cards.size() != 1:
++				continue
++			if not st.cards.values().any(func(c): return c.own and c.type == "place" and c.obj != -1 and st.org_of(c.obj) == st.cards[oc].obj and Defs.WORKS.has(c.does)):
++				continue
++			if not st.lab.has("merge") and st._auto_pick(st.cards[oc].obj, st.cards[oc].obj).is_empty():      # 里面没活可干：不把人关进去
++				continue
++			if not st.inside(oc).is_empty():
++				_say("open", oc)
++			_say("open", oc)
++			return "run"
++	if st.lab.has("one"):      # 一名管事的就够：别家都并进他那一张
++		for o in on:
++			if st.host(o) != o:
++				continue
++			for a in st.my_orgs():
++				if a != o and st.host(a) == a and not st.boxed.has(st.card_of[a]) and st.merge(st.card_of[a], st.card_of[o]):
++					_say("merge", [-1, -1])
++					return "merge"
++			break
++	elif st.lab.has("merge"):
++		var solo: Array = on.filter(func(o): return st.host(o) == o and not st.inside(st.card_of[o]).any(func(c): return st.cards[c].type == "org"))
++		var hosts: Array = on.filter(func(o): return st.host(o) == o)
++		if hosts.size() > 1 and not solo.is_empty():
++			var into: Array = hosts.filter(func(o): return o != solo[0])
++			into.sort_custom(func(x, y): return st.inside(st.card_of[x]).size() > st.inside(st.card_of[y]).size())
++			_say("merge", [st.card_of[solo[0]], st.card_of[into[0]]])
++			return "merge"
++	return ""
++
++
+ ## 人手少（能干活的特工不超过两名）：先招人，钱可以花得紧一些
+ func _few() -> bool:
+ 	return st.my_people().filter(func(p): return not st.cards[p].has("train")).size() <= 2
+@@ -797,7 +853,7 @@ func _work() -> String:
+ 		return ""
+ 	var need := _lacking()
+ 	var b_ := _project()
+-	if b_ != -1:      # 筹建还缺东西：自己的车间做得出的，先做差得最多的那一种
++	if b_ != -1 and st.cards.has(b_):      # 筹建还缺东西：自己的车间做得出的，先做差得最多的那一种
+ 		var gap: Dictionary = st.lacks(b_)
+ 		var can_: Array = st.cards.values().filter(func(c): return c.own and str(c.does).begins_with("shop_")).map(func(c): return str(c.does).trim_prefix("shop_")).filter(func(k): return gap.has(k))
+ 		can_.sort_custom(func(x, y): return gap[x] > gap[y])
+@@ -814,7 +870,7 @@ func _work() -> String:
+ 	var gap_: Dictionary = gaps()
+ 	var first := func(p): return gap_.has(str(st.cards[p].does).trim_prefix("shop_"))      # 做得出扩建要的东西的车间先用料
+ 	for p in st.cards.keys().filter(first) + st.cards.keys().filter(func(p): return not first.call(p)):
+-		if not st.cards.has(p) or st.cards[p].type != "place" or not st.mine(p) or st.cards[p].has("buzz"):
++		if not st.cards.has(p) or st.boxed.has(p) or st.cards[p].type != "place" or not st.mine(p) or st.cards[p].has("buzz"):
+ 			continue
+ 		var s: Array = st.stacks[st.cards[p].stack].cards
+ 		var hand: Array = s.filter(func(c): return st.cards[c].type == "person")
+diff --git a/tests/human.gd b/tests/human.gd
+index 2230bf0..1392d95 100644
+--- a/tests/human.gd
++++ b/tests/human.gd
+@@ -108,7 +108,7 @@ func before(st, bot) -> float:
+ ## 动完手：拖卡、拉线花的时间。did = 做了什么（"" = 没事可做或者忘了）
+ func after(bot, did: String) -> float:
+ 	var drags := int(bot.said.get("drop", 0)) - int(said.get("drop", 0))
+-	var links := int(bot.said.get("link", 0)) + int(bot.said.get("unlink", 0)) - int(said.get("link", 0)) - int(said.get("unlink", 0))
++	var links := int(bot.said.get("open", 0)) + int(bot.said.get("merge", 0)) - int(said.get("open", 0)) - int(said.get("merge", 0)) + int(bot.said.get("link", 0)) + int(bot.said.get("unlink", 0)) - int(said.get("link", 0)) - int(said.get("unlink", 0))
+ 	acts += drags + links
+ 	var t := drags * float(k.drag) * _vary() + links * float(k.link) * _vary()
+ 	bored = did == ""
+diff --git a/tests/line.gd b/tests/line.gd
+new file mode 100644
+index 0000000..8c97def
+--- /dev/null
++++ b/tests/line.gd
+@@ -0,0 +1,39 @@
++extends SceneTree
++## 试验台架：存档里一名特工管一张并好的大卡，没有人动手，10 分钟自己做出多少
++const State = preload("res://core/table_state.gd")
++const Save = preload("res://core/save.gd")
++func _init() -> void:
++	var st = State.new(1)
++	Save.load_into(st, "<临时目录>/save.dat")
++	st.paused = false
++	st.time_scale = 1.0
++	for c in st.cards.keys():      # 桌上的散料先拿掉，只量它自己供得上多少
++		if st.cards.has(c) and st.cards[c].type == "goods":
++			st._remove_card(c)
++	for h in st.hunts.keys():
++		st._call_off(h)
++	var cr: int = st.my_orgs().filter(func(o): return st.world.objs[o].sub == "crypto")[0]
++	var a := -1
++	for m in st.manage:
++		if st.manage[m] == st.card_of[cr]:
++			a = m
++	for lid in st.links.keys():
++		if st.links[lid].a == a: st._end_link(lid)
++	if st.base(a) != a or st.stacks[st.cards[a].stack].cards.size() > 1:
++		st._home([a])
++	st.cards[a].erase("hot")
++	for p in st.cards.keys():      # 设施上坐着的人先请走
++		if st.cards.has(p) and st.cards[p].own and st.cards[p].type == "place" and st.cards[p].obj != -1 and st.stacks[st.cards[p].stack].cards.size() > 1:
++			st._home(st.stacks[st.cards[p].stack].cards.slice(1))
++	if not st.inside(st.card_of[cr]).is_empty(): st.fold(st.card_of[cr])
++	st.fold(st.card_of[cr])
++	for o in st.my_orgs():
++		if o != cr: st.merge(st.card_of[o], st.card_of[cr])
++	var w: Dictionary = st.tale.duplicate()
++	for i in 2400:
++		st._auto(0.25)
++	var d := {}
++	for k in st.tale:
++		if str(k).begins_with("auto_") and int(st.tale[k]) != int(w.get(k, 0)): d[k] = int(st.tale[k]) - int(w.get(k, 0))
++	print("LINE ", OS.get_environment("LAB"), " 在管 ", st.running().size(), " ", d)
++	quit()
+diff --git a/tests/orgs.gd b/tests/orgs.gd
+new file mode 100644
+index 0000000..7c686a5
+--- /dev/null
++++ b/tests/orgs.gd
+@@ -0,0 +1,10 @@
++extends SceneTree
++const State = preload("res://core/table_state.gd")
++const Loc = preload("res://core/loc.gd")
++const Save = preload("res://core/save.gd")
++func _init() -> void:
++	var st = State.new(1)
++	Save.load_into(st, "<临时目录>/save.dat")
++	for o in st.my_orgs():
++		print(Loc.tx(st.world.objs[o].name), " ", st.world.objs[o].sub, " 名下地点 ", st.cards.values().filter(func(c): return c.own and c.type == "place" and c.obj != -1 and st.org_of(c.obj) == o).map(func(c): return c.does))
++	quit()
+diff --git a/tests/test_late.gd b/tests/test_late.gd
+new file mode 100644
+index 0000000..a8fdd93
+--- /dev/null
++++ b/tests/test_late.gd
+@@ -0,0 +1,74 @@
++extends SceneTree
++## 试验：从一份后期的存档接着打，量自动化以后的样子。--save=路径 --seeds=N --first=K --human=steady --mins=25
++const State = preload("res://core/table_state.gd")
++const Defs = preload("res://data/defs.gd")
++const Save = preload("res://core/save.gd")
++const Bot = preload("res://tests/bot.gd")
++const Human = preload("res://tests/human.gd")
++
++
++func _init() -> void:
++	var args := {}
++	for a in OS.get_cmdline_user_args():
++		var kv := a.trim_prefix("--").split("=")
++		args[kv[0]] = kv[1] if kv.size() > 1 else ""
++	for i in int(args.get("seeds", "2")):
++		_play(args, int(args.get("first", "1")) + i)
++	quit()
++
++
++func _play(args: Dictionary, k: int) -> void:
++	var st = State.new(1)
++	if not Save.load_into(st, args.save):
++		print("读不了")
++		return
++	st.paused = false
++	st.time_scale = 1.0
++	st.rng.seed = k
++	var was: Dictionary = st.tale.duplicate()
++	var t0: float = st.elapsed
++	var bot = Bot.new(st, "plain")
++	var human = Human.new(args.get("human", "steady"), k)
++	human.arm(bot, 1.0, "")
++	var look: float = st.elapsed
++	var steps := {}
++	var purse0 := 0
++	var sweeps: int = st.paydays
++	var p0: int = st.paydays
++	var extra := {}
++	var add := func(key: String, n) -> void: extra[key] = extra.get(key, 0) + n
++	while st.result == "" and st.elapsed - t0 < float(args.get("mins", "25")) * 60.0:
++		_run(st, human.before(st, bot))
++		if st.result != "":
++			break
++		if st.paydays > sweeps:
++			sweeps = st.paydays
++			add.call("_tight", int(purse0 < st.upkeep() * 1.5))
++		purse0 = st.purse().size()
++		if st.elapsed >= look:
++			look = st.elapsed + 20.0
++			var mine_: Array = st.cards.keys().filter(func(c): return st.cards[c].own and not st._hidden(c))
++			var sids := {}
++			for c in mine_:
++				sids[st.cards[c].stack] = true
++			for kv in [["_looks", 1], ["_desk", mine_.size()], ["_piles", sids.size()], ["_run", st.running().size()], ["_idle", bot.idle().size()], ["_purse", purse0], ["_hunted", int(not st.hunts.is_empty())], ["_menaced", int(st.hunts.values().any(func(h): return h.tied == st.card_of.get(st.hub, -1)))],
++					["_coins", st.cards.values().filter(func(c): return c.own and Defs.WORTH.has(c.sub)).size()]]:
++				add.call(kv[0], kv[1])
++		var did: String = "" if human.forgets() else bot.step()
++		steps[did] = steps.get(did, 0) + 1
++		_run(st, human.after(bot, did))
++	var tale := {}
++	for key in st.tale:
++		tale[key] = int(st.tale[key]) - int(was.get(key, 0))
++	tale.merge(extra, true)
++	tale["_people"] = st.my_people().size()
++	tale["_orgs"] = st.my_orgs().size()
++	tale["_under"] = st.world.orgs.filter(func(o): return st.owned(o)).size()
++	print("LAB " + JSON.stringify({"seed": k, "run": 0, "res": st.result, "stage": st.stage, "min": (st.elapsed - t0) / 60.0, "cash": st.purse().size(), "sweeps": st.paydays - p0, "acts": human.acts, "real": human.real / 60.0, "tale": tale, "steps": steps}))
++
++
++func _run(st, wait: float) -> void:
++	while wait > 0.001 and st.result == "":
++		var dt := minf(0.25, wait)
++		wait -= dt
++		st.tick(dt)
+diff --git a/tests/test_playthrough.gd b/tests/test_playthrough.gd
+index d55be85..a90533b 100644
+--- a/tests/test_playthrough.gd
++++ b/tests/test_playthrough.gd
+@@ -162,11 +162,26 @@ func _play(seed_value: int, style: String, run := 0) -> Dictionary:
+ 	var armed := false
+ 	var mark := 0
+ 	var acts := {}
++	var look := 0.0
++	var was_pay := 0
++	var purse0 := 0
+ 	while st.result == "" and st.elapsed < LIMIT:
+ 		if style == "force" and st.stage >= Defs.S_ARMS and not armed:      # 动武打法是给“来人”做的压力测试：到了红边那一段，多给它几件武器，不然它手里没东西可动武
+ 			armed = true
+ 			st._give("item", ARMS, st._desk_spot(), "force")
+ 		beat += 1
++		if st.paydays > was_pay:
++			was_pay = st.paydays
++			st.tale["_tight"] = st.tale.get("_tight", 0) + int(purse0 < st.upkeep() * 1.5)
++		purse0 = st.purse().size()
++		if st.stage >= Defs.S_DONE and st.elapsed >= look:
++			look = st.elapsed + 30.0
++			var mine_: Array = st.cards.keys().filter(func(c): return st.cards[c].own and not st._hidden(c))
++			var sids := {}
++			for c in mine_:
++				sids[st.cards[c].stack] = true
++			for kv in [["_looks", 1], ["_desk", mine_.size()], ["_piles", sids.size()], ["_run", st.running().size()], ["_idle", bot.idle().size()], ["_purse", st.purse().size()], ["_hunted", int(not st.hunts.is_empty())]]:
++				st.tale[kv[0]] = st.tale.get(kv[0], 0) + kv[1]
+ 		if st.hq_tier() > int(st.tale.get("_tier", 0)):      # 指挥所每一级是第几分钟建成的
+ 			st.tale["_tier"] = st.hq_tier()
+ 			st.tale["_hq%d" % st.hq_tier()] = roundi(st.elapsed / 60.0)
+@@ -197,6 +212,7 @@ func _play(seed_value: int, style: String, run := 0) -> Dictionary:
+ 	if journal != null:
+ 		journal.close("机器人（%s）：%s" % [style, st.result if st.result != "" else "卡住"])
+ 	st.tale["_people"] = st.my_people().size()
++	print("LAB " + JSON.stringify({"seed": seed_value, "run": run, "res": st.result, "stage": st.stage, "min": st.elapsed / 60.0, "cash": st.purse().size(), "sweeps": st.paydays, "acts": human.acts if human != null else 0, "real": human.real / 60.0 if human != null else 0.0, "tale": st.tale, "steps": meter.steps}))
+ 	st.tale["_mins"] = st.elapsed / 60.0
+ 	st.tale["_paydays"] = st.paydays
+ 	st.tale["_cash"] = st.purse().size()

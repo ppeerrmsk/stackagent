@@ -1,5 +1,5 @@
 extends RefCounted
-## 专名：公司、城市、人名。内容在 data/content/orgs.json、cities.json、people.json。
+## 专名：公司、城市、人名、称号。内容在 data/content/orgs.json、cities.json、people.json、titles.json。
 ## 这三张表是“文字不写在表里”的例外：专名三种语言写在同一行，加一家公司只动一处。
 ##
 ## 规则层只拿中文名（和以前一样直接写进对象），界面换语言时由 core/loc.gd 用 table() 翻。
@@ -14,6 +14,15 @@ static func city(id: String, lang := "zh") -> String:
 
 static func org(id: String, lang := "zh") -> String:
 	return Db.row("orgs", id).name[lang]
+
+
+## 称号：特工到了一定级别得一个，三种语言写在 titles.json 的同一行
+static func titles() -> Array:
+	return Db.ids("titles")
+
+
+static func title(id: String, lang := "zh") -> String:
+	return Db.row("titles", id).name[lang]
 
 
 ## 一个全名。姓和名谁在前、中间用什么隔开，由这个地方的 fmt 决定。
@@ -92,6 +101,8 @@ static func check(org_types: Dictionary) -> Array:
 	for t in org_types:
 		if count.get(t, 0) < 2:
 			bad.append("行业 %s 的公司不够" % t)
+	for id in Db.ids("titles"):
+		whole.call(Db.row("titles", id).get("name", {}), "称号 " + id)
 	for id in Db.ids("people"):
 		var p: Dictionary = Db.row("people", id)
 		for c in p.cities:

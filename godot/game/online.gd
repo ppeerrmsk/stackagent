@@ -6,7 +6,7 @@ signal lost(partner: int)      # 房间自己断了（不是我们要走的）
 
 const PATH := "res://eos.json"
 const FIELDS := ["product_id", "sandbox_id", "deployment_id", "client_id", "client_secret"]
-const BUCKET := "stackagent:6"      # 同步的写法改了就加一：旧包和新包互相找不到，好过连上以后才出错
+const BUCKET := "stackagent:7"      # 同步的写法改了就加一：旧包和新包互相找不到，好过连上以后才出错
 const LETTERS := "23456789ABCDEFGHJKMNPQRSTUVWXYZ"      # 去掉了容易看错的 0 O 1 I L
 const CODE_LEN := 6
 

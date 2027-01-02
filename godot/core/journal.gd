@@ -1,7 +1,7 @@
 extends RefCounted
 ## 日志：一把一个文本文件，写下玩家做了什么、桌面因此变了什么、脚本报了什么错。用来定位 bug。
 ##
-## 只看不改：听 table_base 的四个信号（acting、acted、ticked、said），每次把状态和上一次比，不同的地方写成一行。
+## 只看不改：听 table_base 的五个信号（acting、acted、ticked、said、noted），每次把状态和上一次比，不同的地方写成一行。
 ## 规则里加了新的卡、新的标记，这里不用跟着改：卡上的键变了就会记下来，KEYS 里没有名字的照原样写。
 ## 每写一行就落盘，游戏崩了、强关了，之前的都在。
 
@@ -15,7 +15,7 @@ const TABLE_EVERY := 120.0        # 每隔多少秒（游戏里的）把整张�
 const RULES := ["res://data/defs.gd", "res://core/world_gen.gd", "res://core/table_state.gd", "res://core/table_base.gd", "res://game/table_view.gd"]
 
 const QUIET := ["move", "cursor", "bgrab", "bmove", "bdrop", "baim"]      # 每帧都在发的，不记
-const SKIP := ["home", "stack"]                      # 卡上不用比的键：在哪一摞，由“叠”那一行说
+const SKIP := ["home", "stack", "laid"]                      # 卡上不用比的键：在哪一摞，由“叠”那一行说
 const CLOCKS := ["left", "train", "ends"]                    # 一直在走的键：只记有没有
 const TYPES := {"person": "人", "place": "地点", "item": "东西", "cash": "现金", "goods": "素材", "org": "组织", "job": "委托"}
 const KEYS := {"own": "归你", "name": "名字", "sub": "种类", "icons": "本事", "level": "实心点加成", "hot": "暴露", "staff": "人手", "train": "待受训",
@@ -47,6 +47,7 @@ func _init(state, dir_ := DIR, label_ := "") -> void:
 		errors = load("res://core/journal_errors.gd").new()
 		OS.call("add_logger", errors)
 	st.said.connect(_said)
+	st.noted.connect(_noted)
 	st.acting.connect(_acting)
 	st.acted.connect(_acted)
 	st.ticked.connect(_ticked)
@@ -62,7 +63,7 @@ func close(why: String) -> void:
 	_line("收", why)
 	_table()
 	_finish_file()
-	for pair in [[st.said, _said], [st.acting, _acting], [st.acted, _acted], [st.ticked, _ticked]]:
+	for pair in [[st.said, _said], [st.noted, _noted], [st.acting, _acting], [st.acted, _acted], [st.ticked, _ticked]]:
 		if pair[0].is_connected(pair[1]):
 			pair[0].disconnect(pair[1])
 	if errors != null:
@@ -140,15 +141,17 @@ func _begin() -> void:
 	else:
 		_raw("特工事务所　日志")
 		_raw("读法：[游戏里的分:秒] 哪一类　内容。名字后面的 #数字 是卡的编号，同一把里不变。")
-		_raw("　　　玩家做的：拿起、放下、点、拉线……　规则引起的：说（左下角的消息）、出现、没了、变、叠、挪、查、来人、计数……　报错：脚本出错")
+		_raw("　　　玩家做的：拿起、放下、点、拉线……　规则引起的：说（左下角的消息；紧跟着的「细」是记在这一条下面的细节）、出现、没了、变、叠、挪、查、来人、计数……　报错：脚本出错")
 		_trim()
 	_raw("%s：%s　世界 %d（--seed=%d）　存档版本 %d　语言 %s　Godot %s" % ["接着存档玩" if resumed else "开局",
 		Time.get_datetime_string_from_system(false, true), st.rng.seed, st.rng.seed, st.SAVE_VERSION, Loc.lang, Engine.get_version_info().string])
 	_raw("代码：%s" % _code())
 	_raw("")
 	was = _look()
-	for m in st.log:
-		_line("说", Loc.tx(m))
+	for e in st.book:
+		_line("说", Loc.tx(e[2]))
+		for m in e[5]:
+			_line("　细", Loc.tx(m))
 	_table()
 
 
@@ -207,6 +210,12 @@ func _line(kind: String, text: String) -> void:
 func _said(msg: String) -> void:
 	if st.run == run:      # 正在换一局的时候说的话，由 _begin 一起写
 		_line("说", Loc.tx(msg))
+
+
+## 记在上一条下面的一行细节：用掉什么、得到什么、查明什么
+func _noted(msg: String) -> void:
+	if st.run == run:
+		_line("　细", Loc.tx(msg))
 
 
 func _ticked() -> void:

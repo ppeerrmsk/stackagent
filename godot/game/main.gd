@@ -16,6 +16,7 @@ extends Node
 ##   --resume                             配合 --autostart=single：接着存档玩
 ##   --journal=<文件夹>                   日志写到这里；off = 不写（自测和机器人默认写到 user://journal_bot/，纯截图不写）
 ##   --sound                              自测、截图和 --life 默认静音，加上这个才出声
+##   --book                               配 --play：打开行动记录
 ##   --cover                              配 --play：摆出暴露的人、被追踪的现金，并打开组织图；加 --creed 当作已经建立了主张
 ##   --trades                             配 --play：摆出新行业的招牌设施、它们出的东西、每种方法卡
 ##   --act=kill|abduct|purge|blast|raid|org|found|doing|staff  配 --play、--shot：看动手的特效；--at=<秒> 截的是第几秒
@@ -697,6 +698,13 @@ func _play() -> void:
 			bot.step()
 			for k in 12:
 				st.tick(0.25)
+	if args.has("paused"):      # 看停着时的提示
+		st.paused = true
+	if args.has("titled"):      # 看称号的样子：每名特工、每个来找你的人都长到得称号的点数
+		for p in st.my_people() + st.hunts.keys():      # 来找你的人也算
+			var k: String = st.cards[p].icons.keys()[0]
+			st.cards[p].icons[k] = maxi(int(st.cards[p].icons[k]), Defs.TITLE_AT)
+			st._entitle(p)
 	if args.has("newname"):      # 看取名的面板
 		var who: int = st.my_people()[0]      # --newname=0.5：截图时特效正演到第 0.5 秒（_shot 自己先等 2 秒）
 		get_tree().create_timer(maxf(0.05, 2.0 - float(args["newname"]))).timeout.connect(func(): st._clean(who))
@@ -732,13 +740,198 @@ func _play() -> void:
 		await get_tree().create_timer(1.5).timeout
 	if args.has("buzz"):      # 看热点：--buzz=fight，投进去一名特工和几张现金；--done=won、lost 截收场的那一下（--at 是第几秒）
 		_show_buzz(st, str(args["buzz"]))
+	if args.has("room"):      # 看名额：整家拿下三家，事务所只容得下两家，第三家在等。三张并排摆在桌上
+		var trio: Array = st.world.orgs.slice(0, 3)
+		for o in trio:
+			for x in st.seats(o):
+				st.got[x] = true
+		st._absorb(st._desk_spot())
+		var spot: Vector2 = st._desk_spot()
+		for i in trio.size():
+			if not st.card_of.has(trio[i]):
+				st._put(trio[i], spot)
+			var sid: int = st.cards[st.card_of[trio[i]]].stack
+			st.stacks[sid].x = spot.x + i * (Defs.CARD_W + 16.0)
+			st.stacks[sid].y = spot.y
+	if args.has("hack"):      # 看黑客和收纳的卡：一张安全账户、一张加密钱包并排，桌上散着币和现金，来一个黑客把它们锁住
+		var at2: Vector2 = st._desk_spot()
+		var k := 0
+		for row in [{"what": "thing", "key": "account", "sub": "安全账户"}, {"what": "thing", "key": "wallet", "sub": "加密钱包"}]:
+			var w: int = st._pay_card(row)
+			st.cards[w].own = true
+			st.cards[w].holds = [12, 4][k]
+			st._add_to_stack(w, st._new_stack(at2 + Vector2(k * (Defs.CARD_W + 16.0), 0)))
+			k += 1
+		for i in int(Defs.HACK.at):
+			var coin: int = st._pay_card({"what": "made", "does": "rig"})
+			st.cards[coin].own = true
+			st._stow([coin], at2)
+		st._give("cash", 3, at2)
+		for i in 200:
+			if st.hacked():
+				break
+			st.hack_t = 0.0
+			st._hackers(0.1)
+	if args.has("sizes"):      # 看组织有多大：每个级别摆一家别人的组织，从小到大排成一行
+		var row: Array = []
+		for level in range(1, Defs.RARE_ORG + 1):
+			var of_level: Array = st.world.orgs.filter(func(o): return int(st.world.objs[o].level) == level and not (st.card_of.has(o) and st.cards[st.card_of[o]].own))
+			if not of_level.is_empty():
+				row.append(of_level[0])
+		var at: Vector2 = st.board_rect().position + Vector2(48.0, 96.0)
+		for i in row.size():
+			if not st.card_of.has(row[i]):
+				st._put(row[i], at)
+			var sid_: int = st.cards[st.card_of[row[i]]].stack
+			st.stacks[sid_].x = at.x + i * (Defs.CARD_W + 16.0)
+			st.stacks[sid_].y = at.y
+	if args.has("raid"):      # 看来人的提示：--raid=3 一次来三个；--soon 只剩几秒；--far 把镜头挪开，看画面边上的箭头
+		var theirs: Array = st.world.orgs.filter(func(o): return not (st.card_of.has(o) and st.cards[st.card_of[o]].own))
+		var folk: Array = st.my_people()
+		for i in int(args["raid"]):
+			st._send_one(theirs[-1], folk[i % folk.size()], 8.0 if args.has("soon") else 60.0)
+		if args.has("far"):
+			view.cam.position.y -= 1100.0
+	if args.has("jam"):      # 看信号干扰器的圈：三名特工摆成一堆，两个被人查着，圈落在第一个身上
+		var out_: Array = st.my_people().filter(func(c): return not st.boxed.has(c) and st.stacks[st.cards[c].stack].cards.size() == 1).slice(0, 3)
+		var rivals: Array = st.world.orgs.filter(func(o): return not (st.card_of.has(o) and st.cards[st.card_of[o]].own))
+		var at3: Vector2 = st.card_pos(out_[0])
+		for i in out_.size():
+			st._to(st.cards[out_[i]].stack, at3 + (Vector2(i * Defs.DESK_STEP.x, 0.0) if i < 2 else Vector2(0.0, Defs.DESK_STEP.y * 2.0)))      # 第三个摆在圈外：线不受干扰，好比
+			st._send_one(rivals[-1], out_[i], 60.0)
+		var n3 := 0
+		for h in st.hunts:      # 来人摆在左边一列，线都看得见；已经查了一半
+			st._to(st.cards[h].stack, Vector2(at3.x - Defs.DESK_STEP.x * 3.5, at3.y + (n3 - 1) * Defs.DESK_STEP.y * 1.5))
+			n3 += 1
+			st.hunts[h].left = float(st.hunts[h].time) * 0.5
+		var mid3: Vector2 = st.card_center(out_[0])
+		st.jams.append({"x": mid3.x, "y": mid3.y, "left": Defs.JAM_TIME * 0.7})
+		view.cam.position = mid3
+	if args.has("lines"):      # 看各种线：左边一列是你拉的（平常的、查得快的、查明来人的），右边一列是来人的（平常的、受干扰的、狙击手、黑客、爆破手）
+		for h in st.hunts.keys():
+			st._call_off(h)
+		for lid in st.links.keys():
+			st._end_link(lid)
+		var us: Array = st.my_people().filter(func(c): return not st.boxed.has(c) and not st.cards[c].has("train"))
+		for c in st.cards.keys():      # 特工不够四个：从桌上别人的人里拉几个过来
+			if us.size() < 4 and not st.cards[c].own and st.cards[c].type == "person" and not st._hidden(c) and not st.hunts.has(c) and st.stacks[st.cards[c].stack].cards.size() == 1:
+				st._enlist(c)
+				us = st.my_people().filter(func(k): return not st.boxed.has(k) and not st.cards[k].has("train"))
+		var sites: Array = st.cards.keys().filter(func(c): return st.cards[c].own and st.cards[c].type == "place" and not st._hidden(c) and st.stacks[st.cards[c].stack].cards[0] == c)
+		var marks: Array = st.cards.keys().filter(func(c): return not st.cards[c].own and st.cards[c].type in ["person", "place"] and not st._hidden(c) and not st.open_slots(c).is_empty() and st.stacks[st.cards[c].stack].cards.size() == 1)
+		var foes: Array = st.world.orgs.filter(func(o): return not (st.card_of.has(o) and st.cards[st.card_of[o]].own))
+		var at4: Vector2 = Vector2(float(args.get("x", "1500")), float(args.get("y", "1560")))
+		var put := func(c: int, col: float, row: int) -> void:
+			var sid4: int = st.cards[c].stack
+			if st.stacks[sid4].cards.size() > 1:
+				st._home([c])
+			st._to(st.cards[c].stack, at4 + Vector2(col * Defs.DESK_STEP.x, row * Defs.DESK_STEP.y * 1.25))
+		var sent := func(target: int, role: String, known: bool, col: float, row: int) -> int:
+			var before: Array = st.hunts.keys()
+			st._send_one(foes[-1], target, 60.0, -1, false, role)
+			var h: int = st.hunts.keys().filter(func(k): return not before.has(k))[0]
+			st.hunts[h].known = known
+			st.hunts[h].left = 33.0
+			put.call(h, col, row)
+			return h
+		var coin4: int = st._pay_card({"what": "made", "does": "rig"})
+		st.cards[coin4].own = true
+		st._add_to_stack(coin4, st._new_stack(at4))
+		# 右边一列：来人 → 你的卡
+		var hits: Array = [[sites[3 % sites.size()], Defs.HUNTERS.force], [sites[0], Defs.HUNTERS.force], [us[0], Defs.SNIPER], [coin4, Defs.HACKER], [sites[1], Defs.BOMBER]]
+		for i in hits.size():
+			put.call(hits[i][0], 10.5, i)
+			sent.call(hits[i][0], hits[i][1], true, 7.0, i)
+		var mid4: Vector2 = st.card_center(sites[0])
+		st.jams.append({"x": mid4.x, "y": mid4.y, "left": Defs.JAM_TIME * 0.7})
+		# 左边一列：你的人 → 别人的卡、身份不明的来人
+		var who4: Array = us.slice(1, 4)
+		put.call(sites[2], 6.2, 6)      # 身份不明的那个查的东西摆到一边去
+		var blind: int = sent.call(sites[2], Defs.HUNTERS.force, false, 3.5, 2)
+		var goals: Array = [marks[0], marks[1], blind]
+		for i in who4.size():
+			put.call(who4[i], 0.0, i)
+			if i < 2:
+				put.call(goals[i], 3.5, i)
+			if i == 1:
+				st.cards[who4[i]].get_or_add("boosts", {})["camera"] = Defs.BOOST_TIME
+			st.add_link(who4[i], goals[i])
+		for lid in st.links:
+			st.links[lid].left = Defs.PROBE_TIME * 0.6
+		st.paused = true      # 停着看：线上的动效照走，进度不走
+		view.cam.position = at4 + Vector2(5.2 * Defs.DESK_STEP.x + Defs.CARD_W * 0.5, 2.0 * Defs.DESK_STEP.y * 1.25 + Defs.CARD_H * 0.5)
+	if args.has("scout"):      # 看排查：给一张排查，叠在一名闲着的特工身上，让他动身；镜头跟过去
+		var free_: Array = st.my_people().filter(func(c): return st.can_go(c) and st.stacks[st.cards[c].stack].cards.size() == 1)
+		if not free_.is_empty():
+			var sm: int = st._give_method("scout", Defs.DESK)
+			st.intent(1, "take", sm)
+			st.intent(1, "move", st.card_pos(free_[0]) + Vector2(4, 6))
+			st.intent(1, "drop", null)
+			st.scout_t = 0.0
+			st.tick(0.1)
+			view.cam.position = st.card_center(free_[0])
+	if args.has("new"):      # 看炒币、猎手小屋、扣着的人：各摆一摞，来一个人让小屋瞄上
+		st._home(st.my_people().filter(func(c): return not st.boxed.has(c)))
+		var idle: Array = st.my_people().filter(func(c): return st.can_go(c) and st.stacks[st.cards[c].stack].cards.size() == 1)
+		var on := func(c: int, target: int) -> void:
+			st.intent(1, "take", c)
+			st.intent(1, "move", st.card_pos(target) + Vector2(4, 6))
+			st.intent(1, "drop", null)
+		var lay := func(c: int) -> int:
+			st.cards[c].own = true
+			st._add_to_stack(c, st._new_stack(st._desk_spot()))
+			return c
+		if idle.size() >= 2:
+			var lodge: int = lay.call(st._pay_card({"what": "place", "does": Defs.LODGE.does, "sub": "猎手小屋"}))
+			on.call(idle[0], lodge)
+			on.call(lay.call(st._make("item", "force")), lodge)
+			on.call(lay.call(st._make("item", "force")), lodge)
+			on.call(st._give_method("trade", Defs.DESK), idle[1])
+			on.call(lay.call(st._pay_card({"what": "made", "does": "rig"})), idle[1])
+			var held: Array = st.cards.keys().filter(func(c): return st.cards[c].type == "person" and not st.cards[c].own and st.cards[c].obj >= 0 and not st.hunts.has(c) and not st._hidden(c) and st.stacks[st.cards[c].stack].cards.size() == 1)
+			if not held.is_empty():
+				st.cards[held[0]].own = true
+				st.cards[held[0]].captive = true
+				var hs: int = st.cards[held[0]].stack
+				var spot: Vector2 = st._desk_spot()
+				st.stacks[hs].x = spot.x
+				st.stacks[hs].y = spot.y
+				if idle.size() >= 3:
+					on.call(idle[2], held[0])
+			var theirs_: Array = st.world.orgs.filter(func(o): return not (st.card_of.has(o) and st.cards[st.card_of[o]].own))
+			st._send_one(theirs_[0], idle[1], 60.0)
+			st.tick(0.5)
+			view.cam.position = st.card_center(idle[1] if args["new"] == "trade" else st.cards[lodge].aim if args["new"] == "aim" and st.cards[lodge].has("aim") else lodge)
+			print("NEW lodge aim %s, trading %s, captive %s" % [st.cards[lodge].get("aim", -1), st.cards.keys().filter(func(c): return st.cards[c].get("method", "") == "trade").map(func(c): return st.trading(c)), held.slice(0, 1)])
+	if args.has("sift"):      # 看按住 1 到 4 时的样子：--sift=force
+		view.sift_pin = args["sift"]
 	if args.has("tip"):
 		view.tip_on = args["tip"]
 	if args.has("focus"):
 		for cid in st.cards:
 			if st.cards[cid].type == args["focus"] and not st._hidden(cid):
 				view.focus = {"cid": cid, "type": args["focus"]}
+	if args.has("book"):      # 打开行动记录
+		view._toggle_book()
 	if args.has("hold"):      # 拿起一个自己人，看拿着牌时的样子
+		if args["hold"] == "slip":      # --hold=slip：板上一张东西警戒着，拿起的那个人和它有线相连（--bare：没有线）
+			var him: Array = st.my_people().filter(func(p): return st.stacks[st.cards[p].stack].cards.size() == 1)
+			var theirs_: Array = st.world.orgs.filter(func(o): return not st.owned(o)).reduce(func(all, o): return all + st.seats(o), []).filter(func(o): return st.world.objs[o].kind in ["place", "item"] and not st.card_of.has(o) and not st.got.has(o))
+			var it: Array = [] if theirs_.is_empty() else [st._put(theirs_[0], st.board_rect().get_center())]
+			if not him.is_empty() and not it.is_empty():
+				st.world.objs[st.cards[it[0]].obj].watch = true
+				if st.cards[him[0]].obj == -1:
+					st.cards[him[0]].obj = preload("res://core/world_gen.gd")._obj(st.world, "person", st.cards[him[0]].name, "掮客")
+				if not args.has("bare"):
+					var eid: int = st.world.next
+					st.world.next += 1
+					st.world.edges[eid] = {"id": eid, "rel": "handles" if st.cards[it[0]].type == "item" else "at", "a": st.cards[him[0]].obj, "b": st.cards[it[0]].obj, "attr": "", "hide": ""}
+					st.world.adj[st.cards[him[0]].obj].append(eid)
+					st.seen[eid] = true
+				await _wait(0.5)
+				view.cam.position += st.card_center(it[0]) - view.cam.get_screen_center_position()
+				st.intent(view.main.my_id(), "take", him[0])
+				print("SLIP ", st.cards[it[0]].name, " ", st.snapshot().ex[it[0]].get("slip", []))
 		if Defs.METHODS.has(args["hold"]):
 			st._home([st.my_people()[0]])
 		var mine: Array = st.my_people().filter(func(p): return st.stacks[st.cards[p].stack].cards.size() == 1)
@@ -750,7 +943,7 @@ func _play() -> void:
 			await _wait(1.0)
 			var at: Vector2 = view.card_at[mine[0]] + Vector2(20, 12)
 			await _drag(at, at + Vector2(float(args.get("dx", "60")), float(args.get("dy", "60"))), false)
-		elif not mine.is_empty():
+		elif not mine.is_empty() and args["hold"] != "slip":
 			st.intent(view.main.my_id(), "take", mine[0])
 	print("PLAY stage %d after %.0f s, cards %d" % [st.stage, st.elapsed, st.cards.size()])
 	if args.has("shot"):
@@ -834,6 +1027,13 @@ func _shot(path: String) -> void:
 	await get_tree().create_timer(2.0).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
+	var held: Vector2 = view.cam.position if view != null else Vector2.ZERO
+	for i in int(args.get("more", "0")):      # --more=N：接着每 0.1 秒再存一张，文件名后面加序号，镜头不动。看会动的东西
+		await get_tree().create_timer(0.1).timeout
+		if view != null:
+			view.cam.position = held
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s_%02d.png" % [path.get_basename(), i])
 	get_tree().quit()
 
 

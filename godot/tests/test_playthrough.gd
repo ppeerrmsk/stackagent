@@ -74,8 +74,8 @@ func _init() -> void:
 			style, won, lost, n - won - lost, n, "-" if time.is_empty() else "%.0f–%.0f" % [time[0], time[-1]], took / float(n),
 			sum.get("inside", 0) * 100 / took, sum.get("bought", 0) * 100 / took, sum.get("red", 0) * 100 / took,
 			sum.get("ropes", 0) / float(n), sum.get("snatched", 0) / float(n), sum.get("grown", 0) / float(n), sum.get("unpaid", 0) / float(n)])
-		print("          掩护：每局暴露 %.1f 次（没付上掩护费 %.1f）　躲过风头 %.1f　守住 %.1f　组织出钱 %.1f 张　洗钱 %.1f 张　对手长回 %.1f 个\n          方法：绑架 %.1f　暗杀 %.1f　狙击 %.1f　清洗 %.1f　学会 %.1f　长级 %.1f　查明死因 %d/%d\n          产业：挖币 %.1f　制毒 %.1f　消音武器 %.1f　高价卖出 %.1f　脱手设施 %.1f" % [
-			sum.get("exposed", 0) / float(n), sum.get("unpaid", 0) / float(n), sum.get("cleaned", 0) / float(n), sum.get("repelled", 0) / float(n), sum.get("income", 0) / float(n), sum.get("washed", 0) / float(n), sum.get("regrown", 0) / float(n),
+		print("          掩护：每局暴露 %.1f 次（没付上掩护费 %.1f）　躲过风头 %.1f　躲过狙击 %.1f　组织出钱 %.1f 张　洗钱 %.1f 张　对手长回 %.1f 个\n          方法：绑架 %.1f　暗杀 %.1f　狙击 %.1f　清洗 %.1f　学会 %.1f　长级 %.1f　查明死因 %d/%d\n          产业：挖币 %.1f　制毒 %.1f　消音武器 %.1f　高价卖出 %.1f　脱手设施 %.1f" % [
+			sum.get("exposed", 0) / float(n), sum.get("unpaid", 0) / float(n), sum.get("cleaned", 0) / float(n), sum.get("sheltered", 0) / float(n), sum.get("income", 0) / float(n), sum.get("washed", 0) / float(n), sum.get("regrown", 0) / float(n),
 			sum.get("method_abduct", 0) / float(n), sum.get("method_kill", 0) / float(n), sum.get("method_snipe", 0) / float(n), sum.get("purged", 0) / float(n), sum.get("learned", 0) / float(n), sum.get("method_grown", 0) / float(n), sum.get("death_known", 0), n,
 			sum.get("rig", 0) / float(n), sum.get("cook", 0) / float(n), sum.get("armory", 0) / float(n), sum.get("sold_dear", 0) / float(n), sum.get("offloaded", 0) / float(n)])
 		var g := func(k: String) -> float: return sum.get(k, 0) / float(n)
@@ -89,8 +89,8 @@ func _init() -> void:
 			g.call("lab"), g.call("club"), g.call("pharmacy"), g.call("armory"), g.call("vault"), g.call("dock"), g.call("port"), g.call("$fake")])
 		print("          黑市：每局买货 %.1f 件花 %.1f 张　交单 %.1f　氛围 恶名 %.1f 达观 %.1f 感召 %.1f　名声 冷酷 %.1f 进步 %.1f 威望 %.1f　费曼得到 %d/%d" % [
 			g.call("shopped"), g.call("$shop"), g.call("order"), g.call("mood_cold"), g.call("mood_calm"), g.call("mood_charm"), g.call("fame_cold"), g.call("fame_calm"), g.call("fame_charm"), sum.get("_feynman", 0), n])
-		print("          热点：每局来 %.1f 件　中 %.1f　落空 %.1f　投进 %.1f 张　得现金 %.1f 张　%s" % [g.call("buzz"), g.call("buzz_won"), g.call("buzz_lost"), g.call("buzz_spent"), g.call("$buzz"),
-			"　".join(Defs.BUZZ.keys().map(func(k): return "%s %d/%d" % [k, sum.get("buzz_won_" + k, 0), sum.get("buzz_won_" + k, 0) + sum.get("buzz_lost_" + k, 0)]))])
+		print("          热点：每局来 %.1f 件　投满 %.1f　没投满 %.1f　投进 %.1f 张　得现金 %.1f 张　%s" % [g.call("buzz"), g.call("buzz_won"), g.call("buzz_part"), g.call("buzz_spent"), g.call("$buzz"),
+			"　".join(Defs.BUZZ.keys().map(func(k): return "%s %d/%d" % [k, sum.get("buzz_won_" + k, 0), sum.get("buzz_won_" + k, 0) + sum.get("buzz_part_" + k, 0)]))])
 		if not hands.is_empty():
 			var real := 0.0
 			var game := 0.0

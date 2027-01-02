@@ -41,6 +41,8 @@ static func _ensure() -> void:
 						d[k] = parsed[k]
 		if l != "zh":
 			d.parts.merge(Names.table(l))
+		for id in Names.titles():      # 称号是专名，写在 titles.json；在这里当成键 title.<id>
+			d["keys"]["title." + str(id)] = Names.title(id, l)
 		_data[l] = d
 		var by_first := {}
 		for k in d.parts:

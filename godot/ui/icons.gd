@@ -113,6 +113,9 @@ const ART := {
 	"buzz.insider": "<path d='M2.5 3h19v12.5H12L6.5 21v-5.5h-4zM12 6v3.5M12 12.4v.1'/>",
 	"buzz.debris": "<path d='M8.5 12L12 8.5l3.5 3.5-3.5 3.5zM2 6l4-4 4.5 4.5-4 4zM13.5 17.5l4-4L22 18l-4 4zM15 9l3-3M3 15a6 6 0 0 0 6 6'/>",
 	"buzz.relief": "<path d='M2 20.5L12 3.5l10 17zM12 10.5v7M8.5 14h7'/>",
+	"buzz.convoy": "<path d='M2 7h12v10H2zM14 10h4.5l3 3.5V17H14zM4.5 17a2 2 0 1 0 4 0M15.5 17a2 2 0 1 0 4 0M5 10.5h6M5 13.5h6'/>",
+	"buzz.turf": "<path d='M3 21L10 4M21 21L14 4M6.5 12.5h11M12 2v3M8 21h8M12 15v6'/>",
+	"buzz.break": "<path d='M3 3h18v18H3zM8 3v7M12 3v18M16 3v18M8 14v7M5.5 10l5 4'/>",
 	# ---- 设施 ----
 	"safehouse": "<path d='M2.5 11.5L12 3l9.5 8.5M5 10v11h14V10M10 21v-6h4v6'/>",
 	"workshop": "<path d='M20.5 7.5a5.5 5.5 0 0 1-7.5 6.5l-6.5 6.5-3-3L10 11a5.5 5.5 0 0 1 6.5-7.5L13 7l4 4z'/>",
@@ -285,6 +288,8 @@ const ART := {
 	"way.purge": "<path d='M3.500 6.500h17M9 6.500V3h6v3.500M5.500 6.500l1 15h11l1-15M10 10.500v7M14 10.500v7'/>",
 	"way.lure": "<path d='M1.500 19.500h21M3 19.500a9 9 0 0 1 18 0M6 11.500l2.500 5 3.500-6 3.500 6 2.500-5M12 10.500v-7M9 3.500h6'/>",
 	"way.feynman": "<path d='M2.500 3h19v12.500h-19zM8.500 15.500l-2 6M15.500 15.500l2 6M6.500 7h6M6.500 11h10'/>",
+	"way.trade": "<path d='M2.500 18.500l5-6 4 3.500 5-8 5 5M17 4.500h4.500V9M2.500 21.500h19'/><circle cx='6' cy='6' r='3.500'/>",
+	"way.scout": "<path d='M3 20.500c2-5 4-2 6-6s3-7 6.500-7M13 14.500a4 4 0 1 0 8 0 4 4 0 1 0-8 0M19.800 17.300l2.700 2.700M3 5.500h3M4.500 4v3M9 2.500h2'/>",
 	"cuffs": "<circle cx='6.500' cy='15.500' r='5'/><circle cx='17.500' cy='15.500' r='5'/><path d='M6.500 10.500V5.500h11v5'/>",
 	"door": "<path d='M2 21.500h20M5.500 21.500V2.500h13v19M8.500 5.500h7v4h-7M15 14.500h.010'/>",
 	"abacus": "<path d='M2.500 3h19v18h-19zM8 3v18M16 3v18'/><path d='M5.500 8.500h5M5.500 13h5M13.500 11h5M13.500 16.500h5' stroke-width='3.500'/>",
@@ -332,11 +337,12 @@ const SPECIAL := {
 	"mood.cold": "trouble", "mood.calm": "mood.calm", "mood.charm": "mood.charm",
 	"fame.cold": "fame.cold", "fame.calm": "payload", "fame.charm": "fame.charm",
 	"way.abduct": "m:abduct", "way.kill": "m:wetwork", "way.snipe": "target", "way.purge": "way.purge", "way.lure": "way.lure",
-	"way.offload": "take", "way.feynman": "way.feynman",
-	"foe.打手": "m:cqc", "foe.绑匪": "cuffs", "foe.说客": "m:approach", "foe.查账人": "abacus", "foe.爆破手": "problem", "foe.狙击手": "scope",
+	"way.offload": "take", "way.feynman": "way.feynman", "way.scout": "way.scout", "way.trade": "way.trade",
+	"foe.打手": "m:cqc", "foe.绑匪": "cuffs", "foe.说客": "m:approach", "foe.查账人": "abacus", "foe.黑客": "firmware", "foe.爆破手": "problem", "foe.狙击手": "scope",
 	"double": "disguise", "line": "wild", "marked": "hot_cash", "house": "door", "order": "basket", "project": "plan", "cause": "mission",
 	"buzz.crypto": "buzz.crypto", "buzz.fight": "buzz.fight", "buzz.wreck": "buzz.wreck", "buzz.hoard": "buzz.hoard", "buzz.safe": "buzz.safe",
 	"buzz.scandal": "buzz.scandal", "buzz.bounty": "buzz.bounty", "buzz.insider": "buzz.insider", "buzz.debris": "buzz.debris", "buzz.relief": "buzz.relief",
+	"buzz.convoy": "buzz.convoy", "buzz.turf": "buzz.turf", "buzz.break": "buzz.break",
 }
 
 const PEOPLE := 6      # person、person.1 … person.5
@@ -352,7 +358,7 @@ const OF_SUB := {
 	"佣兵团": "org.merc", "营房": "place.watch", "靶场": "range", "兵营": "place.barracks", "军牌": "dogtag", "雇佣合同": "contract",
 	"方法": "scheme", "交易所": "org.crypto", "配电房": "place.power", "机柜间": "place.racks", "机房": "place.rig", "冷钱包": "wallet", "矿机": "miner", "虚拟货币": "coin",
 	"车间": "lab", "档案室": "place.office", "修理间": "garage", "器械库": "place.watch", "库房": "warehouse", "化验室": "lab", "票据间": "place.branch", "麻醉药": "sedative",
-	"实验室": "lab", "仓库": "warehouse", "办公室": "place.office", "会所": "lounge", "码头": "place.dock", "车场": "garage", "训练场": "range",
+	"实验室": "lab", "仓库": "warehouse", "办公室": "place.office", "会所": "lounge", "码头": "place.dock", "车场": "garage", "训练场": "range", "猎手小屋": "scope", "场外交易点": "desk", "安全账户": "strongroom", "加密钱包": "wallet",
 	"值班室": "place.watch", "门店": "shopfront", "货栈": "depot", "病房楼": "ward", "药房": "place.pharmacy", "营业部": "place.branch", "保管库": "vault", "金库": "safe",
 	"账户": "item", "私人账户": "item.private", "离岸账户": "offshore", "核心技术": "blueprint",
 	"零件": "components", "化学品": "sample", "情报": "dossier",

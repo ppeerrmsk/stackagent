@@ -19,9 +19,13 @@ const CAM_ZOOM := 0.9
 const BOARD := Rect2(1024, 300, 616, 936)      # 唯一的一块线索板；卡多了往下长
 const BOARD_STEP := Vector2(148, 156)          # 板上的格子（卡上方要留一条，画它的价）
 const BOARD_PAD := Vector2(20, 64)
+const BOARD_GROW := 8                          # 找空格时，板子最多往左、往下再长几格
+const BOARD_GROW_COST := 3.0                   # 往外长一格，当作远这么多格
+const FOLD_KEEP := 1.5                         # 组织摆开时，离它几格以内的卡回原位；再远的收到它身边
 const DESK := Vector2(1664, 480)               # 你这边第一个空位
 const DESK_STEP := Vector2(120, 156)
 const DESK_COLS := 3
+const DESK_SEEN := 3                         # 你这边头几排：不挪镜头就整张看得见。筹建卡摆在这几排里
 const JOB_POS := Vector2(1664, 300)            # 委托
 const MARKET_POS := Vector2(2024, 300)         # 黑市
 const SHOP := Rect2(2008, 236, 256, 672)       # 黑市这一栏：黑市和它的货都摆在里面
@@ -52,6 +56,7 @@ const THING_PTS := 2           # 一件东西几点
 const LOOT_EXTRA := 1          # 一件有来历的东西顶几点、一个账户里几张现金 = 它那家的级别 + 这个数（1 级 2，2 级 3，4 级 5）
 const START_CASH := 2
 const CRAFT_GOODS := 2         # 造一件基础的东西，要几份素材
+const GOODS_SALE := 4          # 黑市收素材：这么多份（哪种都行，能混）换 1 张现金。比造成东西再卖亏一半：没有加工设施时的出路（作者 2026-12-30）
 ## 对手随级别升级：那家是几级，一次派几个人来、查多久就动手。多出来的人去找你从那家弄来的别的卡
 const HUNT_CALM := 2          # 指挥所建成以前，大组织不把你当对手：来的人按这一级算（一次一个）
 const HUNT := {1: [1, 60.0], 2: [1, 60.0], 3: [2, 60.0], 4: [2, 45.0], 5: [3, 45.0]}
@@ -72,11 +77,17 @@ const METHODS := {
 	"purge": {"icon": "", "on": ["person", "place"], "own": true, "result": "gone", "loud": 0.0},
 	"lure": {"icon": "force", "on": ["person"], "own": false, "result": "hold", "loud": 0.0},      # 诱捕：扣着，不暴露。只能学
 	"offload": {"icon": "", "on": ["place", "org"], "own": true, "result": "sold", "loud": 0.0},      # 脱手：你的一处地点或一家组织卖掉，换现金；追它的人扑空。组织腾出名额，由别人接手
+	"scout": {"icon": "", "on": [], "own": true, "result": "scout", "loud": 0.0},            # 排查：不对哪张卡用，和一名特工叠在一起。他闲着就自己到线索板上去查还有「?」的卡，一张接一张（作者 2026-12-31）
+	"trade": {"icon": "", "on": [], "own": true, "result": "trade", "loud": 0.0},            # 炒币：不对哪张卡用，和一名特工、几枚虚拟货币叠在一起。每过一阵，币多一枚或者少一枚（作者 2026-12-31）
 	"feynman": {"icon": "", "on": [], "own": true, "result": "teach", "loud": 0.0},          # 费曼学习法：不对哪张卡用，受训时一起叠上。带教的人得经验，训练慢一倍
 }
 const DRILL_MAX := 4           # 花钱练，最多练到几点；再往上只能靠办成比自己强的事
-const RARE_ORG := 5            # 组织到了这个级别算稀有（只影响画法）
+const RARE_ORG := 5            # 组织到了这个级别算稀有（只影响画法）：大的
+const MID_ORG := 3             # 到了这个级别是中等的（只影响画法）：图标垫一块颜色。正好是没有指挥所就拿不动的那一档（WALL 从这一级起）
 const RARE_THING := 4          # 一件东西顶到这么多点算稀有（工坊做的基础款是 THING_PTS）
+const SCOUT_STEP := 1.5        # 排查：查完一张，隔这么久动身去下一张
+const TRADE := {"sub": "虚拟货币", "time": 20.0, "odds": 0.4, "skill": "tech", "more": 0.05, "top": 0.7}      # 炒币：炒哪一种东西、多久一回、多一枚的机会（不然就少一枚）；炒的人每有 1 点 skill 机会多 more，最多到 top（作者 2026-12-31：“技术高的人赚的概率高可以”）
+const LODGE := {"does": "lodge", "force": 2, "time": 4.0}      # 猎手小屋：里面的人多几点武力；武力够除掉来人，就自己动手，瞄这么久。不暴露
 const METHOD_SUB := "方法"
 ## 氛围和名声（作者 2026-12-28，参考密教模拟器的影响卡）：是东西，带 1 点那一样。三条路线。
 ## 氛围：用了就没，过一阵自己消退；同一种凑够 MOOD_MERGE 张自己并成名声（into）。名声：不消退，带着用不消耗，带 1 点 fame 那一样。
@@ -103,33 +114,37 @@ const BASIC_PTS := [2, 3]      # 几点的东西能拿去加工、装配：基�
 ## 有名字的东西。icon、pts = 带几点哪种属性；没写的不出点数。用法各在 table_state.gd 里，文字在 note.<键>
 const THINGS := {
 	"burner": {"sub": "一次性手机"}, "line": {"sub": "专线"}, "molotov": {"sub": "燃烧瓶", "icon": "force", "pts": 1}, "keycard": {"sub": "门禁卡", "icon": "plot", "pts": 1},
-	"ticker": {"sub": "行情终端"}, "stim": {"sub": "提神药"}, "booster": {"sub": "神经增强剂"}, "report": {"sub": "调查报告", "icon": "talk", "pts": 4},
-	"camera": {"sub": "针孔相机"}, "smoke": {"sub": "烟幕弹"}, "mask": {"sub": "仿真面具"}, "idkit": {"sub": "假护照"}, "deed": {"sub": "假产权证"},
+	"ticker": {"sub": "行情终端"}, "stim": {"sub": "提神药"}, "booster": {"sub": "神经增强剂"}, "report": {"sub": "调查报告", "icon": "plot", "pts": 4},
+	"camera": {"sub": "针孔相机"}, "smoke": {"sub": "烟幕弹", "icon": "force", "pts": 1}, "mask": {"sub": "仿真面具", "icon": "talk", "pts": 3}, "idkit": {"sub": "假护照"}, "deed": {"sub": "假产权证"},
 	"ransom": {"sub": "勒索软件"}, "jammer": {"sub": "信号干扰器"}, "chip": {"sub": "加密芯片"}, "drone": {"sub": "无人机"},
 	"armor": {"sub": "护甲"}, "bomb": {"sub": "炸药", "icon": "force", "pts": 3}, "gas": {"sub": "催泪瓦斯"}, "sniper": {"sub": "狙击枪", "icon": "force", "pts": 3},
 	"modular": {"sub": "模块化武器", "icon": "force", "pts": 3}, "breaker": {"sub": "账户破解器", "icon": "tech", "pts": 3},
 	"fake": {"sub": "假钞"},
+	"account": {"sub": "安全账户"}, "wallet": {"sub": "加密钱包"},
 }
 ## 车间出什么，看放了什么素材、是哪种车间；谁来做都一样（作者 2026-12-30）。一份出便宜的，两份一样的出基础的（MADE），两份不一样的出装备，三种齐了出好东西
 const CHEAP := {"parts": "burner", "chem": "molotov", "info": "keycard"}
 const GEAR := {
 	"talk": {"parts+info": "ticker", "parts+chem": "stim", "chem+info": "booster", "parts+chem+info": "report"},
-	"plot": {"parts+info": "camera", "parts+chem": "smoke", "chem+info": "mask", "parts+chem+info": "idkit"},
+	"plot": {"parts+info": "idkit", "parts+chem": "smoke", "chem+info": "camera", "parts+chem+info": "mask"},
 	"tech": {"parts+info": "ransom", "parts+chem": "jammer", "chem+info": "chip", "parts+chem+info": "drone"},
 	"force": {"parts+info": "armor", "parts+chem": "bomb", "chem+info": "gas", "parts+chem+info": "sniper"},
 }
 ## 放上去管一阵的东西 -> 放在哪：agent 你的特工，own 你的特工或地点，place 你的地点，market 黑市，office 你的事务所，org 别人的组织
-const BOOSTS := {"stim": "agent", "booster": "agent", "camera": "agent", "mask": "agent", "jammer": "own", "gas": "place", "ticker": "market", "chip": "office", "ransom": "org"}
+const BOOSTS := {"stim": "agent", "booster": "agent", "camera": "agent", "jammer": "hunted", "gas": "place", "ticker": "market", "chip": "office", "ransom": "org"}
 const BOOST_TIME := 300.0      # 管多久。加密芯片不看时间，管到下次清查
 const STIM_SPEED := 1.2        # 提神药：干活快到几倍
-const JAM_SPEED := 0.5         # 信号干扰器：追查的倒计时走多快
+## 信号干扰器（作者 2027-01-01）：叠到一张正被追查的卡上就用掉，在桌上那个位置留一个圈，管 JAM_TIME 秒；卡的中心落在圈里的，追查它的倒计时都按 JAM_SPEED 走。圈不跟着卡走
+const JAM_SPEED := 0.5
+const JAM_TIME := 300.0
+const JAM_RADIUS := 180.0      # 大概摆得下四张卡（两列两行）
 const GAS_LESS := 2            # 催泪瓦斯：来动手的人少几点武力
 const CHIP_LESS := 5           # 加密芯片：下次清查的掩护费一共少付几张
 const RANSOM_LESS := 1         # 勒索软件：那家名下每张卡少要几点
-const SMOKE := "烟幕弹"         # 带着强夺地点：那处地点不暴露
+const SMOKE := "烟幕弹"         # 带 1 点武力。带着强夺地点：那处地点不暴露，警戒的也不算
 const BOMB := "炸药"           # 带着去动一处地点：炸掉，不归你
 const BLAST_KILL := {1: 0.4, 2: 0.3, 3: 0.2, 4: 0.1, 5: 0.1}      # 炸掉一处地点，在那儿出没的人各有多大机会一起死（按那家的级别）
-const MODULAR := "模块化武器"    # 带着它被突袭，守不住时替他挡一次
+const MODULAR := "模块化武器"    # 带着它被突袭，替他挡一次
 const BREAKER := "账户破解器"    # 带着查警戒的账户，不暴露；点数只对账户算
 const FAKE := "假钞"           # 花不出去：卖给不法组织，一张换一张；收购单高价收
 const FAKE_TIME := 5.0         # 不法组织收一张要多久
@@ -140,14 +155,21 @@ const LINE := "专线"            # 一件特殊的东西：带 LINE_PTS 点，�
 const LINE_PTS := 1
 const LINE_DROP := "src_info"   # 出情报的地点归你的时候，里面留着一条专线；每处一次
 const AID_EACH := 1            # 凑点数的时候，每名特工带得动几张帮手：东西、氛围和名声、组织、专线，各算各的。特工不限，现金不限（作者 2026-12-30）
-const ID_KIT := "假护照"          # 稀有。带在特工身上，他一暴露就换掉身份，用掉；已经暴露的，叠上去也一样
+const ID_KIT := "假护照"          # 暴露的特工带着它到安全屋蛰伏，出来换了身份，用掉。没有它蛰伏不了（作者 2026-12-31）
+const MASK := "仿真面具"         # 稀有。带 3 点声望（talk），出了力照常用掉；带在特工身上，挡下一次暴露，用掉（作者 2026-12-31）
 const DEED := "假产权证"         # 叠到你一处暴露的地点上：换掉产权，不再暴露，用掉
 const DRONE := "无人机"          # 稀有。叠到别人的一张卡上：「?」全翻开，锁着的也翻得开，不暴露，用掉
 const PRIMER := "速成手册"       # 稀有。叠到你的特工身上：他升一级，用掉
-const RARE_SUBS := ["核心技术", "调查报告","模块化武器", "账户破解器", "无人机", "速成手册", "假护照", "道上人脉", "官面人脉", "媒体人脉", "学界人脉", "军方人脉"]     # 这几样东西不靠点数、不靠卖价，也算稀有
+const RARE_SUBS := ["安全账户", "加密钱包", "核心技术", "调查报告","模块化武器", "账户破解器", "无人机", "速成手册", "仿真面具", "道上人脉", "官面人脉", "媒体人脉", "学界人脉", "军方人脉"]     # 这几样东西不靠点数、不靠卖价，也算稀有
 const TIES := {"道上人脉": "force", "官面人脉": "plot", "媒体人脉": "talk", "学界人脉": "tech", "军方人脉": "force"}      # 人脉：叠到你的特工身上，引见一个会这一样的人，用掉
 const TIE_PTS := 3
 const TIE_TIME := 4 * WORK_UNIT      # 人脉放到你的一家组织上，等这么久，人才上门（4 档）
+## 收纳的东西（作者 2026-12-31）：稀有，黑市买。keeps = 收哪一样（carries 的键），cap = 最多几张，row = 取出来的是哪种卡（写法和 PAY 的一行一样）。
+## 收在里面的不在桌上：黑客盯不上；点一下弹出一张；拖到要付钱的卡上，自己飞出够数的叠上去。收纳的卡用不掉、卖不掉
+const WALLETS := {
+	"安全账户": {"keeps": "cash", "cap": 50, "row": {"what": "cash"}},
+	"加密钱包": {"keeps": "coin", "cap": 10, "row": {"what": "made", "does": "rig"}},
+}
 const ARMOR := "护甲"            # 带在身上：替他挡一次来杀他的人，用掉
 const OUTLAW := ["cartel", "arms", "hawala", "forgery", "smuggle", "merc"]      # 不法的行业：它们的人，不带着冷酷说不动（声望不算）
 const OUTLAW_FAME := "cold"
@@ -157,23 +179,30 @@ const FEYNMAN_AT := 2          # 训出第几名特工时，送费曼学习法
 const FEYNMAN_SLOW := 2.0      # 带着它训练，时间是几倍
 const SECOND_AT := 3
 const SKILLS_MAX := 2
+const TITLE_AT := 3             # 你的特工一共到几点得称号。称号不换，换身份只换名字
 ## 什么事算哪条路线：[氛围, 算几分]。每做一件，按这条路线攒着的分掷一次（mood_odds）；出了一张氛围，分清零。
 const MOOD_ODDS := 0.25        # 每攒 1 分，多这么大的机会
 const MOOD_STAGE := S_HOLD     # 从这一段起才记分、才来氛围：前面几段不插进别的东西
 const WATCH_STAGE := S_SWEEP   # 从这一段起，警戒的卡才画条纹、才算数：拿走它的人暴露，调查它没事（作者 2026-12-30：“警戒改成拿走才会，调查不会”）
-const DEATH_STAGE := S_HOLD    # 从这一段起，才来问死因的那件案子
+const DEATH_STAGE := S_BUILD   # 从这一段起，才来问死因的那件案子：引导的最后一件（作者 2026-12-30：玩了很久才查到凶手，不对）
 const DEEDS := {
-	"vice": ["cold", 1],        # 在黑市买卖一件违禁品（WORTH 里有的）
+	"vice": ["cold", 2],        # 在黑市买卖一件违禁品（WORTH 里有的）
 	"purge": ["cold", 3],       # 除掉自己的人、毁掉自己的地点
-	"make": ["calm", 1],        # 设施做出一件东西
+	"make": ["calm", 2],        # 设施头一回做出一种东西（DEED_ONCE：同一种再做不算）
 	"lab": ["calm", 1],         # 血浆、器官在实验室里用掉
 	"learn": ["calm", 3],       # 学会一种方法
 	"refine": ["calm", 3],      # 一种方法升了一级
 	"heal": ["charm", 1],       # 血浆、器官在药房里用掉
-	"spare": ["charm", 3],      # 来查你的人，被你说服走了（花钱、设局不算）
+	"spare": ["charm", 1],      # 来查你的人，被你说服走了（花钱、设局不算）。来人多，一次只算 1 分
 	"rescue": ["charm", 3],     # 把被扣走的自己人带回来
 }
+## 三条路线要走得差不多（作者 2027-01-01：“达观目前给的太多了，通过产线生产就几乎无穷无尽，总体上需要手段平衡这三种声望的获得”）：
+## 只算头一回的事：同一种东西做第二件不再算分，产线转得再久也不来氛围。
+const DEED_ONCE := ["make"]
+## 哪一条走在前面，它就来得慢：比得到最少的那一种每多得一张，掷骰子的机会除以（1 + 多的张数）。只管做事攒分来的，送的（热点、扩建黑市、脱手组织）不管
+const MOOD_LEAD := 1.0
 const CAUSE_LOOK := {"kind": "cause", "solo": true, "open": true}      # 只是画法：主张不是一家组织，色条不和组织同色（作者 2026-12-28）
+const CAPTIVE_LOOK := {"kind": "captive"}      # 只是画法：扣在你手里的人，色条用「扣着」的品红，图标是铁栏；不是新的种类
 const DEAD_LOOK := {"kind": "equipment"}      # 只是画法：死了的人，色条发灰，图标是墓碑
 const METHOD_LOOK := {"kind": "practice"}      # 只是画法：方法卡是东西，色条用「实践」的品红，不和别的东西混；不是新的种类
 const METHOD_MAX := 3          # 方法最高几级。每高一级暴露的机会降一档，到顶不暴露
@@ -185,12 +214,13 @@ const ORG_SALE_MOOD := "charm"
 const RESOLD := 2              # 卖掉的组织由新来的人守着：每卖过一次，他多这么多个实心点。反复卖同一家越来越不划算
 const DEATH_METHOD := "purge"                  # 查出陌生男人是怎么死的，得到这一种
 const LEARN := {"camp": {"method": "snipe", "cash": 8, "time": 60.0}, "den": {"method": "lure", "cash": 8, "time": 60.0}}      # 在哪处设施能学哪一种：一名会这一样的特工 + 学费
-const METHOD_HELD := 0.5       # 3 级以上的组织，多大机会手里有一张方法卡
 # ---- 值钱的东西：卖的时候多出几张现金（按东西的种类，不按哪一张）。没写的都是 1 ----
 const WORTH := {"金条": 8, "血浆": 4, "器官": 6, "藏品": 3, "虚拟货币": 6, "冷钱包": 4, "毒品": 6, "货包": 4}
-const WASHERS := ["exchange"]       # 这种设施自己洗钱：被追踪的现金叠上去，不用人，每 WASH_TIME 洗一张
+const SWING := {"虚拟货币": [1, 8]}      # 行情不定的东西：只在场外交易点卖（OTC），要一名特工守着；每卖一件，价在这两个数之间重掷一次，不用 WORTH。黑市、货栈、兑换点、收购单不收（作者 2026-12-31：“让出售比特币多消耗一个人力资源”）（作者 2026-12-31：“贩卖价格会波动，每次都得到不一样的价格”）。收购单和热点是讲定的价，不掷
+const WASHERS := ["exchange"]      # 这种设施自己洗钱：被追踪的现金叠上去，不用人，每 WASH_TIME 洗一张
 const REGROW_EVERY := 2        # 别人的组织每隔几次清查长回一个位置（被拿走的账户、没了的人）
 const REGROW_MAX := 2          # 一家最多长回几个
+const RIVAL_MORE := 1         # 从你手里活着走掉的来人，那一家下回还派他：每走掉一回多这么多点
 const HUNT_EXTRA := 2          # 来找你的人比他那家的级别多几个实心点
 const WALL := {3: 4, 4: 6, 5: 9}      # 大组织守得更严：3 级起，名下每张卡多这么多个实心点。单凭几名特工啃不动，要靠指挥所调动别的组织
 const LEVELS := [1, 2, 3, 4, 5, 1, 2, 2, 3, 4]      # 每家组织的级别，一个世界 10 家（作者 2026-12-30）：前五家从小到大各一家，后五家再补小的和中等的。3 级起的五家在主张下面
@@ -226,7 +256,7 @@ const TAKES := {
 	# 地点：坐人办事的
 	"档案室": ["plot", "tech"], "孵化器": ["plot", "tech"], "装备库": ["plot", "tech"], "代工厂": ["plot", "tech"], "药品库": ["plot", "tech"], "柜台": ["plot", "tech"],
 	"通讯室": ["plot", "tech"], "接待室": ["plot", "tech"], "器材室": ["plot", "tech"], "票据间": ["plot", "tech"], "信息中心": ["plot", "tech"], "暗舱": ["plot", "tech"],
-	"机房": ["plot", "tech"], "兑换点": ["plot", "tech"], "暗室": ["plot", "tech"], "保管库": ["plot", "tech"],
+	"机房": ["plot", "tech"], "场外交易点": ["plot", "tech"], "兑换点": ["plot", "tech"], "暗室": ["plot", "tech"], "保管库": ["plot", "tech"],
 }
 const CASH_ON := ["person", "place"]    # 现金是资源不是属性：买得通人，买得下地方，用掉就没
 
@@ -256,7 +286,9 @@ const WORKS := {
 	"src_chem": {"time": 2 * WORK_UNIT, "needs": {"person": 1}, "out": "goods", "mat": "chem"},
 	"src_info": {"time": 2 * WORK_UNIT, "needs": {"person": 1}, "out": "goods", "mat": "info"},
 	"shop_talk": {"shop": "talk"}, "shop_plot": {"shop": "plot"}, "shop_tech": {"shop": "tech"}, "shop_force": {"shop": "force"},      # 四种车间：民用、精工、电子、军工
-	"market": {"time": 1 * WORK_UNIT, "needs": {"item": 1}, "out": "cash"},
+	"market": {"time": 1 * WORK_UNIT, "any": [      # 黑市：一件东西换现金；没有东西可卖，GOODS_SALE 份素材也换 1 张
+		{"time": 1 * WORK_UNIT, "needs": {"item": 1}, "out": "cash"},
+		{"time": 1 * WORK_UNIT, "needs": {"goods": GOODS_SALE}, "out": "cash", "from": S_SWEEP}]},      # 引导里不收素材：那时能拿到的东西是定数（作者 2026-12-30）
 	"order": {"time": 1 * WORK_UNIT, "needs": {"item": 1}, "out": "cash"},      # 收购单：只收它写着的那一样，价比黑市高 ORDER_MORE 张；收到就撤
 	# 招牌设施
 	"dock": {"time": 3 * WORK_UNIT, "needs": {"person": 1, "goods": 1}, "out": "goods", "n": 3},              # 码头：1 份素材 -> 3 份同样的
@@ -276,6 +308,7 @@ const WORKS := {
 	"press": {"any": [
 		{"time": 4 * WORK_UNIT, "needs": {"person": 1, "info": 2}, "out": "thing", "key": "fake", "n": 6},
 		{"time": 2 * WORK_UNIT, "needs": {"person": 1, "chem": 1, "cash": 1}, "out": "thing", "key": "fake", "n": 4}]},
+	"otc": {"time": 2 * WORK_UNIT, "needs": {"person": 1, "coin": 1}, "out": "cash"},      # 场外交易点：一名特工 + 一件行情不定的东西（SWING）-> 现金，卖的时候才知道几张。带着炒币就不卖，在这儿炒
 	"relay": {"time": 2 * WORK_UNIT, "needs": {"person": 1, "info": 2}, "out": "thing", "key": "line"},      # 联络站：一名特工 + 2 份情报 -> 一条专线（作者 2026-12-30）
 	"barracks": {"time": 4 * WORK_UNIT, "needs": {"person": 1, "cash": 3}, "out": "point"},                   # 兵营：他加 1 点（到 DRILL_MAX 为止）
 }
@@ -346,13 +379,23 @@ const PAY_BASE := [{"what": "goods", "n": 3, "grow": true}, {"what": "talk", "n"
 ## 黑市的货：别人的卡，只认现金，价写在卡上（第 3 句：点数够了就归你）。每次清查换一批。
 ## 一行和 PAY 一样的写法，多一个 price。place = 一处设施（does 干什么、sub 叫什么）；method = 一张方法卡；talent = 一个有特工资质的人；thing = 一件有名字的东西：没有图标，不出点数，只拿来卖（值多少见 WORTH）
 const OFFER_STAGE := S_SWEEP         # 从第几段起有货
-const OFFER_BASE := 2          # 一次摆几件
-const OFFER_MAX := 6
+const OFFER_MAX := 7           # 货架最多几格（黑市扩建到头）
+## 扩建黑市（作者 2026-12-31：“做一个逐渐升级的过程。一些高级货后面升级了才能解锁。最大有四个订单和七个商品”“需要的素材减缓需要的属性，但是后面还需要比特币。三级开始需要冷酷”）：
+## 第几级摆几件货、挂几张收购单；need = 升到这一级要投什么：cash 现金，goods 素材（哪种都行），四种属性是点数，cold 是名声“冷酷”，coin 是虚拟货币。OFFERS 里的 lv = 黑市到了几级才卖
+const SHOP_TIERS := [
+	{"offers": 2, "orders": 1},
+	{"offers": 3, "orders": 2, "need": {"cash": 8, "goods": 4, "talk": 2}},
+	{"offers": 4, "orders": 2, "need": {"cash": 12, "goods": 6, "talk": 2, "plot": 2, "cold": 1}},
+	{"offers": 5, "orders": 3, "need": {"cash": 16, "goods": 8, "talk": 4, "tech": 2, "cold": 1}},
+	{"offers": 6, "orders": 3, "need": {"cash": 22, "goods": 10, "plot": 4, "tech": 4, "cold": 1, "coin": 1}},
+	{"offers": 7, "orders": 4, "need": {"cash": 30, "goods": 12, "talk": 4, "plot": 4, "tech": 4, "cold": 2, "coin": 1}},
+]
+const SHOP_MOOD := "cold"      # 每扩建一次黑市，来一张这种氛围（恶名）。点数一律双数，币每次一枚（作者 2026-12-31）
+const NEED_PICS := {"cash": "cash", "goods": "supplies", "cold": "fame.cold", "coin": "虚拟货币"}      # 只是画法：筹建卡上这几样画什么
 const OFFER_REACH := 3         # 货架只摆够得着的价：不高于你手上的现金加这么多
 const OFFER_FLOOR := 4         # 再穷，这个价以内的货也摆
-const OFFER_MORE := ["depot", "port", "exchange"]      # 你每有一处这样的设施，货多摆一件
 const OFFER_SLOTS := [Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 2), Vector2(1, 2), Vector2(0, 3), Vector2(1, 3)]      # 货摆在黑市这一栏的第几格
-const ORDER_SLOTS := [Vector2(0, 0), Vector2(1, 0)]
+const ORDER_SLOTS := [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]
 const OFFERS := [
 	{"what": "force", "n": 1, "price": 3, "from": S_SWEEP},
 	{"what": "thing", "key": "plasma", "sub": "血浆", "price": 4, "from": S_SWEEP},
@@ -361,43 +404,45 @@ const OFFERS := [
 	{"what": "place", "does": "src_parts", "sub": "零件库", "price": 6, "from": S_SWEEP},
 	{"what": "place", "does": "src_chem", "sub": "原料库", "price": 6, "from": S_SWEEP},
 	{"what": "place", "does": "src_info", "sub": "档案室", "price": 6, "from": S_SWEEP},
-	{"what": "place", "does": "shop_talk", "sub": "民用车间", "price": 8, "from": S_SWEEP},
-	{"what": "place", "does": "shop_plot", "sub": "精工车间", "price": 8, "from": S_SWEEP},
-	{"what": "place", "does": "shop_tech", "sub": "电子车间", "price": 8, "from": S_SWEEP},
-	{"what": "place", "does": "shop_force", "sub": "军工车间", "price": 8, "from": S_HOLD},
-	{"what": "place", "does": "assembly", "sub": "装配间", "price": 10, "from": S_HOLD},
-	{"what": "place", "does": "relay", "sub": "联络站", "price": 8, "from": S_HOLD},
-	{"what": "made", "does": "pharmacy", "price": 8, "from": S_HOLD},
-	{"what": "made", "does": "armory", "price": 8, "from": S_HOLD},
-	{"what": "made", "does": "vault", "price": 7, "from": S_HOLD},
-	{"what": "thing", "key": "organ", "sub": "器官", "price": 6, "from": S_HOLD},
-	{"what": "place", "does": "depot", "sub": "货栈", "price": 10, "from": S_HOLD},
-	{"what": "place", "does": "camp", "sub": "训练场", "price": 12, "from": S_HOLD},
-	{"what": "place", "does": "rig", "sub": "机房", "price": 12, "from": S_HOLD},
-	{"what": "method", "method": "snipe", "price": 10, "from": S_HOLD},
-	{"what": "method", "method": "lure", "price": 10, "from": S_HOLD},
-	{"what": "place", "does": "cook", "sub": "制毒间", "price": 8, "from": S_HOLD, "fame": "cold"},      # fame = 带着这一种名声（冷酷）来买，多算 FAME_LESS 点
-	{"what": "place", "does": "press", "sub": "印刷间", "price": 8, "from": S_HOLD, "fame": "cold"},
-	{"what": "thing", "key": "burner", "sub": "一次性手机", "price": 3, "from": S_HOLD},
-	{"what": "thing", "key": "line", "sub": "专线", "price": 4, "from": S_HOLD},
-	{"what": "thing", "key": "idkit", "sub": "假护照", "price": 9, "from": S_HOLD},
-	{"what": "thing", "key": "deed", "sub": "假产权证", "price": 7, "from": S_HOLD},
-	{"what": "thing", "key": "amr", "sub": "反器材步枪", "icon": "force", "pts": 6, "price": 12, "from": S_HOLD},
-	{"what": "thing", "key": "exosuit", "sub": "外骨骼", "icon": "force", "pts": 5, "price": 10, "from": S_HOLD},
-	{"what": "thing", "key": "drone", "sub": "无人机", "price": 8, "from": S_HOLD},
+	{"what": "place", "does": "shop_talk", "sub": "民用车间", "price": 8, "lv": 2, "from": S_SWEEP},
+	{"what": "place", "does": "shop_plot", "sub": "精工车间", "price": 8, "lv": 2, "from": S_SWEEP},
+	{"what": "place", "does": "shop_tech", "sub": "电子车间", "price": 8, "lv": 2, "from": S_SWEEP},
+	{"what": "place", "does": "shop_force", "sub": "军工车间", "price": 8, "lv": 2, "from": S_HOLD},
+	{"what": "place", "does": "assembly", "sub": "装配间", "price": 10, "lv": 3, "from": S_HOLD},
+	{"what": "place", "does": "relay", "sub": "联络站", "price": 8, "lv": 3, "from": S_HOLD},
+	{"what": "made", "does": "pharmacy", "price": 8, "lv": 3, "from": S_HOLD},
+	{"what": "made", "does": "armory", "price": 8, "lv": 3, "from": S_HOLD},
+	{"what": "made", "does": "vault", "price": 7, "lv": 3, "from": S_HOLD},
+	{"what": "thing", "key": "organ", "sub": "器官", "price": 6, "lv": 2, "from": S_HOLD},
+	{"what": "place", "does": "depot", "sub": "货栈", "price": 10, "lv": 3, "from": S_HOLD},
+	{"what": "place", "does": "camp", "sub": "训练场", "price": 12, "lv": 4, "from": S_HOLD},
+	{"what": "place", "does": "rig", "sub": "机房", "price": 12, "lv": 3, "from": S_DONE},      # 虚拟货币到流程中段才露面（作者 2026-12-31）；5 级太靠后，往回挪一半到 3 级（作者 2027-01-01：“虚拟币不要放那么后面”）
+	{"what": "method", "method": "snipe", "price": 10, "lv": 3, "from": S_HOLD},
+	{"what": "method", "method": "lure", "price": 10, "lv": 3, "from": S_HOLD},
+	{"what": "method", "method": "trade", "price": 8, "lv": 4, "from": S_DONE, "must": "calm"},      # must = 不带着这一种名声（进步）不卖
+	{"what": "place", "does": "cook", "sub": "制毒间", "price": 8, "lv": 4, "from": S_HOLD, "fame": "cold"},      # fame = 带着这一种名声（冷酷）来买，多算 FAME_LESS 点
+	{"what": "place", "does": "press", "sub": "印刷间", "price": 8, "lv": 4, "from": S_HOLD, "fame": "cold"},
+	{"what": "thing", "key": "burner", "sub": "一次性手机", "price": 3, "lv": 2, "from": S_HOLD},
+	{"what": "thing", "key": "line", "sub": "专线", "price": 4, "lv": 2, "from": S_HOLD},
+	{"what": "thing", "key": "idkit", "sub": "假护照", "price": 4, "from": S_SWEEP},
+	{"what": "thing", "key": "deed", "sub": "假产权证", "price": 7, "lv": 3, "from": S_HOLD},
+	{"what": "thing", "key": "amr", "sub": "反器材步枪", "icon": "force", "pts": 6, "price": 12, "lv": 5, "from": S_HOLD},
+	{"what": "thing", "key": "exosuit", "sub": "外骨骼", "icon": "force", "pts": 5, "price": 10, "lv": 4, "from": S_HOLD},
+	{"what": "thing", "key": "drone", "sub": "无人机", "price": 8, "lv": 3, "from": S_HOLD},
 	{"what": "thing", "key": "primer", "sub": "速成手册", "price": 8, "from": S_SWEEP},
-	{"what": "thing", "key": "tie_gang", "sub": "道上人脉", "price": 8, "from": S_HOLD},
-	{"what": "thing", "key": "tie_law", "sub": "官面人脉", "price": 8, "from": S_HOLD},
-	{"what": "thing", "key": "tie_press", "sub": "媒体人脉", "price": 8, "from": S_HOLD},
-	{"what": "thing", "key": "tie_academy", "sub": "学界人脉", "price": 8, "from": S_HOLD},
-	{"what": "thing", "key": "tie_army", "sub": "军方人脉", "price": 8, "from": S_HOLD},
-	{"what": "thing", "key": "armor", "sub": "护甲", "price": 5, "from": S_HOLD},
-	{"what": "place", "does": "lab", "sub": "实验室", "price": 10, "from": S_HOLD, "fame": "calm"},      # 带着进步少付
-	{"what": "talent", "pts": 3, "price": 8, "from": S_HOLD, "fame": "charm"},                         # 3 点的人才：带着威望少付
+	{"what": "thing", "key": "tie_gang", "sub": "道上人脉", "price": 8, "lv": 3, "from": S_HOLD},
+	{"what": "thing", "key": "tie_law", "sub": "官面人脉", "price": 8, "lv": 3, "from": S_HOLD},
+	{"what": "thing", "key": "tie_press", "sub": "媒体人脉", "price": 8, "lv": 3, "from": S_HOLD},
+	{"what": "thing", "key": "tie_academy", "sub": "学界人脉", "price": 8, "lv": 3, "from": S_HOLD},
+	{"what": "thing", "key": "tie_army", "sub": "军方人脉", "price": 8, "lv": 3, "from": S_HOLD},
+	{"what": "thing", "key": "armor", "sub": "护甲", "price": 5, "lv": 2, "from": S_HOLD},
+	{"what": "thing", "key": "account", "sub": "安全账户", "price": 5, "from": S_SWEEP},
+	{"what": "thing", "key": "wallet", "sub": "加密钱包", "price": 5, "lv": 3, "from": S_DONE},      # 和虚拟货币一起露面
+	{"what": "place", "does": "lab", "sub": "实验室", "price": 10, "lv": 4, "from": S_HOLD, "fame": "calm"},      # 带着进步少付
+	{"what": "talent", "pts": 3, "price": 8, "lv": 4, "from": S_HOLD, "fame": "charm"},                         # 3 点的人才：带着威望少付
 ]
-const MARKET_GIFT := {"what": "made", "does": "rig"}      # 黑市开张时手里多的一件：虚拟货币，只拿来卖
+const MARKET_GIFT := {"what": "thing", "key": "antique", "sub": "藏品", "icon": "talk"}      # 黑市开张时手里多的一件，拿来试着卖。原来是虚拟货币，作者 2026-12-31 改：“那就换成藏品，初始不展示那个比特币”
 const TALENT_SUB := "人才"
-const ORDERS := 1              # 每次清查，黑市旁边挂几张收购单
 const ORDER_MORE := 3          # 收购单比黑市多给几张
 const PAY_LATE := [
 	{"what": "made", "does": "cook", "n": 1, "from": S_SWEEP},           # 毒品：卖得贵
@@ -407,7 +452,7 @@ const PAY_LATE := [
 	{"what": "thing", "key": "organ", "sub": "器官", "n": 1, "from": S_HOLD},
 	{"what": "thing", "key": "burner", "sub": "一次性手机", "n": 1, "from": S_HOLD},
 	{"what": "thing", "key": "line", "sub": "专线", "n": 1, "from": S_HOLD},
-	{"what": "thing", "key": "idkit", "sub": "假护照", "n": 1, "one": true, "from": S_DONE},
+	{"what": "thing", "key": "mask", "sub": "仿真面具", "n": 1, "one": true, "from": S_DONE},
 	{"what": "thing", "key": "deed", "sub": "假产权证", "n": 1, "one": true, "from": S_HOLD},
 	{"what": "thing", "key": "amr", "sub": "反器材步枪", "icon": "force", "pts": 6, "n": 1, "one": true, "from": S_DONE},
 	{"what": "thing", "key": "exosuit", "sub": "外骨骼", "icon": "force", "pts": 5, "n": 1, "one": true, "from": S_DONE},
@@ -423,7 +468,7 @@ const PAY_LATE := [
 	{"what": "method", "method": "lure", "n": 1, "one": true, "from": S_DONE},
 	{"what": "method", "method": "snipe", "n": 1, "one": true, "from": S_DONE},
 	{"what": "marked", "n": 5, "from": S_SWEEP},                         # 多，但要洗
-	{"what": "made", "does": "rig", "n": 1, "from": S_SWEEP},            # 虚拟货币：卖得贵
+	{"what": "made", "does": "rig", "n": 1, "from": S_DONE},            # 虚拟货币：卖得贵
 	{"what": "made", "does": "vault", "n": 1, "from": S_HOLD},          # 假账户：挡查账的
 	{"what": "made", "does": "pharmacy", "n": 1, "from": S_HOLD},       # 麻醉药：动武不暴露
 	{"what": "made", "does": "armory", "n": 1, "from": S_HOLD},         # 消音武器：动武不暴露
@@ -443,15 +488,16 @@ const S_TAKE := 2        # 控制别人的卡
 const S_HIRE := 3        # 招募和受训
 const S_PLACE := 4       # 地点干活
 const S_MARKET := 5      # 黑市开张
-const S_SWEEP := 6       # 清查；第一次清查以后黑市上货
-const S_BUILD := 7       # 筹建指挥所：把多余的东西存进去。建不成就不往下走
+## **到指挥所建成为止是引导**（作者 2026-12-30：“做一串收束好的主线”“把这一串新人引导做完后，才开始引出更多公司和调查”）：
+## 板上只有第一家（world.rest 里的都不露面），委托只问它的事，酬劳是定好的，不收掩护费。S_SWEEP 起才是自由的游戏。
+const S_BUILD := 6       # 筹建指挥所：把多余的东西存进去。建不成就不往下走。死因的案子也在这一段
+const S_SWEEP := 7       # 指挥所建成：清查开始计时、收掩护费；黑市上货；别的组织开始露面
 const S_SELL := 8        # 指挥所建成：脱手
 const S_ARMS := 9        # 开战：武器和暗杀
 const S_HOLD := 10       # 绑架
 const S_DONE := 11       # 没有新规则了
 const STAGE_HOLD := 30.0      # 一段至少待这么久；清查刚过的这么久里也不进下一段。两样新东西不会一起来
 const MARKET_WAIT := 120.0    # 黑市开张以后一直没卖东西，过这么久也往下走
-const PLACE_WAIT := 180.0    # 一直没让地点干活，过这么久也往下走
 const SELL_WAIT := 60.0      # 一直没卖掉什么，过这么久也往下走
 const HIRE_TAKEN := 4         # 没训出特工，但控制了这么多张卡，也往下走
 const TAIL_WAIT := 4.0        # 事务所到手以后，过多久有人来追查
@@ -508,14 +554,19 @@ const HOME_SHARE := 0.5       # 一家公司里，有影响力的人有多大机
 const SIGNERS := ["负责人", "财务主管"]
 const KEY_POSITIONS := ["幕后出资人", "法律顾问", "技术负责人"]
 const FREE_ROLES := ["掮客", "中间人", "调查记者", "退休警长"]
+const AUDIT := "tech"         # 带这一样的行业派来的是查账人：只来一次，得手以后那一家再派人，来的是打手（作者 2026-12-31）
 const HUNTER := "打手"
 ## 来找你的人按他那家的行业带一样本事，查完做的事跟着本事走：武力杀人，权谋绑人，声望策反（人回到他们那边），技术冻结现金（变成被追踪的）。来找地方的都带武力
 const HUNTERS := {"force": "打手", "plot": "绑匪", "talk": "说客", "tech": "查账人"}
-const BOMBER := "爆破手"        # 带武力的行业派来找地方的：没守住，地方炸掉（别的行业是把地方夺回去）
-const SNIPER := "狙击手"        # 带武力的行业到了 SNIPER_LEVEL 级派来找人的：武力守不住他；目标躲进你的地点，他查得慢
+const BOMBER := "爆破手"        # 带武力的行业派来找地方的：查完，地方炸掉（别的行业是把地方夺回去）
+const SNIPER := "狙击手"        # 带武力的行业到了 SNIPER_LEVEL 级派来找你的特工的（人手、没受训的不找）：什么点数都不认（遣不走、除不掉、守不住、查不出是谁派的）；他查完时目标在安全屋这一类地点里（TRAINS），他扑空
 const SNIPER_LEVEL := 4
-const SNIPER_HIDE := 0.25      # 目标躲在你的地点里，狙击手的倒计时走多快
-## 反制的卡：来人没守住时，你手里有这一样，他拿走（或者杀掉）的是它；派他来的人也就查明了。按来人带的本事认
+## 黑客（作者 2026-12-31）：手里行情不定的东西多了，有机会招来一个。他不找人、不找地方，盯着你的一枚币；每过 time 秒吸走一样，先 takes[0]，没有了再 takes[1]，都没有就走。
+## 他在的时候，你散在桌上的这几样都锁着：拿不动、用不掉、不算数（作者 2026-12-31：“被盯住的现金和比特币锁住不能动”）。收在安全账户、加密钱包里的不受影响。
+## 钱和话对他没用，只认技术（凑够他的价，他撤走）；查明他以后才动得了武。武力守不住他
+const HACKER := "黑客"
+const HACK := {"icon": "tech", "at": 5, "try": 30.0, "odds": 0.3, "time": 30.0, "takes": ["coin", "info", "cash"]}      # at = 手里有这么多枚才可能来；每 try 秒看一次，来的机会 odds
+## 反制的卡：来人动手时，你手里有这一样，他拿走（或者杀掉）的是它；派他来的人也就查明了。按来人带的本事认
 const DECOYS := {"tech": "假账户", "force": "替身"}
 const SPECIAL_LESS := 1      # 有别的用处的东西（不暴露的、挡追查的、卖得贵的），点数比同样来历的少这么多，最少 1 点
 
@@ -574,7 +625,7 @@ const CREED := 0
 const CAUSE_FROM := 3          # 级别到了这个数的组织在主张下面；低于它的自己过日子，谁的也不是
 const CAUSE_OWNED := 2         # 整家拿下这么多家（不论哪家）……
 const CAUSE_SEEN := 2          # ……并且主张名下查出了这么多家，它才从背后露面
-const CAUSE_WAR := 120.0       # 露面以后每隔多久，它名下还没归你的一家派人来找你从主张手里拿走的东西
+const CAUSE_WAR := 90.0        # 露面以后每隔多久，它名下还没归你的一家派人来找你从主张手里拿走的东西
 const CAUSE_WARN := 60.0       # 动手前这么久，那一家里有一个人开始筹划：他的卡在板上你就看得见，把他控制住、扣住、除掉，这一次就不来了
 const CAUSE_TECH := "核心技术"  # 主张的特色：一件东西，在它最大的那一家手里，警戒。拿到手是一件很强的技术
 const CAUSE_EDGE := 2          # 核心技术还在主张手里时，开战以后它名下派来的人多几点
@@ -590,39 +641,65 @@ const ORG_PTS := {1: [3, 5], 2: [6, 9], 3: [10, 13], 4: [14, 17], 5: [18, 20]}  
 ## 喂进去几点，指挥所自己就带几点。time = 喂进去一张要多久。
 const PROJECT := {"sub": "筹建", "time": 1.0}
 const HQ := {"label": "指挥所"}
+const HQ_FIRST := ["plot", "tech"]      # 第一级要的两种是定好的：引导里的酬劳和第一家的车间正好供得上
+const FIRST_SRC := {"sub": "零件库", "does": "src_parts"}      # 第一家没有招牌设施，换成第二处出素材的地点：它的车间从一开始就做得出假护照（作者 2026-12-31）
+const FIRST_TYPE := "detect"   # 第一家永远是这一行，一处出素材的地点、一处车间、一处招牌设施、两个人、一个账户、一件东西：引导用的板是定好的，名字照样每局生成
+const JOB_LEVELS := 2          # 引导以后，委托只问级别不高于 指挥所级别 + 这个数 的组织：小的先露面，大的后露面
+const CREED_AT := 3            # 指挥所升到第几级，你自己的主张就建立（作者 2027-01-01：“指挥所三级才建立，这个作为主线的一部分被介绍”）
 const HQ_KINDS := 1            # 升到第几级，就要几加这么多种属性，最多四种全要。第一级不要武力：那时候还没教动武
 const HQ_PTS := 4              # 第一级每种要几点
 const HQ_PTS_MORE := 1         # 每高一级，每种多要几点
-const ORG_CAP := 1             # 事务所时期名下最多几家组织
+const HQ_CASH := 10            # 第二级起，扩建还要投入现金：（级别 - 1）× 这么多张。第一级不要：引导里的现金是定数（作者 2026-12-31：“扩建指挥所的每个步骤都要投入一些现金”）
+## 花钱筹建的东西（作者 2026-12-31：“大额投入现金的建造设施，比如 20 左右”“可以自动调查的 QOL 级别设施，把它们的筹建项目都弄成需要花钱做的”）：
+## 指挥所到了 tier 级，桌上多一张筹建卡，只收现金，cash 张投满就给 row 那一样（写法和 PAY 的一行一样）。黑市不再卖这几样
+const PLANS := [
+	{"tier": 1, "cash": 20, "row": {"what": "method", "method": "scout"}},
+	{"tier": 2, "cash": 20, "row": {"what": "place", "does": "lodge", "sub": "猎手小屋"}},
+	{"tier": 1, "has": "coin", "cash": 12, "row": {"what": "place", "does": "otc", "sub": "场外交易点"}},      # has = 手里有了带这一样的卡才出：第一枚虚拟货币到手的时候
+]
+const LATE_TYPES := ["crypto"]      # 不在一开头碰到的行业：只排在 LATE_FROM 级起的组织里
+const LATE_FROM := 2            # 原来是 3 级起（主张名下），往回挪一半（作者 2027-01-01：“虚拟币不要放那么后面”）
+const EARLY_TYPES := ["cartel"]      # 前中期就碰得到的行业：每个世界一定有，排在 EARLY_LEVELS 这几级里。它的招牌设施（制毒间）靠夺取到手（作者 2027-01-01：“制毒间可以通过前中期的夺取设施得到。不一定要黑市买”）
+const EARLY_LEVELS := [2, 3]
+const ORG_CAP := 2             # 事务所时期名下最多几家组织（作者 2026-12-30：“初始的组织名额有一个 2”）
+const ORG_CAP_HQ := 4          # 指挥所 1 级时几家
 const ORG_CAP_MORE := 3        # 指挥所每一级多容得下几家。满了以后，整家拿下的先不归你，扩建了才归入
 
 # ---- 热点 ----
+## 热点是干什么的（作者 2026-12-31：“奖励要平衡，热点事件起到的作用”）：把闲着的人和多余的东西换成平时难得的东西，不是一条来钱的路。
+## 定数的尺子：只出人出点数的，投满约值 8 张现金；押现金的，投满净赚约等于押的那么多；收素材、收币的，比平时卖贵，但不到两倍
 ## 热点（作者 2026-12-30：“小的持续时间三分钟左右的事件，玩家可以无视或者塞东西给他凑点数得到奖励的，或者落空”）：
 ## 一张自己冒出来、过一阵自己收场的卡。手上先有它要的东西，它才可能来（作者：“得玩家有前置的东西才有概率出”）。
 ## 投得越多越可能中，投满必中；收场时人回来，别的用掉。桌上最多一件，一局里不重样。
-const BUZZ_STAGE := S_BUILD
+const BUZZ_STAGE := S_DONE      # 教学的几段全讲完才有热点（作者 2026-12-30：“热点事件没有做完教程引导不要出”）
 const BUZZ_TIME := 180.0       # 一件摆多久
 const BUZZ_FIRST := 75.0       # 进了那一段以后，过多久才开始有
 const BUZZ_GAP := 60.0         # 收场以后至少隔这么久
 const BUZZ_TRY := 30.0         # 每隔这么久看一次来不来
 const BUZZ_ODDS := 0.5         # 看一次，来的机会
+const BUZZ_PART := 6           # 没投满时，给不了半件的那种奖励（一件东西、一个人、一份氛围）换成现金：投到几成，就是这个数的几成
 const BUZZ_LOOK := {"kind": "chance"}      # 只是画法：送上门的好事，和委托同一种颜色
 ## has = 前置，几组里满足任何一组就行：属性看你的特工里最高的那个有几点，cash、goods 和东西看有几张，site.X = 有一处这种设施
+## mood = 投满了另给一份这种氛围（作者 2027-01-01：“产出也要带氛围”）；帮派火并和灾区募捐的氛围本来就写在 wins 里
 ## puts = 收什么：of 里的几样只算凑得最多的那一种（mix = 可以混着凑）；n = 要几份 [指挥所建成以前, 以后]
 ## wins = 中了给什么：times = 第 by 样投进去的，一份换 x 张现金；one = 里面随机一行；odds = 有这么大机会才给；其余照酬劳的写法，n = [以前, 以后]
 const BUZZ := {
-	"crypto": {"has": [{"虚拟货币": 1}, {"site.rig": 1}], "puts": [{"of": ["虚拟货币"], "n": [2, 2]}], "wins": [{"what": "times", "by": 0, "x": 14}]},
-	"fight": {"has": [{"force": 1, "cash": 3}], "puts": [{"of": ["force"], "n": [3, 6]}, {"of": ["cash"], "n": [4, 7]}], "wins": [{"what": "times", "by": 1, "x": 2}]},
-	"wreck": {"has": [{"goods": 2}], "puts": [{"of": ["person"], "n": [1, 1]}, {"of": ["goods"], "n": [4, 5]}],
+	"crypto": {"mood": "calm", "has": [{"虚拟货币": 1}, {"site.rig": 1}], "puts": [{"of": ["虚拟货币"], "n": [2, 2]}], "wins": [{"what": "times", "by": 0, "x": 8}]},
+	"fight": {"mood": "cold", "has": [{"force": 1, "cash": 3}], "puts": [{"of": ["force"], "n": [3, 6]}, {"of": ["cash"], "n": [4, 7]}], "wins": [{"what": "times", "by": 1, "x": 2}]},
+	"wreck": {"mood": "calm", "has": [{"goods": 2}], "puts": [{"of": ["person"], "n": [1, 1]}, {"of": ["goods"], "n": [4, 5]}],
 		"wins": [{"what": "one", "of": [{"what": "thing", "key": "bullion", "sub": "金条", "n": [1, 1]}, {"what": "thing", "key": "antique", "sub": "藏品", "icon": "talk", "n": [2, 3]}]}]},
-	"hoard": {"has": [{"goods": 3}], "puts": [{"of": ["goods"], "n": [5, 8]}], "wins": [{"what": "cash", "n": [9, 15]}]},
-	"safe": {"has": [{"tech": 1}], "puts": [{"of": ["tech"], "n": [3, 6]}],
-		"wins": [{"what": "one", "of": [{"what": "thing", "key": "drone"}, {"what": "thing", "key": "idkit"}, {"what": "thing", "key": "primer", "sub": "速成手册"}, {"what": "thing", "key": "booster"}, {"what": "thing", "key": "camera"}]}]},
-	"scandal": {"has": [{"talk": 2}, {"plot": 2}], "puts": [{"of": ["talk", "plot"], "n": [3, 6]}], "wins": [{"what": "thing", "key": "tie_press", "sub": "媒体人脉"}]},
-	"bounty": {"has": [{"tech": 1, "设备": 1}, {"tech": 1, "site.shop_tech": 1}], "puts": [{"of": ["tech"], "n": [4, 8]}],
-		"wins": [{"what": "cash", "n": [6, 10]}, {"what": "thing", "key": "primer", "sub": "速成手册", "odds": 0.3}]},
-	"insider": {"has": [{"plot": 1, "cash": 3}], "puts": [{"of": ["plot"], "n": [3, 6]}, {"of": ["cash"], "n": [4, 7]}], "wins": [{"what": "times", "by": 1, "x": 2}]},
-	"debris": {"has": [{"force": 2}, {"tech": 2}], "puts": [{"of": ["force", "tech"], "n": [4, 7]}], "wins": [{"what": "thing", "key": "drone"}]},
+	"hoard": {"mood": "cold", "has": [{"goods": 3}], "puts": [{"of": ["goods"], "n": [5, 8]}], "wins": [{"what": "cash", "n": [5, 8]}]},
+	"safe": {"mood": "calm", "has": [{"tech": 1}], "puts": [{"of": ["tech"], "n": [3, 6]}],
+		"wins": [{"what": "one", "of": [{"what": "thing", "key": "drone"}, {"what": "thing", "key": "mask"}, {"what": "thing", "key": "primer", "sub": "速成手册"}, {"what": "thing", "key": "booster"}, {"what": "thing", "key": "camera"}]}]},
+	"scandal": {"mood": "charm", "has": [{"talk": 2}, {"plot": 2}], "puts": [{"of": ["talk", "plot"], "n": [3, 6]}], "wins": [{"what": "thing", "key": "tie_press", "sub": "媒体人脉"}]},
+	"bounty": {"mood": "calm", "has": [{"tech": 1, "设备": 1}, {"tech": 1, "site.shop_tech": 1}], "puts": [{"of": ["tech"], "n": [4, 8]}],
+		"wins": [{"what": "cash", "n": [5, 8]}, {"what": "thing", "key": "primer", "sub": "速成手册", "odds": 0.3}]},
+	"insider": {"mood": "cold", "has": [{"plot": 1, "cash": 3}], "puts": [{"of": ["plot"], "n": [3, 6]}, {"of": ["cash"], "n": [4, 7]}], "wins": [{"what": "times", "by": 1, "x": 2}]},
+	"debris": {"mood": "calm", "has": [{"force": 2}, {"tech": 2}], "puts": [{"of": ["force", "tech"], "n": [4, 7]}], "wins": [{"what": "thing", "key": "drone"}]},
+	# 只认武力的三件（作者 2026-12-31：增加暴力冲突）：前置都是一名武力 2 点的特工
+	"convoy": {"mood": "cold", "has": [{"force": 2}], "puts": [{"of": ["force"], "n": [4, 7]}], "wins": [{"what": "thing", "key": "bullion", "sub": "金条", "n": [1, 1]}]},
+	"turf": {"has": [{"force": 2}], "puts": [{"of": ["force"], "n": [5, 8]}], "wins": [{"what": "force", "n": [1, 2]}, {"what": "mood", "key": "cold"}]},
+	"break": {"mood": "cold", "has": [{"force": 2}], "puts": [{"of": ["force"], "n": [4, 7]}], "wins": [{"what": "talent", "icon": "force", "pts": 3}]},
 	"relief": {"has": [{"血浆": 1}, {"cash": 6}, {"goods": 4}], "from": MOOD_STAGE, "puts": [{"of": ["cash", "goods", "血浆"], "n": [3, 3], "mix": true}], "wins": [{"what": "mood", "key": "charm"}]},
 }
 const TALENT := 0.3            # 多少人有当特工的底子。这是单独的一个标记，不看点数；要把他摸透（「?」全翻开）或者他归你了才看得出来
@@ -630,18 +707,20 @@ const STRONG := 0.3            # 多少人本事有 2 点（有底子的另算�
 const RECRUIT_TWICE := 0.5     # 有底子的人归你时，有这么大机会还要再说服一次；其余的当场答应
 const FAME_LESS := 2           # 带着对得上的名声去说服、去买：多算这么多点
 const RECRUIT_EXTRA := 2       # 第二次说服（招他当特工）的价：他的点数 + 这个数
+const QUIZ_TIME := 12.0         # 审问：扣着的人和你的一名特工叠在一起，每过这么久说出他那家的一个「?」
 const RANSOM_EXTRA := 1         # 把绑来的人拿到黑市换赎金：他的点数 + 这个数，几张现金
 const RANSOM_WAIT := 4 * WORK_UNIT      # 换赎金要等多久：4 档（一次好几张现金）
+const RECRUIT_START := 1       # 招来的人受训时从这么多点起步，只留他擅长的那一样
 const TRAIN_TIME := 20.0       # 受训：他每一点本事要这么久。新人、一名带教的特工、学费（他几点就几张现金）一起叠在事务所的安全屋上，才开始算
 const STRANGER := "陌生男人"    # 开场那张卡：不在真相图里，接上头他就死了
 const ROLE_ICON := {"负责人": "plot", "财务主管": "tech", "幕后出资人": "talk", "法律顾问": "talk", "技术负责人": "tech",
-	"掮客": "talk", "中间人": "plot", "调查记者": "talk", "退休警长": "force", "人才": "talk", "打手": "force", "爆破手": "force", "狙击手": "force", "替身": "talk", "绑匪": "plot", "说客": "talk", "查账人": "tech"}
+	"掮客": "talk", "中间人": "plot", "调查记者": "talk", "退休警长": "force", "人才": "talk", "打手": "force", "爆破手": "force", "狙击手": "force", "替身": "talk", "绑匪": "plot", "说客": "talk", "黑客": "tech", "查账人": "tech"}
 const TRADE_ICON := 0.4       # 每个人只有一种本事（作者 2026-12-27：人人有专精，不要万能的人）：多半是职位那一样，有这么大机会是他那一行的
 const AGENT := "特工"
 const TRAINEE := "待训"         # 答应为你效力、还没受训的人。人的称呼跟着他眼下的身份走，不写在卡上
 const AGENTS := [["林渡", "talk"], ["苏棠", "plot"]]      # 每位玩家一名，固定的（作者 2026-12-27：开局不要随机特工）
 
-const HELP := ["take", "part", "box", "cut", "org", "mark", "zone", "pan", "zoom", "pause", "sound", "hide"]      # 操作说明：help.X.k / help.X.v
+const HELP := ["take", "part", "box", "cut", "org", "mark", "sift", "zone", "pan", "zoom", "pause", "sound", "log", "hide"]      # 操作说明：help.X.k / help.X.v
 
 
 # ---- 桌面上的弹球（只有物理效果；这一版开局不放球）----

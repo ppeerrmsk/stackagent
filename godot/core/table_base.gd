@@ -6,6 +6,7 @@ const Defs = preload("res://data/defs.gd")
 
 # 给日志听的（core/journal.gd）。没人听也照常
 signal said(msg: String)
+signal noted(msg: String)      # 记在上一条下面的一行细节
 signal acting(peer: int, kind: String, arg: Variant)      # 一个意图执行之前
 signal acted(peer: int, kind: String, arg: Variant)       # 执行完
 signal ticked
@@ -16,7 +17,12 @@ var next_id := 1
 var elapsed := 0.0
 var paused := false
 var result := ""   # "" / "win" / "lose"
-var log: Array = []
+var book: Array = []      # 记录：一条是 [编号, 时刻, 话, 说的是哪张卡, 起因的编号, [细节……], 连着几次]。界面只画最近几条，点开看全部
+var book_n := 0          # 这一局说过几条
+var cause := -1          # 眼下发生的事算在哪一条下面（编号）；-1 = 不算在谁下面
+var log: Array:          # 只有话，按先后：测试和文件日志看这个
+	get:
+		return book.map(func(e): return e[2])
 var cursors := {}
 var rng := RandomNumberGenerator.new()
 var links := {}    # id -> 正在查的线 {a: 你的人, b: 那张卡, slot, left}
@@ -29,11 +35,73 @@ var peers := {}        # 发过意图的玩家
 var run := ""          # 这一把在日志里的名字，由日志起。跟着存档走，接着玩就接着写同一份
 
 
-func say(msg: String) -> void:
-	log.append(msg)
-	while log.size() > 6:
-		log.pop_front()
-	said.emit(msg)
+const BOOK_KEEP := 300      # 一局最多留几条，旧的先丢
+const BOOK_TAIL := 16       # 每份快照带最近几条；界面自己攒成全部
+
+
+## 记一条：发生了什么，说的是哪张卡。正有一条开着（cause），这一条就记下它是那一条引起的。返回编号
+func say(msg: String, cid := -1) -> int:
+	book_n += 1
+	book.append([book_n, elapsed, msg, cid, cause, [], 1])
+	while book.size() > BOOK_KEEP:
+		book.pop_front()
+	if msg != "":      # 先占一条、话后补的（_reword），补上了再报
+		said.emit(msg)
+	return book_n
+
+
+## 往后发生的事都算第 n 条引起的。返回原来算在谁下面，用完交给 _end 还回去
+func _by(n: int) -> int:
+	var was := cause
+	cause = n
+	return was
+
+
+## 这一条说完了。和上一条一模一样（同一处接着出同一样东西），就并成一条，记次数
+func _end(was: int) -> void:
+	cause = was
+	if not book.is_empty() and book[-1][2] == "":      # 占了一条，结果什么都没发生
+		book.pop_back()
+	if book.size() < 2:
+		return
+	var a: Array = book[-2]
+	var b: Array = book[-1]
+	if b[4] == -1 and a[2] == b[2] and a[3] == b[3] and a[4] == b[4] and a[5] == b[5]:
+		a[1] = b[1]
+		a[6] += b[6]
+		book.pop_back()
+
+
+## 一行细节，记在开着的那一条下面（用掉什么、得到什么、查明什么）。没有开着的，就自己算一条
+func _note(msg: String) -> void:
+	var e := _entry(cause)
+	if e.is_empty():
+		say(msg)
+		return
+	e[5].append(msg)
+	if e[2] != "":      # 话还没补上的，等补上了一起报
+		noted.emit(msg)
+
+
+## 第 n 条换一句话：结果出来以后才知道该怎么说的
+func _reword(n: int, msg: String) -> void:
+	var e := _entry(n)
+	if not e.is_empty():
+		var late: bool = e[2] == ""
+		e[2] = msg
+		if late:
+			said.emit(msg)
+			for d in e[5]:
+				noted.emit(d)
+
+
+func _entry(n: int) -> Array:
+	for i in range(book.size() - 1, -1, -1):
+		if book[i][0] == n:
+			return book[i]
+		if book[i][0] < n:
+			break
+	return []
 
 
 func _new_stack(pos: Vector2) -> int:
@@ -47,7 +115,6 @@ func _new_stack(pos: Vector2) -> int:
 func _add_to_stack(cid: int, sid: int) -> void:
 	stacks[sid].cards.append(cid)
 	cards[cid].stack = sid
-	_touch(sid)
 
 
 func _remove_card(cid: int) -> void:
@@ -61,13 +128,6 @@ func _remove_card(cid: int) -> void:
 	stacks[sid].cards.erase(cid)
 	if stacks[sid].cards.is_empty():
 		stacks.erase(sid)
-	else:
-		_touch(sid)
-
-
-## 牌摞内容变化后调用。
-func _touch(sid: int) -> void:
-	stacks[sid].progress = 0.0
 
 
 func _stack_rect(s: Dictionary) -> Rect2:
@@ -111,7 +171,6 @@ func take(peer: int, cid: int) -> void:
 	var idx: int = s.cards.find(cid)
 	if idx == 0:
 		s.holder = peer
-		s.progress = 0.0
 		s.from = Vector2(s.x, s.y)      # 从哪拿起来的：放不下去就回这里
 		return
 	var pos := Vector2(s.x, s.y + idx * Defs.STRIP)
@@ -119,14 +178,12 @@ func take(peer: int, cid: int) -> void:
 	var dragged: bool = s.holder != 0
 	s.cards.resize(idx)
 	s.holder = 0   # 从别人拿着的牌摞里分走一部分，会取消对方的拖动
-	_touch(sid)
 	if dragged:      # 对方那一摞就地离了手：和放下一样，不压在别的摞正上方
 		_settle(sid)
 	var nsid := _new_stack(pos)
 	for c in moved:
 		stacks[nsid].cards.append(c)
 		cards[c].stack = nsid
-	_touch(nsid)
 	stacks[nsid].holder = peer
 	stacks[nsid].from = pos
 

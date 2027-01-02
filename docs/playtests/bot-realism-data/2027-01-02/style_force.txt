@@ -1,0 +1,85 @@
+Godot Engine v4.8.stable.steam.6b1d9928d - https://godotengine.org
+
+  force 世界 1：卡住，90 分钟，第 11 段，{ "dug": 181, "probes": 105, "$case": 5, "+item": 204, "-item": 205, "$out": 656, "tailed": 1, "exposed": 42, "ropes": 42, "reborn": 2, "cleaned": 2, "taken": 118, "taken_item": 46, "$account": 87, "$job": 71, "taken_person": 52, "bought": 21, "taken_place": 20, "recruited": 3, "lines": 2, "managed": 12, "trained": 10, "+goods": 416, "src_info": 66, "worked": 555, "src_parts": 293, "-goods": 376, "made_idkit": 1, "deed_make": 177, "shop_plot": 145, "crafted": 176, "$sale": 237, "market": 167, "stored": 94, "death_known": 1, "built": 4, "hq_1": 1, "plan_0": 1, "_tier": 4, "_hq1": 6, "$build": 60, "$cover": 491, "unpaid": 4, "$marked": 163, "income": 138, "made_keycard": 1, "first_shop_plot.plot": 1, "path_calm": 2, "mood_calm": 5, "$washed": 163, "washed": 161, "alarm": 13, "titled": 80, "identified": 76, "sent_off": 69, "grown": 20, "rivals": 32, "snatched": 4, "turned": 1, "offloaded": 11, "$offload": 58, "buzz": 11, "covered": 12, "red": 40, "method_abduct": 26, "method_grown": 4, "deed_refine": 4, "abducted": 26, "foes": 10, "buzz_spent": 10, "buzz_won": 1, "buzz_won_relief": 1, "mood_charm": 7, "ransomed": 1, "$ransom": 3, "buzz_part": 7, "buzz_part_wreck": 1, "$buzz": 23, "deed_rescue": 1, "path_charm": 1, "freed": 1, "regrown": 15, "vaults": 1, "+bars": 2, "sold_dear": 36, "deed_vice": 9, "path_cold": 2, "shopped": 10, "$shop": 22, "buzz_part_safe": 1, "mood_cold": 5, "hq_2": 1, "plan_1": 1, "_hq2": 26, "method_kill": 9, "killed_theirs": 9, "$income": 76, "buzz_part_scandal": 1, "deed_spare": 25, "sheltered": 4, "order": 3, "org_waits": 1, "_full": 36, "_full_stage": 11, "org_sold": 1, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 37, "war": 33, "warned": 32, "killed": 1, "first_shop_talk.talk": 1, "shop_talk": 29, "first_shop_tech.tech": 1, "shop_tech": 2, "hq_4": 1, "_hq4": 46, "port": 6, "buzz_part_bounty": 1, "dock": 13, "buzz_part_fight": 1, "made_modular": 1, "first_modular": 1, "assembly": 1, "made_ticker": 6, "first_ticker": 1, "boost_ticker": 2, "buzz_part_break": 1, "buzz_part_convoy": 1, "_people": 10, "_mins": 90.0, "_paydays": 28, "_cash": 65, "_feynman": 1, "_owed": 0, "_orgs": 9, "_hunts": 0, "_lacks_force": 8, "_lacks_tech": 8, "_lacks_plot": 8, "_lacks_talk": 8, "_lacks_cash": 40 }
+    日志：StackAgent Prototype/journal_bot/playthrough/2027-01-02_14-30-46_seed1_force.log
+  force 世界 2：lose，38 分钟，第 11 段，{ "dug": 90, "probes": 59, "$case": 5, "+item": 32, "-item": 39, "$out": 164, "tailed": 1, "exposed": 30, "ropes": 30, "reborn": 2, "cleaned": 2, "taken": 87, "taken_item": 38, "$account": 61, "$job": 13, "taken_place": 17, "lines": 2, "taken_person": 32, "bought": 13, "recruited": 4, "managed": 3, "trained": 2, "+goods": 45, "src_info": 12, "worked": 61, "src_parts": 33, "-goods": 33, "made_idkit": 1, "deed_make": 16, "shop_plot": 16, "crafted": 16, "$sale": 20, "market": 13, "stored": 74, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 6, "$build": 51, "$cover": 63, "unpaid": 6, "$marked": 48, "income": 18, "$washed": 39, "washed": 39, "grown": 12, "red": 14, "deed_vice": 2, "path_cold": 5, "mood_cold": 1, "shopped": 1, "$shop": 0, "sold_dear": 1, "order": 1, "offloaded": 6, "$offload": 24, "alarm": 13, "titled": 30, "identified": 31, "sent_off": 30, "covered": 10, "foes": 10, "buzz": 5, "inside": 2, "deed_spare": 15, "path_charm": 1, "mood_charm": 5, "regrown": 13, "method_kill": 8, "method_grown": 3, "deed_refine": 3, "path_calm": 0, "killed_theirs": 8, "rivals": 9, "hq_2": 1, "plan_1": 1, "_hq2": 20, "buzz_spent": 1, "buzz_part": 2, "buzz_part_debris": 1, "$buzz": 2, "deed_purge": 1, "purged": 1, "snatched": 6, "deed_rescue": 2, "freed": 2, "sheltered": 1, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 33, "mood_calm": 2, "warned": 4, "foiled": 1, "method_abduct": 1, "abducted": 1, "war": 2, "buzz_part_hoard": 1, "found": 1, "_people": 3, "_mins": 37.7333333333333, "_paydays": 11, "_cash": 0, "_feynman": 1 }
+    日志：StackAgent Prototype/journal_bot/playthrough/2027-01-02_14-31-37_seed2_force.log
+  force 世界 4：lose，15 分钟，第 11 段，{ "dug": 10, "probes": 9, "$case": 5, "+item": 23, "-item": 21, "$out": 28, "tailed": 1, "exposed": 5, "ropes": 5, "reborn": 1, "cleaned": 1, "taken": 15, "taken_item": 5, "$account": 8, "$job": 5, "taken_person": 4, "bought": 5, "taken_place": 6, "lines": 1, "managed": 1, "+goods": 20, "src_info": 20, "worked": 30, "-goods": 20, "deed_make": 10, "shop_plot": 10, "crafted": 10, "$sale": 9, "market": 7, "stored": 21, "death_known": 1, "built": 1, "hq_1": 1, "plan_0": 1, "_tier": 1, "_hq1": 6, "$build": 10, "sold_dear": 1, "$cover": 6, "unpaid": 0, "$marked": 5, "income": 3, "first_shop_plot.plot": 1, "path_calm": 0, "mood_calm": 1, "offloaded": 1, "$offload": 3, "recruited": 1, "alarm": 2, "$washed": 5, "washed": 5, "snatched": 2, "frozen": 2, "identified": 1, "covered": 1, "sent_off": 2, "red": 1, "foes": 1, "titled": 2, "rivals": 2, "grown": 1, "buzz": 1, "killed": 1, "_people": 1, "_mins": 14.6666666666667, "_paydays": 3, "_cash": 7, "_feynman": 0 }
+    日志：StackAgent Prototype/journal_bot/playthrough/2027-01-02_14-32-07_seed4_force.log
+  force 世界 6：lose，40 分钟，第 11 段，{ "dug": 42, "probes": 23, "$case": 5, "+item": 37, "-item": 35, "$out": 133, "tailed": 1, "exposed": 18, "ropes": 18, "reborn": 1, "cleaned": 1, "taken": 83, "taken_item": 26, "$account": 43, "$job": 8, "taken_person": 43, "bought": 8, "taken_place": 14, "lines": 1, "managed": 2, "+goods": 18, "src_info": 18, "worked": 27, "-goods": 18, "deed_make": 9, "shop_plot": 9, "crafted": 9, "$sale": 20, "market": 11, "stored": 87, "death_known": 1, "built": 3, "hq_1": 1, "plan_0": 1, "_tier": 3, "_hq1": 6, "$build": 60, "sold_dear": 2, "$cover": 46, "unpaid": 2, "$marked": 20, "income": 20, "deed_vice": 2, "path_cold": 0, "mood_cold": 2, "shopped": 1, "$shop": 0, "order": 1, "recruited": 2, "trained": 1, "$washed": 19, "washed": 19, "hq_2": 1, "plan_1": 1, "_hq2": 13, "red": 42, "method_abduct": 14, "method_grown": 4, "deed_refine": 4, "path_calm": 6, "mood_calm": 2, "abducted": 14, "grown": 4, "titled": 21, "buzz": 5, "alarm": 6, "foes": 10, "covered": 8, "regrown": 7, "inside": 1, "method_kill": 20, "killed_theirs": 20, "identified": 19, "offloaded": 5, "$offload": 21, "ransomed": 8, "$ransom": 17, "rivals": 7, "spoils": 11, "sent_off": 5, "buzz_spent": 1, "buzz_part": 1, "buzz_part_relief": 1, "$buzz": 2, "hq_3": 1, "founded": 1, "surfaced": 1, "_hq3": 31, "war": 5, "deed_spare": 2, "path_charm": 2, "warned": 5, "snatched": 4, "killed": 3, "found": 1, "_people": 1, "_mins": 40.0, "_paydays": 12, "_cash": 2, "_feynman": 0 }
+    日志：StackAgent Prototype/journal_bot/playthrough/2027-01-02_14-32-23_seed6_force.log
+force     赢 2 输 3 卡住 1 / 6　用时 45–51 分钟　每局拿下 91.2 张：带人进去 0%　花现金 14%　动武 41%　每局来人 32.2　被抓走 8.5 张　长 10.7 次　欠薪 3.7 人次
+          掩护：每局暴露 32.3 次（没付上掩护费 3.7）　躲过风头 1.7　躲过狙击 1.0　组织出钱 40.3 张　洗钱 56.7 张　对手长回 10.7 个
+          方法：绑架 11.3　暗杀 15.3　狙击 0.0　清洗 0.2　学会 0.0　长级 3.2　查明死因 6/6
+          产业：挖币 0.0　制毒 0.0　消音武器 0.0　高价卖出 7.5　脱手设施 7.7
+          资金：每局进 264.2 张（委托 24.3　账户 56.0　卖东西 59.7　赎金 3.3　脱手 36.3　组织 16.3　开局 5.0　洗出 57.0）　出 238.5 张（掩护费 136.0　其余 102.5）　被追踪的进 58.7　局末剩 25.3
+          资源：素材 进 97.7 用 87.7　东西 进 66.3 用 65.8　每局 46.3 分钟，清查 13.7 次，局末 4.0 人
+          造的：门禁卡 0.2　行情终端 1.0　假护照 0.7　模块化武器 0.2　加工 实验室 0.0 会所 0.0 药房 0.0 军械铺 0.0 保管库 0.0　码头 2.2 暗港 1.2　假钞卖出 0.0 张
+          黑市：每局买货 3.2 件花 4.3 张　交单 1.3　氛围 恶名 1.7 达观 2.3 感召 3.7　名声 冷酷 0.0 进步 0.0 威望 0.0　费曼得到 4/6
+          热点：每局来 6.3 件　投满 0.3　没投满 2.3　投进 2.8 张　得现金 6.2 张　crypto 0/0　fight 0/1　wreck 0/2　hoard 0/1　safe 0/1　scandal 0/2　bounty 0/1　insider 0/0　debris 0/2　convoy 0/1　turf 0/0　break 0/2　relief 2/3
+          误差（6 局；± 后面是局与局之间的标准差，括号里是平均数的 95% 区间）：
+            通关 33%（10%–70%）
+            一局几分钟 46.34 ± 24.67（26.61–66.08）
+            每分钟进账 4.87 ± 1.98（3.28–6.45）
+            每分钟掩护费 2.18 ± 1.74（0.78–3.57）
+            每 10 分钟来人 6.80 ± 3.19（4.25–9.36）
+            每 10 分钟暴露 6.84 ± 3.22（4.27–9.42）
+            欠掩护费人次 3.67 ± 2.94（1.31–6.02）
+            被抓走的卡 8.50 ± 7.15（2.78–14.22）
+            拿下的卡 91.17 ± 41.56（57.91–124.42）
+  特工的时间花在哪（每局 140 个特工分钟）：
+    干活 15%　闲着 42%　在地点上没干活 11%　蛰伏 10%　拿 6%　查 6%　热点 3%　对付来人 3%　洗钱 3%　带教 1%
+    另有待训的人每局 15 个人分钟：在受训 1，等着（没钱、没带教的、安全屋占着） 14
+  有几名特工的时候（能干活的，不算待训）：
+    特工  占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分
+       1    17%      8.0     2.63    0.44   2.19        2.63     1.46     1.04     1.19      0.29       71%      0.20     18%      4.17      0.21
+       2    40%     18.5     4.51    1.72   2.78        2.25     2.15     1.76     2.24      0.68       47%      0.61     28%      6.49      0.81
+       3    22%     10.3     6.30    2.95   3.35        2.10     3.05     3.47     0.06      1.48       16%      0.95     45%     12.74      1.93
+       4     6%      2.6     8.73    4.46   4.27        2.18     2.20     2.97     3.23      1.78       14%      0.80     44%      5.82      0.00
+       5     1%      0.3    12.00   10.00   2.00        2.40     0.50     1.50     6.00      1.42       30%      0.00     28%      5.00      0.00
+       6     1%      0.2     4.77   14.32  -9.55        0.80     0.68     2.05    10.23      1.95        5%      0.00     39%      6.82      0.00
+       7     7%      3.2     9.36    7.37   1.99        1.34     0.37     1.41     9.15      3.51        1%      0.00     29%      3.14      0.00
+       8     1%      0.5     9.64    9.29   0.36        1.21     0.36     1.43     7.14      4.75        0%      0.00     33%      3.57      0.00
+       9     5%      2.5    11.77    9.69   2.09        1.31     0.34     1.88    12.78      3.82        6%      0.00     34%      3.36      0.00
+      10     0%      0.2    16.15    0.00  16.15        1.62     0.00     0.00    17.69      2.41        0%      0.00     10%      0.00      0.00
+  各段：
+     段   占全局  每局分钟  每分钟进  掩护费  净   每人每分钟进  拿下/分  查明/分  干活/分  闲着的人  没人闲着  暴露的人  有来人  暴露/10分  欠费/10分　平均特工
+       -1     2%      0.7     4.09    0.00   4.09        4.09     1.36     4.09     0.00      0.45       55%      0.00      0%      0.00      0.00　  1.00
+        0     1%      0.4     0.00    0.00   0.00        0.00     2.73     0.00     0.00      0.45       55%      0.64     64%     27.27      0.00　  1.00
+        1     1%      0.3    15.00    0.00  15.00       15.00    -3.75     0.00     0.00      0.63       38%      0.00      0%      0.00      0.00　  1.00
+        2     1%      0.5     4.00    0.00   4.00        4.00     4.00     2.00     0.00      0.30       70%      0.00      0%      0.00      0.00　  1.00
+        3     1%      0.5     0.00    0.00   0.00        0.00     6.67     0.67     0.00      0.37       63%      0.00      0%      0.00      0.00　  1.00
+        4     4%      1.7     0.20    0.00   0.20        0.13     0.40     0.00     5.96      0.25       78%      0.00      0%      0.00      0.00　  1.51
+        5     1%      0.5     2.26    0.00   2.26        1.35     0.00     0.00     8.71      0.16       84%      0.00      0%      0.00      0.00　  1.68
+        6     3%      1.2     0.14    0.00   0.14        0.09     0.00     0.85     3.70      0.98       20%      0.00      0%      0.00      0.00　  1.65
+        7     3%      1.5     1.67    1.78  -0.11        1.00     0.00     0.00     5.22      0.59       54%      0.00      0%      0.00      0.00　  1.67
+        8     2%      1.0     3.00    0.00   3.00        1.80     0.00     0.00     8.33      0.03       97%      0.00      0%      0.00      0.00　  1.67
+        9     4%      2.0     2.92    1.33   1.58        1.75     0.17     0.33     7.08      0.22       83%      0.00      0%      0.00      0.00　  1.67
+       10     6%      2.9     5.37    0.82   4.55        3.05     2.92     2.92     0.58      0.62       52%      0.36     30%      9.34      1.17　  1.76
+       11    72%     33.2     6.84    3.87   2.97        1.90     2.28     2.44     2.46      1.61       25%      0.71     41%      8.65      1.01　  3.61
+  设施（每局）：有过这种设施的局数、在手里几分钟、其中在干活的比例、做成几次
+    src_parts   6/6 局有　在手里   44.5 分钟　在干活  25%　做成  65.5 次　占  11.1 个特工分钟
+    shop_plot   6/6 局有　在手里   44.2 分钟　在干活  11%　做成  36.2 次　占   4.8 个特工分钟
+    src_info    6/6 局有　在手里   30.4 分钟　在干活  12%　做成  22.2 次　占   3.8 个特工分钟
+    shop_tech   6/6 局有　在手里   26.8 分钟　在干活   0%　做成   0.3 次　占   0.0 个特工分钟
+    assembly    6/6 局有　在手里   24.3 分钟　在干活   0%　做成   0.2 次　占   0.0 个特工分钟
+    shop_talk   4/6 局有　在手里   23.7 分钟　在干活   3%　做成   4.8 次　占   0.6 个特工分钟
+    cook        5/6 局有　在手里   23.2 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    port        3/6 局有　在手里   19.2 分钟　在干活   0%　做成   1.2 次　占   0.0 个特工分钟
+    shop_force  4/6 局有　在手里   17.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    src_chem    5/6 局有　在手里   17.0 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    dock        3/6 局有　在手里   16.6 分钟　在干活   3%　做成   2.2 次　占   0.5 个特工分钟
+    press       4/6 局有　在手里    7.1 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    lab         3/6 局有　在手里    6.7 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    rig         3/6 局有　在手里    5.1 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    exchange    1/6 局有　在手里    4.9 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    armory      3/6 局有　在手里    4.4 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    depot       1/6 局有　在手里    3.7 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    vault       2/6 局有　在手里    2.8 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    barracks    3/6 局有　在手里    2.6 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    pharmacy    1/6 局有　在手里    2.2 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    club        4/6 局有　在手里    0.3 分钟　在干活   0%　做成   0.0 次　占   0.0 个特工分钟
+    market     做成  38.8 次　不占人
+    order      做成   1.3 次　不占人
+  每局动手（按一步算）：（没事可做） 137　take 117　build 70　recall 48　identify 45　craft 45　sell 38　wash 32　hide 22　probe 20　answer 19　pick 17　offload 16　train 13　guard 10　clear 10　buzz 7　work 6　manage 5　use 4　recruit 4　ransom 3　buy 3　sell_org 2　order 1　name 1　fence 1　purge 0
+RESULT: OK
